@@ -1,0 +1,206 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Andaaz - a cookable recipe from one video of Paati cooking
+
+Parameters:
+  AppKey:
+    Type: String
+    NoEcho: true
+    MinLength: 16
+    Description: Shared key the web app sends as x-andaaz-key
+  BedrockRegion:
+    Type: String
+    Default: us-east-1
+  VideoModelId:
+    Type: String
+    Default: amazon.nova-pro-v1:0
+  TextModelId:
+    Type: String
+    Default: amazon.nova-pro-v1:0
+  MediaMemoryMb:
+    Type: Number
+    Default: 3008
+  MapConcurrency:
+    Type: Number
+    Default: 2
+  AllowedOrigin:
+    Type: String
+    Default: "*"
+
+Globals:
+  Function:
+    Architectures: [x86_64]
+    Timeout: 30
+    MemorySize: 512
+    Environment:
+      Variables:
+        BUCKET: !Ref MediaBucket
+        TABLE: !Ref Table
+
+Resources:
+  MediaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [GET, PUT, HEAD]
+            AllowedOrigins: [!Ref AllowedOrigin]
+            AllowedHeaders: ["*"]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: [!Ref AllowedOrigin]
+        AllowMethods: [GET, POST, PATCH, OPTIONS]
+        AllowHeaders: [content-type, x-andaaz-key]
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Runtime: python3.13
+      Handler: handlers.api.handler
+      Environment:
+        Variables:
+          APP_KEY: !Ref AppKey
+          STATE_MACHINE_ARN: !Ref Pipeline
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - S3CrudPolicy: {BucketName: !Ref MediaBucket}
+        - StepFunctionsExecutionPolicy: {StateMachineName: !GetAtt Pipeline.Name}
+      Events:
+        Create:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /recipes}
+        Process:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/recipes/{id}/process"}
+        Read:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: "/recipes/{id}"}
+
+  PrepareFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      Dockerfile: media/Dockerfile
+      DockerContext: backend
+      DockerTag: latest
+    Properties:
+      PackageType: Image
+      ImageConfig:
+        Command: [handlers.pipeline.prepare]
+      MemorySize: !Ref MediaMemoryMb
+      Timeout: 900
+      EphemeralStorage: {Size: 4096}
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - S3CrudPolicy: {BucketName: !Ref MediaBucket}
+
+  TranscribeFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      Dockerfile: media/Dockerfile
+      DockerContext: backend
+      DockerTag: latest
+    Properties:
+      PackageType: Image
+      ImageConfig:
+        Command: [handlers.pipeline.transcribe]
+      MemorySize: !Ref MediaMemoryMb
+      Timeout: 900
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - S3CrudPolicy: {BucketName: !Ref MediaBucket}
+
+  WatchFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      Dockerfile: media/Dockerfile
+      DockerContext: backend
+      DockerTag: latest
+    Properties:
+      PackageType: Image
+      ImageConfig:
+        Command: [handlers.pipeline.watch]
+      MemorySize: 2048
+      Timeout: 900
+      Environment:
+        Variables:
+          BEDROCK_REGION: !Ref BedrockRegion
+          VIDEO_MODEL_ID: !Ref VideoModelId
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - S3CrudPolicy: {BucketName: !Ref MediaBucket}
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${VideoModelId}"
+
+  MergeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Runtime: python3.13
+      Handler: handlers.pipeline.merge
+      Timeout: 300
+      Environment:
+        Variables:
+          BEDROCK_REGION: !Ref BedrockRegion
+          TEXT_MODEL_ID: !Ref TextModelId
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - S3ReadPolicy: {BucketName: !Ref MediaBucket}
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${TextModelId}"
+
+  FailFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Runtime: python3.13
+      Handler: handlers.pipeline.fail
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+
+  Pipeline:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      DefinitionUri: statemachine/pipeline.asl.json
+      DefinitionSubstitutions:
+        PrepareArn: !GetAtt PrepareFunction.Arn
+        TranscribeArn: !GetAtt TranscribeFunction.Arn
+        WatchArn: !GetAtt WatchFunction.Arn
+        MergeArn: !GetAtt MergeFunction.Arn
+        FailArn: !GetAtt FailFunction.Arn
+        MapConcurrency: !Ref MapConcurrency
+      Policies:
+        - LambdaInvokePolicy: {FunctionName: !Ref PrepareFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref TranscribeFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref WatchFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref MergeFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref FailFunction}
+
+Outputs:
+  ApiUrl:
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  MediaBucketName:
+    Value: !Ref MediaBucket

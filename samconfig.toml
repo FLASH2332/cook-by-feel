@@ -1,0 +1,13 @@
+# Region is the one India sign-ups get by default; change it if scripts/probe.py says otherwise.
+# Pass the app key at deploy time, never here:  sam deploy --parameter-overrides AppKey=...
+version = 0.1
+
+[default.global.parameters]
+stack_name = "andaaz"
+region = "ap-southeast-2"
+
+[default.deploy.parameters]
+resolve_s3 = true
+resolve_image_repos = true
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true

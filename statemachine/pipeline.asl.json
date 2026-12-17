@@ -1,0 +1,62 @@
+{
+  "Comment": "Andaaz: one cooking video in, one recipe out",
+  "StartAt": "Prepare",
+  "States": {
+    "Prepare": {
+      "Type": "Task",
+      "Resource": "${PrepareArn}",
+      "Retry": [{"ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException"], "IntervalSeconds": 5, "MaxAttempts": 5, "BackoffRate": 2}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed"}],
+      "Next": "EachChunk"
+    },
+    "EachChunk": {
+      "Type": "Map",
+      "ItemsPath": "$.chunks",
+      "ItemSelector": {"id.$": "$.id", "chunk.$": "$$.Map.Item.Value"},
+      "MaxConcurrency": ${MapConcurrency},
+      "ItemProcessor": {
+        "ProcessorConfig": {"Mode": "INLINE"},
+        "StartAt": "ListenAndWatch",
+        "States": {
+          "ListenAndWatch": {
+            "Type": "Parallel",
+            "End": true,
+            "Branches": [
+              {
+                "StartAt": "Listen",
+                "States": {"Listen": {
+                  "Type": "Task", "Resource": "${TranscribeArn}", "End": true,
+                  "Retry": [{"ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException"], "IntervalSeconds": 5, "MaxAttempts": 5, "BackoffRate": 2}]
+                }}
+              },
+              {
+                "StartAt": "Watch",
+                "States": {"Watch": {
+                  "Type": "Task", "Resource": "${WatchArn}", "End": true,
+                  "Retry": [{"ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException", "ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 5, "BackoffRate": 2}]
+                }}
+              }
+            ]
+          }
+        }
+      },
+      "ResultPath": "$.results",
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed"}],
+      "Next": "WriteRecipe"
+    },
+    "WriteRecipe": {
+      "Type": "Task",
+      "Resource": "${MergeArn}",
+      "Retry": [{"ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException", "ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 5, "BackoffRate": 2}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed"}],
+      "End": true
+    },
+    "MarkFailed": {
+      "Type": "Task",
+      "Resource": "${FailArn}",
+      "ResultPath": null,
+      "Next": "Failed"
+    },
+    "Failed": {"Type": "Fail"}
+  }
+}

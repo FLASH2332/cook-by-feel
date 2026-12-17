@@ -10,4 +10,5 @@ ENV HF_HOME=/opt/hf
 RUN python -c "from faster_whisper import download_model; download_model('large-v3-turbo')" && chmod -R a+rX /opt/hf
 COPY andaaz ${LAMBDA_TASK_ROOT}/andaaz
 COPY media ${LAMBDA_TASK_ROOT}/media
-CMD ["media.app.prepare"]
+COPY handlers ${LAMBDA_TASK_ROOT}/handlers
+CMD ["handlers.pipeline.prepare"]

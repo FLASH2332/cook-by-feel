@@ -46,3 +46,10 @@ One entry per build step: what was done, what changed, and what is still unverif
 ## Task 0 (part): Account probe script
 - Added `scripts/probe.py`, which checks Bedrock, Pegasus, Polly, Lambda memory, ECR and Scheduler access on the account.
 - **Not yet run against the account** (no AWS credentials on this machine yet).
+
+## Task 6 (part): API, pipeline and SAM template
+- Added the HTTP API (`handlers/api.py`): create a recipe, start processing, read it back. Uploads need consent and the app key; the same video is not processed twice.
+- Added the Step Functions workflow (`statemachine/pipeline.asl.json`): prepare, then listen + watch each chunk in parallel, then write the recipe. A chunk whose answer is cut off is retried as two halves.
+- Added `template.yaml` and `samconfig.toml`. Zip functions run Python 3.13; the media image runs 3.12.
+- Verified: `sam validate --lint` passes, `sam build` succeeds, all handlers import inside the image. 61 tests pass.
+- **Remaining:** `sam deploy` and an end-to-end run with a real video (needs AWS credentials).
