@@ -77,3 +77,15 @@ One entry per build step: what was done, what changed, and what is still unverif
 - **Not yet verified:** a real family recording, Tamil speech, and videos longer than 90 s (more than one chunk) on AWS.
 - **Next:** Task 7, the web app.
 - 13 new tests, 83 total.
+
+## Wave 1 (Dec 17, night): all Definite features
+Built in parallel on six branches, merged into `claude/brave-curie-hy7qdq`. Full flows, decisions, assumptions and limitations: `docs/ARCHITECTURE.md`.
+- **Schema v2 and prompts v2:** utensils, local names, brand/variety details, metric amounts, cues and whistles, live/after questions, prep-ahead, on-screen text, allergens. The video read now returns every piece of on-screen text and the model's own scene description.
+- **Enrichment in code:** ingredient synonyms (Tamil/Hindi/English), metric g/ml next to household amounts, spoon/ladle/glass/cup, to-taste (asked, with a fallback range), confidence per amount (decides when to ask), allergens (never block), 14 safety rules, evidence checks for quotes and details.
+- **Ask Paati:** live mode (segments read as she cooks, one question at a time with cooldown and caps, "Later" puts a question off) and after-cooking questions with Step Functions task tokens and WhatsApp links.
+- **Festival plan:** scaling, shopping list, backward timeline with prep-ahead, festival dates for 2027.
+- **Follower help:** grounded chat with checked citations, Polly read-aloud cached in S3, family measures with accept/edit/reject, S3 cache of model answers, `scripts/seed.py`.
+- **Web app:** Home, Upload with progress, Recipe, Plan, What I've learned, Live recording, Paati's Ask page, hands-free Cook-along. Demo mode runs with no backend.
+- Fixed: the root `.gitignore` ignored `web/src/lib/`.
+- **Tests:** 233 backend (pytest), 33 web (vitest). `cfn-lint` clean.
+- **Not verified:** nothing new is deployed (no AWS credentials or Gemini key in this session); no real-model or end-to-end runs.
