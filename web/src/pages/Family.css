@@ -1,0 +1,19 @@
+.family h1 { margin-top: 16px; }
+.family .lede { font-size: 1.1rem; max-width: 32em; }
+.measures { list-style: none; padding: 0; margin: 0; }
+.fm { padding: 18px 0; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.fm .phrase { font-size: 1.3rem; }
+.fm .measure { font-size: 1.5rem; }
+.fm-rejected .andaaz-line { opacity: 0.5; }
+.fm-rejected .measure { text-decoration: line-through; }
+.m-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0; }
+.m-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.m-actions .btn { min-width: 96px; }
+.ml-edit { display: flex; gap: 6px; }
+.ml-edit input { width: 90px; }
+.add-measure { margin: 24px 0 48px; padding: 18px; border-radius: var(--radius); background: var(--turmeric-wash); display: grid; gap: 10px; }
+.add-measure h2 { margin: 0; }
+.add-measure p { margin: 0; }
+.am-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+.am-row label { display: grid; gap: 4px; font-weight: 600; }
+.am-row input { width: 100%; }

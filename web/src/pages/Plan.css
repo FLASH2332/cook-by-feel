@@ -1,0 +1,27 @@
+.plan h1 { margin-top: 0; }
+.plan-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; padding: 18px; border-radius: var(--radius);
+  background: var(--turmeric-wash); }
+.plan-form label, .plan-form > div { display: grid; gap: 6px; font-weight: 600; }
+.plan-form input, .plan-form select { width: 100%; }
+.pf-wide { grid-column: 1 / -1; }
+.stepper { display: grid; grid-template-columns: var(--tap) 1fr var(--tap); align-items: center; background: var(--surface);
+  border-radius: var(--radius); border: 1.5px solid var(--line); }
+.stepper button { border: 0; background: none; font-size: 1.6rem; color: var(--jaggery); }
+.stepper output { text-align: center; font-size: 2rem; font-weight: 750; font-stretch: 125%; }
+.scaled { list-style: none; padding: 0; margin: 0; }
+.scaled li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.scaled li span:nth-child(2) { color: var(--muted); font-size: 0.92rem; }
+.scaled b { font-stretch: 118%; min-width: 6.5em; text-align: right; }
+.shopping { white-space: pre-wrap; font: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 16px; margin: 0 0 10px; }
+.timeline { list-style: none; padding: 0 0 0 18px; margin: 0; border-left: 3px solid var(--brass); }
+.timeline li { position: relative; padding: 10px 0 14px; display: grid; gap: 2px; }
+.timeline li::before { content: ""; position: absolute; left: -26px; top: 15px; width: 13px; height: 13px; border-radius: 50%;
+  background: var(--bg); border: 3px solid var(--brass); }
+.timeline .tl-prep::before { background: var(--turmeric); border-color: var(--turmeric); }
+.timeline time { font-weight: 700; font-stretch: 112%; }
+.timeline p { margin: 0; }
+.timeline .link-btn, .timeline .chip { justify-self: start; min-height: 32px; }
+.reminders { list-style: none; padding: 0; margin: 0 0 48px; }
+.reminders li { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.reminders li > span:first-child { flex: 1 1 100%; }

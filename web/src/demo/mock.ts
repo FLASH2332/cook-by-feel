@@ -1,6 +1,7 @@
 // Demo-mode backend: no network, canned data, labelled "Demo data" in the UI.
 import type { Api } from '../api'
-import type { LiveState, Question, RecipeState } from '../types'
+import { household, metric } from '../components/format'
+import type { FamilyMeasure, LiveState, Plan, Question, RecipeState, TimelineItem } from '../types'
 import { pongal } from './pongal'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -9,6 +10,38 @@ const STAGES = ['Getting the video ready', 'Listening and watching', 'Writing th
 
 const liveQuestions: Question[] = pongal.questions.map((q) => ({ ...q, phase: 'live', status: 'open', answer: null }))
 const live = { segments: 0, answered: 0, finished: false }
+
+const family: FamilyMeasure[] = [
+  { name: 'katori', ml: 150, status: 'accepted', source: 'Paati, while cooking' },
+  { name: 'karandi', ml: 15, status: 'proposed', source: 'Paati, answering a question' },
+  { name: 'oru kai', ml: 45, status: 'proposed', source: 'her handful in the video' },
+]
+
+// Client-side plan: scale the fixture linearly and count back from serving time.
+function mockPlan(servings: number, serveAt: string): Plan {
+  const k = servings / pongal.servings
+  const x = (n: number | null) => (n === null ? null : n * k)
+  const recipe = {
+    ...pongal, servings,
+    ingredients: pongal.ingredients.map((i) => ({ ...i, amount: { ...i.amount,
+      min: x(i.amount.min), max: x(i.amount.max), metric_min: x(i.amount.metric_min), metric_max: x(i.amount.metric_max) } })),
+  }
+  const shopping = recipe.ingredients.filter((i) => i.canonical !== 'water').map((i) => ({
+    name: i.name, amount: household(i.amount) ?? i.amount.phrase ?? '', metric: metric(i.amount), ingredient_ids: [i.id],
+  }))
+  const iso = (t: number) => new Date(t).toISOString()
+  let end = new Date(serveAt).getTime()
+  const steps: TimelineItem[] = []
+  for (const s of [...pongal.steps].reverse()) {
+    const start = end - (s.duration_min ?? 10) * 60000
+    steps.unshift({ step_id: s.id, label: s.text_en, start_at: iso(start), end_at: iso(end), kind: 'step' })
+    end = start
+  }
+  const prep: TimelineItem[] = pongal.prep_ahead.map((p) => ({
+    step_id: p.step_id, label: p.text_en, start_at: iso(end - p.lead_min * 60000), end_at: iso(end), kind: 'prep',
+  }))
+  return { recipe, shopping, timeline: [...prep, ...steps] }
+}
 
 export const mockApi: Api = {
   demo: true,
@@ -47,15 +80,19 @@ export const mockApi: Api = {
   },
   async answerAsk() { await wait(300) },
   async festivals() {
-    return [{ id: 'pongal-2027', name: 'Thai Pongal', date: '2027-01-15', defaultServings: 18, dishes: ['sakkarai pongal'] }]
+    return [
+      { id: 'pongal-2027', name: 'Thai Pongal', date: '2027-01-15', defaultServings: 18, dishes: ['sakkarai pongal'] },
+      { id: 'puthandu-2027', name: 'Puthandu (Tamil New Year)', date: '2027-04-14', defaultServings: 10, dishes: ['sakkarai pongal'] },
+      { id: 'diwali-2027', name: 'Deepavali', date: '2027-10-29', defaultServings: 12, dishes: ['sakkarai pongal'] },
+    ]
   },
-  async plan() { throw new Error('Plan is not available in demo mode yet') },
+  async plan(_id, servings, serveAt) { return mockPlan(servings, serveAt) },
   async chat() {
     return { answer: 'In the video she stirs until it is thick and glossy, about 5 minutes on low heat.',
       citations: [{ start_s: 130, end_s: 160 }], safety: [] }
   },
   async stepAudio() { return null },
-  async family() { return [{ name: 'katori', ml: 150, status: 'accepted', source: 'Paati, while cooking' }] },
-  async proposeFamily() {},
-  async updateFamily() {},
+  async family() { return family.map((m) => ({ ...m })) },
+  async proposeFamily(name, ml) { family.push({ name, ml, status: 'proposed', source: 'added by you' }) },
+  async updateFamily(name, change) { Object.assign(family.find((m) => m.name === name)!, change) },
 }
