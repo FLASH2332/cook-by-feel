@@ -108,6 +108,13 @@ Resources:
         Read:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: GET, Path: "/recipes/{id}"}
+        # plan routes
+        Festivals:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /festivals}
+        Plan:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/recipes/{id}/plan"}
 
   PrepareFunction:
     Type: AWS::Serverless::Function
