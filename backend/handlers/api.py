@@ -90,3 +90,7 @@ def handler(event, context, store=None):
     if not item:
         return _error(404, "Recipe not found")
     return RECIPE_ROUTES[route](rid, item, store, event)
+
+
+from handlers import plan_routes  # noqa: E402
+RECIPE_ROUTES.update(plan_routes.RECIPE); OTHER_ROUTES.update(plan_routes.OTHER)
