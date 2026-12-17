@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
-import '../components/fonts'
 import { household, metric } from '../components/format'
 import { addReminder, loadReminders, removeReminder, type Reminder } from '../components/reminders'
 import type { Festival, Plan as PlanT, TimelineItem } from '../types'

@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import { api } from '../api'
-import '../components/fonts'
 import './Home.css'
 
 export default function Home() {

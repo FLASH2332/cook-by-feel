@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import '../components/fonts'
 import type { FamilyMeasure } from '../types'
 import './Family.css'
 
