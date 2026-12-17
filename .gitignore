@@ -226,3 +226,4 @@ __pycache__/
 .aws-sam/
 .superpowers/
 demo-media/
+CLAUDE.md
