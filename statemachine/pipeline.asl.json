@@ -1,21 +1,88 @@
 {
-  "Comment": "Andaaz: one cooking video in, one recipe out",
-  "StartAt": "Prepare",
+  "Comment": "Andaaz: one cooking video (or a live session) in, one recipe out, then Paati's answers",
+  "StartAt": "IsLive",
   "States": {
+    "IsLive": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.live",
+          "IsPresent": true,
+          "Next": "Stitch"
+        }
+      ],
+      "Default": "Prepare"
+    },
     "Prepare": {
       "Type": "Task",
       "Resource": "${PrepareArn}",
-      "Retry": [{"ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException"], "IntervalSeconds": 5, "MaxAttempts": 5, "BackoffRate": 2}],
-      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed"}],
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.TooManyRequestsException",
+            "Lambda.ServiceException"
+          ],
+          "IntervalSeconds": 5,
+          "MaxAttempts": 5,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "MarkFailed"
+        }
+      ],
       "Next": "EachChunk"
+    },
+    "Stitch": {
+      "Type": "Task",
+      "Resource": "${StitchArn}",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "SegmentsPending"
+          ],
+          "IntervalSeconds": 20,
+          "MaxAttempts": 30,
+          "BackoffRate": 1
+        },
+        {
+          "ErrorEquals": [
+            "Lambda.TooManyRequestsException",
+            "Lambda.ServiceException"
+          ],
+          "IntervalSeconds": 5,
+          "MaxAttempts": 5,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "MarkFailed"
+        }
+      ],
+      "Next": "WriteRecipe"
     },
     "EachChunk": {
       "Type": "Map",
       "ItemsPath": "$.chunks",
-      "ItemSelector": {"id.$": "$.id", "chunk.$": "$$.Map.Item.Value"},
+      "ItemSelector": {
+        "id.$": "$.id",
+        "chunk.$": "$$.Map.Item.Value"
+      },
       "MaxConcurrency": ${MapConcurrency},
       "ItemProcessor": {
-        "ProcessorConfig": {"Mode": "INLINE"},
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
         "StartAt": "ListenAndWatch",
         "States": {
           "ListenAndWatch": {
@@ -24,32 +91,240 @@
             "Branches": [
               {
                 "StartAt": "Listen",
-                "States": {"Listen": {
-                  "Type": "Task", "Resource": "${TranscribeArn}", "End": true,
-                  "Retry": [{"ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException", "ThrottlingException", "LimitExceededException"], "IntervalSeconds": 5, "MaxAttempts": 5, "BackoffRate": 2}]
-                }}
+                "States": {
+                  "Listen": {
+                    "Type": "Task",
+                    "Resource": "${TranscribeArn}",
+                    "End": true,
+                    "Retry": [
+                      {
+                        "ErrorEquals": [
+                          "Lambda.TooManyRequestsException",
+                          "Lambda.ServiceException",
+                          "ThrottlingException",
+                          "LimitExceededException"
+                        ],
+                        "IntervalSeconds": 5,
+                        "MaxAttempts": 5,
+                        "BackoffRate": 2
+                      }
+                    ]
+                  }
+                }
               },
               {
                 "StartAt": "Watch",
-                "States": {"Watch": {
-                  "Type": "Task", "Resource": "${WatchArn}", "End": true,
-                  "Retry": [{"ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException", "ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 5, "BackoffRate": 2}]
-                }}
+                "States": {
+                  "Watch": {
+                    "Type": "Task",
+                    "Resource": "${WatchArn}",
+                    "End": true,
+                    "Retry": [
+                      {
+                        "ErrorEquals": [
+                          "Lambda.TooManyRequestsException",
+                          "Lambda.ServiceException",
+                          "ThrottlingException"
+                        ],
+                        "IntervalSeconds": 5,
+                        "MaxAttempts": 5,
+                        "BackoffRate": 2
+                      }
+                    ]
+                  }
+                }
               }
             ]
           }
         }
       },
       "ResultPath": "$.results",
-      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed"}],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "MarkFailed"
+        }
+      ],
       "Next": "WriteRecipe"
     },
     "WriteRecipe": {
       "Type": "Task",
       "Resource": "${MergeArn}",
-      "Retry": [{"ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException", "ThrottlingException"], "IntervalSeconds": 5, "MaxAttempts": 5, "BackoffRate": 2}],
-      "Catch": [{"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed"}],
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.TooManyRequestsException",
+            "Lambda.ServiceException",
+            "ThrottlingException"
+          ],
+          "IntervalSeconds": 5,
+          "MaxAttempts": 5,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "MarkFailed"
+        }
+      ],
+      "Next": "HasQuestions"
+    },
+    "HasQuestions": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.open[0]",
+          "IsPresent": true,
+          "Next": "AskEach"
+        }
+      ],
+      "Default": "Done"
+    },
+    "AskEach": {
+      "Type": "Map",
+      "ItemsPath": "$.open",
+      "ItemSelector": {
+        "id.$": "$.id",
+        "questionId.$": "$$.Map.Item.Value"
+      },
+      "MaxConcurrency": 1,
+      "ResultPath": null,
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "WaitForPaati",
+        "States": {
+          "WaitForPaati": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+            "Parameters": {
+              "FunctionName": "${AskArn}",
+              "Payload": {
+                "action": "register",
+                "id.$": "$.id",
+                "questionId.$": "$.questionId",
+                "taskToken.$": "$$.Task.Token"
+              }
+            },
+            "TimeoutSeconds": 86400,
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "Lambda.TooManyRequestsException",
+                  "Lambda.ServiceException"
+                ],
+                "IntervalSeconds": 5,
+                "MaxAttempts": 5,
+                "BackoffRate": 2
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "ResultPath": "$.error",
+                "Next": "Skip"
+              }
+            ],
+            "Next": "ApplyAnswer"
+          },
+          "ApplyAnswer": {
+            "Type": "Task",
+            "Resource": "${AskArn}",
+            "Parameters": {
+              "action": "apply",
+              "id.$": "$.id",
+              "questionId.$": "$.questionId",
+              "answer.$": "$.answer"
+            },
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "Lambda.TooManyRequestsException",
+                  "Lambda.ServiceException",
+                  "ThrottlingException"
+                ],
+                "IntervalSeconds": 5,
+                "MaxAttempts": 5,
+                "BackoffRate": 2
+              }
+            ],
+            "End": true,
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "ResultPath": "$.error",
+                "Next": "Skip"
+              }
+            ]
+          },
+          "Skip": {
+            "Type": "Task",
+            "Resource": "${AskArn}",
+            "Parameters": {
+              "action": "skip",
+              "id.$": "$.id",
+              "questionId.$": "$.questionId"
+            },
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "Lambda.TooManyRequestsException",
+                  "Lambda.ServiceException"
+                ],
+                "IntervalSeconds": 5,
+                "MaxAttempts": 5,
+                "BackoffRate": 2
+              }
+            ],
+            "End": true
+          }
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "Ready"
+        }
+      ],
+      "Next": "Ready"
+    },
+    "Ready": {
+      "Type": "Task",
+      "Resource": "${AskArn}",
+      "Parameters": {
+        "action": "done",
+        "id.$": "$.id"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.TooManyRequestsException",
+            "Lambda.ServiceException"
+          ],
+          "IntervalSeconds": 5,
+          "MaxAttempts": 5,
+          "BackoffRate": 2
+        }
+      ],
       "End": true
+    },
+    "Done": {
+      "Type": "Succeed"
     },
     "MarkFailed": {
       "Type": "Task",
@@ -57,6 +332,8 @@
       "ResultPath": null,
       "Next": "Failed"
     },
-    "Failed": {"Type": "Fail"}
+    "Failed": {
+      "Type": "Fail"
+    }
   }
 }
