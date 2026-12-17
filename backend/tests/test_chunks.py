@@ -15,3 +15,22 @@ def test_video_shorter_than_one_chunk():
 
 def test_no_duration_no_chunks():
     assert plan(0) == []
+
+
+from andaaz.chunks import to_absolute  # noqa: E402
+
+
+def test_chunk_relative_times_are_offset():
+    assert to_absolute(5, 20, 90, 180) == (95, 110)
+
+
+def test_times_past_the_chunk_are_clamped():
+    assert to_absolute(80, 400, 90, 180) == (170, 180)
+
+
+def test_reversed_times_are_rejected():
+    assert to_absolute(40, 10, 90, 180) is None
+
+
+def test_times_entirely_outside_the_chunk_are_rejected():
+    assert to_absolute(200, 210, 90, 180) is None

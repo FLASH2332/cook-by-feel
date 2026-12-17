@@ -36,3 +36,9 @@ One entry per build step: what was done, what changed, and what is still unverif
 - Measured locally at 3008 MB / 2 CPUs: a 90 s chunk takes 121 s, peak memory 2.1 GB.
 - **Not yet verified:** accuracy on real Tamil/Hindi/English speech (needs a family clip in `demo-media/`), and timing on actual Lambda.
 - 4 tests in `backend/tests/test_speech.py`.
+
+## Task 5: Bedrock read, merge and grounding
+- Added `backend/handlers/bedrock.py`: sends a video chunk inline to the video model, and merges observations + transcript into recipe JSON with English, Hindi and Tamil steps. A cut-off answer is detected (chunk asks for a resplit).
+- Added `backend/andaaz/grounding.py`: removes any quote that is not in the transcript, clamps step times to the video, and picks up to 3 questions for Paati.
+- **Not yet verified:** calls against real Bedrock (needs AWS credentials). The Pegasus variant waits for the account probe.
+- 18 new tests.
