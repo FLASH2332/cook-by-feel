@@ -8,15 +8,24 @@ Parameters:
     NoEcho: true
     MinLength: 16
     Description: Shared key the web app sends as x-andaaz-key
+  LlmProvider:
+    Type: String
+    Default: gemini
+    AllowedValues: [gemini, bedrock]
+  GeminiApiKey:
+    Type: String
+    NoEcho: true
+    Default: ""
+    Description: Google AI Studio key, used when LlmProvider is gemini
   BedrockRegion:
     Type: String
     Default: us-east-1
   VideoModelId:
     Type: String
-    Default: amazon.nova-pro-v1:0
+    Default: gemini-flash-latest
   TextModelId:
     Type: String
-    Default: amazon.nova-pro-v1:0
+    Default: gemini-flash-latest
   MediaMemoryMb:
     Type: Number
     Default: 3008
@@ -143,6 +152,8 @@ Resources:
       Timeout: 900
       Environment:
         Variables:
+          LLM_PROVIDER: !Ref LlmProvider
+          GEMINI_API_KEY: !Ref GeminiApiKey
           BEDROCK_REGION: !Ref BedrockRegion
           VIDEO_MODEL_ID: !Ref VideoModelId
       Policies:
@@ -162,6 +173,8 @@ Resources:
       Timeout: 300
       Environment:
         Variables:
+          LLM_PROVIDER: !Ref LlmProvider
+          GEMINI_API_KEY: !Ref GeminiApiKey
           BEDROCK_REGION: !Ref BedrockRegion
           TEXT_MODEL_ID: !Ref TextModelId
       Policies:

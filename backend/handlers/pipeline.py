@@ -41,7 +41,10 @@ def _store():
     return Store()
 
 
-def _bedrock():
+def _model_client():
+    if os.environ.get("LLM_PROVIDER") == "gemini":
+        from handlers.gemini import GeminiClient
+        return GeminiClient(os.environ["GEMINI_API_KEY"])
     import boto3
     from botocore.config import Config
     return boto3.client("bedrock-runtime", region_name=os.environ["BEDROCK_REGION"],
@@ -86,7 +89,7 @@ def transcribe(event, context):
 
 
 def watch(event, context):
-    store, chunk, client = _store(), event["chunk"], _bedrock()
+    store, chunk, client = _store(), event["chunk"], _model_client()
     with tempfile.TemporaryDirectory() as tmp:
         video = Path(tmp) / "chunk.mp4"
         store.s3.download_file(store.bucket, chunk["video_key"], str(video))
@@ -116,7 +119,7 @@ def merge(event, context):
         observations += store.get_json(seen["watch_key"])
         if seen["resplit"]:
             notices.append(f"resplit:{index}")
-    raw = bedrock.merge(_bedrock(), os.environ["TEXT_MODEL_ID"], observations, segments, event["duration_s"])
+    raw = bedrock.merge(_model_client(), os.environ["TEXT_MODEL_ID"], observations, segments, event["duration_s"])
     recipe = finalise({**raw, "id": rid, "notices": notices}, segments, family={})
     if not recipe["steps"]:
         raise ValueError("No cooking steps were found in this video")

@@ -53,3 +53,11 @@ One entry per build step: what was done, what changed, and what is still unverif
 - Added `template.yaml` and `samconfig.toml`. Zip functions run Python 3.13; the media image runs 3.12.
 - Verified: `sam validate --lint` passes, `sam build` succeeds, all handlers import inside the image. 61 tests pass.
 - **Remaining:** `sam deploy` and an end-to-end run with a real video (needs AWS credentials).
+
+## Model provider: Gemini
+- Bedrock is not available on this account (no card on file; all quotas are 0). The organisers confirmed another inference provider is fine as long as the app is hosted on AWS.
+- Added `backend/handlers/gemini.py`, an adapter with the same interface as the Bedrock client. Prompts and pipeline logic are unchanged.
+- `LlmProvider` template parameter switches between `gemini` (default) and `bedrock`.
+- Recorded the account probe in `docs/account-probe.md`.
+- **Not yet verified:** a call against the real Gemini API (needs an API key).
+- 8 new tests, 69 total.
