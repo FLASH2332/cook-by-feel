@@ -19,10 +19,11 @@ def _questions(recipe: Recipe) -> list[Question]:
     open_ = [i for i in recipe["ingredients"]
              if i["amount"]["phrase_key"] != "exact" and not i["amount"]["confirmed"]]
     open_.sort(key=lambda i: i["amount"]["min"] is not None)
-    return [Question(id=f"q{n}", ingredient_id=i["id"],
+    return [Question(id=f"q{n}", kind="amount", ingredient_id=i["id"], step_id=None, phase="after",
                      text_en=f"Paati, how much {i['name']} do you use?",
+                     text_hi=f"पाटी, आप कितना {i['name']} डालती हैं?",
                      text_ta=f"பாட்டி, {i['name']} எவ்வளவு போடுவீங்க?",
-                     status="open")
+                     status="open", answer=None)
             for n, i in enumerate(open_[:MAX_QUESTIONS], 1)]
 
 

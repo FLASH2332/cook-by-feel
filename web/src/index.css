@@ -1,0 +1,3 @@
+/* Design tokens are set by the frontend agents; keep component styles next to their pages. */
+body { margin: 0; font-family: system-ui, sans-serif; }
+.demo-banner { background: #ffe9a8; padding: 4px 12px; font-size: 14px; }

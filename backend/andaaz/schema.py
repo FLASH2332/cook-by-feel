@@ -3,8 +3,10 @@ import math
 from typing import Any, Optional, TypedDict
 
 CATEGORIES = ("staple", "fat", "sweetener", "liquid", "spice", "salt", "garnish")
-SOURCES = ("video", "speech", "paati", "family", "code")
-QUESTION_STATUSES = ("open", "answered", "skipped")
+SOURCES = ("video", "speech", "screen", "paati", "family", "code")
+QUESTION_STATUSES = ("open", "asked", "answered", "skipped")
+QUESTION_KINDS = ("amount", "to_taste", "time", "cue", "detail")
+CUE_KINDS = ("look", "sound", "smell", "touch", "whistle", "time")
 
 
 class Amount(TypedDict):
@@ -15,15 +17,43 @@ class Amount(TypedDict):
     max: Optional[float]
     unit: Optional[str]
     frame_s: Optional[float]
+    quote: Optional[str]          # where she said the amount, verified against the transcript
     source: str
     confirmed: bool
+    # Filled by code, never by the model:
+    to_taste: bool
+    metric_min: Optional[float]   # same amount in g or ml
+    metric_max: Optional[float]
+    metric_unit: Optional[str]    # "g" | "ml" (display may turn 1000+ into kg / l)
+    confidence: float             # 0..1, decides whether to ask the cook
 
 
 class Ingredient(TypedDict):
     id: str
-    name: str
+    name: str                     # as the model wrote it
+    local_names: list[str]        # what the cook called it ("vellam")
+    canonical: Optional[str]      # code: normalised English name ("jaggery")
     category: str
     amount: Amount
+    detail: Optional[str]         # brand / variety, only with evidence
+    detail_frame_s: Optional[float]
+    detail_quote: Optional[str]
+    allergens: list[str]          # code
+    role: Optional[str]           # model: why it is in the dish (stretch)
+
+
+class Utensil(TypedDict):
+    id: str
+    name: str
+    frame_s: Optional[float]
+
+
+class Cue(TypedDict):
+    kind: str                     # CUE_KINDS
+    text_en: str
+    text_hi: str
+    text_ta: str
+    count: Optional[int]          # whistles
 
 
 class Step(TypedDict):
@@ -36,15 +66,35 @@ class Step(TypedDict):
     quote: Optional[str]
     ingredient_ids: list[str]
     duration_min: Optional[int]
+    duration_source: Optional[str]  # "said" | "video" | None
+    cues: list[Cue]
     flags: list[str]
+    safety: list[str]             # code: unsafe-advice warnings
 
 
 class Question(TypedDict):
     id: str
-    ingredient_id: str
+    kind: str                     # QUESTION_KINDS
+    ingredient_id: Optional[str]
+    step_id: Optional[str]
+    phase: str                    # "live" (while cooking) | "after"
     text_en: str
+    text_hi: str
     text_ta: str
     status: str
+    answer: Optional[str]         # her words, as typed or transcribed
+
+
+class PrepAhead(TypedDict):
+    id: str
+    text_en: str
+    lead_min: int                 # how long before the step it must start
+    step_id: Optional[str]
+
+
+class ScreenText(TypedDict):
+    t_s: float
+    text: str
 
 
 class Recipe(TypedDict):
@@ -56,6 +106,12 @@ class Recipe(TypedDict):
     steps: list[Step]
     questions: list[Question]
     notices: list[str]
+    utensils: list[Utensil]
+    prep_ahead: list[PrepAhead]
+    screen_text: list[ScreenText]
+    allergens: list[dict]         # code: [{"allergen", "ingredient_ids"}]
+    mode: str                     # "upload" | "live"
+    demo: bool
 
 
 def _num(v: Any) -> Optional[float]:
@@ -95,9 +151,25 @@ def _amount(v: Any) -> Amount:
         max=_num(a.get("max")) if exact else None,
         unit=_str(a.get("unit")) if exact else None,
         frame_s=_num(a.get("frame_s")),
+        quote=_str(a.get("quote")),
         source=source,
         confirmed=a.get("confirmed") is True,
+        to_taste=key == "to_taste",
+        metric_min=None, metric_max=None, metric_unit=None,
+        confidence=0.0,
     )
+
+
+def _strs(v: Any) -> list[str]:
+    return [x.strip() for x in v if isinstance(x, str) and x.strip()] if isinstance(v, list) else []
+
+
+def _cue(c: dict) -> Optional[Cue]:
+    if c.get("kind") not in CUE_KINDS or not _str(c.get("text_en")):
+        return None
+    count = _num(c.get("count"))
+    return Cue(kind=c["kind"], text_en=_str(c["text_en"]), text_hi=_str(c.get("text_hi")) or "",
+               text_ta=_str(c.get("text_ta")) or "", count=round(count) if count else None)
 
 
 def validate(raw: Any) -> tuple[Recipe, list[str]]:
@@ -117,7 +189,11 @@ def validate(raw: Any) -> tuple[Recipe, list[str]]:
         if category not in CATEGORIES:
             problems.append(f"ingredient {iid}: unknown category {category!r}")
             category = "staple"
-        ingredients.append(Ingredient(id=iid, name=name, category=category, amount=_amount(i.get("amount"))))
+        ingredients.append(Ingredient(
+            id=iid, name=name, local_names=_strs(i.get("local_names")), canonical=None,
+            category=category, amount=_amount(i.get("amount")),
+            detail=_str(i.get("detail")), detail_frame_s=_num(i.get("detail_frame_s")),
+            detail_quote=_str(i.get("detail_quote")), allergens=[], role=_str(i.get("role"))))
     known = {i["id"] for i in ingredients}
 
     steps: list[Step] = []
@@ -143,18 +219,37 @@ def validate(raw: Any) -> tuple[Recipe, list[str]]:
             id=sid, text_en=text_en or "", text_hi=_str(s.get("text_hi")) or "",
             text_ta=_str(s.get("text_ta")) or "", start_s=start, end_s=end,
             quote=_str(s.get("quote")), ingredient_ids=[x for x in ids if x in known],
-            duration_min=round(minutes) if minutes else None, flags=flags,
+            duration_min=round(minutes) if minutes else None,
+            duration_source=s.get("duration_source") if s.get("duration_source") in ("said", "video") else None,
+            cues=[c for c in map(_cue, _dicts(s.get("cues", []), f"step {sid} cues", problems)) if c],
+            flags=flags, safety=[],
         ))
+    step_ids = {s["id"] for s in steps}
 
     questions: list[Question] = []
     for q in _dicts(raw.get("questions", []), "questions", problems):
-        if not (_str(q.get("id")) and q.get("ingredient_id") in known):
-            problems.append("question: missing id or unknown ingredient")
+        ing, step = q.get("ingredient_id"), q.get("step_id")
+        if not _str(q.get("id")) or (ing is not None and ing not in known) or (step is not None and step not in step_ids):
+            problems.append("question: missing id or unknown ingredient/step")
             continue
-        status = q.get("status") if q.get("status") in QUESTION_STATUSES else "open"
-        questions.append(Question(id=_str(q["id"]), ingredient_id=q["ingredient_id"],
-                                  text_en=_str(q.get("text_en")) or "", text_ta=_str(q.get("text_ta")) or "",
-                                  status=status))
+        questions.append(Question(
+            id=_str(q["id"]), kind=q.get("kind") if q.get("kind") in QUESTION_KINDS else "amount",
+            ingredient_id=ing, step_id=step, phase="live" if q.get("phase") == "live" else "after",
+            text_en=_str(q.get("text_en")) or "", text_hi=_str(q.get("text_hi")) or "",
+            text_ta=_str(q.get("text_ta")) or "",
+            status=q.get("status") if q.get("status") in QUESTION_STATUSES else "open",
+            answer=_str(q.get("answer"))))
+
+    utensils = [Utensil(id=_str(u.get("id")) or f"u{n}", name=_str(u["name"]), frame_s=_num(u.get("frame_s")))
+                for n, u in enumerate(_dicts(raw.get("utensils", []), "utensils", problems), 1) if _str(u.get("name"))]
+    prep = []
+    for n, p in enumerate(_dicts(raw.get("prep_ahead", []), "prep_ahead", problems), 1):
+        lead = _num(p.get("lead_min"))
+        if _str(p.get("text_en")) and lead:
+            prep.append(PrepAhead(id=_str(p.get("id")) or f"p{n}", text_en=_str(p["text_en"]), lead_min=round(lead),
+                                  step_id=p.get("step_id") if p.get("step_id") in step_ids else None))
+    screen = [ScreenText(t_s=_num(t.get("t_s")) or 0.0, text=_str(t["text"]))
+              for t in _dicts(raw.get("screen_text", []), "screen_text", problems) if _str(t.get("text"))]
 
     notices = raw.get("notices", [])
     servings = _num(raw.get("servings"))
@@ -164,4 +259,6 @@ def validate(raw: Any) -> tuple[Recipe, list[str]]:
         duration_s=_num(raw.get("duration_s")) or 0.0,
         ingredients=ingredients, steps=steps, questions=questions,
         notices=[x for x in notices if isinstance(x, str)] if isinstance(notices, list) else [],
+        utensils=utensils, prep_ahead=prep, screen_text=screen, allergens=[],
+        mode="live" if raw.get("mode") == "live" else "upload", demo=raw.get("demo") is True,
     ), problems

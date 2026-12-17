@@ -7,6 +7,7 @@ from pathlib import Path
 import andaaz.chunks as chunks
 from andaaz.grounding import finalise
 from handlers import bedrock
+from handlers.models import client as _model_client
 
 
 def watch_with_resplit(path, chunk_start: float, chunk_end: float, watch, split) -> tuple[list[dict], bool]:
@@ -39,16 +40,6 @@ def watch_with_resplit(path, chunk_start: float, chunk_end: float, watch, split)
 def _store():
     from handlers.store import Store
     return Store()
-
-
-def _model_client():
-    if os.environ.get("LLM_PROVIDER") == "gemini":
-        from handlers.gemini import GeminiClient
-        return GeminiClient(os.environ["GEMINI_API_KEY"])
-    import boto3
-    from botocore.config import Config
-    return boto3.client("bedrock-runtime", region_name=os.environ["BEDROCK_REGION"],
-                        config=Config(read_timeout=300, retries={"max_attempts": 4, "mode": "adaptive"}))
 
 
 def prepare(event, context):

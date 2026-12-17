@@ -3,36 +3,60 @@ import json
 from typing import Any
 
 from andaaz.measures import PHRASE_KEYS
-from andaaz.schema import CATEGORIES
+from andaaz.schema import CATEGORIES, CUE_KINDS
 
 WATCH_PROMPT = """This is a {length:.0f}-second clip of someone cooking an Indian dish.
 List what happens, in order. Times are seconds from the start of this clip.
-Do not estimate quantities. Report a number only if it is printed on a label.
+For each moment give:
+- "what": a short description of the scene in your own words (hands, pan, colour, texture, steam).
+- "text_seen": every piece of text visible in the frame, copied exactly (labels, brand names, packets,
+  captions, appliance displays), or [].
+- "sounds": notable sounds (pressure cooker whistle, sizzling, boiling), or [].
+- "utensils": vessels and tools in use (brass uruli, pressure cooker, ladle).
+Do not estimate quantities. Report a number only if it is printed or shown.
 Answer with JSON only:
-{{"observations": [{{"start_s": 0, "end_s": 0, "frame_s": 0, "what": "pours ghee into a brass pan"}}]}}"""
+{{"observations": [{{"start_s": 0, "end_s": 0, "frame_s": 0, "what": "pours ghee into a brass pan",
+  "text_seen": [], "sounds": [], "utensils": ["brass pan"]}}]}}"""
 
 MERGE_PROMPT = """You are writing a recipe from one video of a grandmother cooking.
 She speaks a mix of Tamil, Hindi and English and measures by eye.
 
-What the camera saw (times in seconds from the start of the video):
+What the camera saw (times in seconds from the start of the video; includes text visible on screen):
 {observations}
 
 What she said (automatic transcript, may contain errors):
 {segments}
 
-First list the ingredients. Then write the steps, referring only to those ingredient ids.
+Answers she already gave to questions while cooking (treat these as true):
+{answers}
+
+First list the ingredients and utensils. Then write the steps, referring only to those ingredient ids.
 Rules:
-- "quote" must be copied exactly from the transcript, in its original script, or null.
-- phrase_key is one of {keys}. Use "exact" only when she states a number and unit; only then give min, max and unit.
-- For any other phrase_key give no min, max or unit. For "katori" give "count".
+- "quote" and "detail_quote" must be copied exactly from the transcript, in its original script, or null.
+- phrase_key is one of {keys}. Use "exact" only when she states a number and unit, or a label shows it;
+  only then give min, max and unit. Use "to_taste" for salt, sugar or spice added "to taste" / "as needed".
+- For any other phrase_key give no min, max or unit. For "katori" and "spoon" give "count".
 - category is one of {categories}.
+- local_names: the words she used for the ingredient, as said.
+- detail: brand or variety (e.g. "ponni raw rice", "Aachi"), only if shown on screen or said; else null.
 - Write every step in English (text_en), Hindi (text_hi) and Tamil (text_ta).
+- duration_min only if she says a time (duration_source "said") or the video shows the whole wait
+  (duration_source "video"); else null.
+- cues: how to know the step is done. kind is one of {cue_kinds}. For pressure cooker whistles use
+  kind "whistle" with "count".
+- prep_ahead: anything that must start well before cooking (soaking, fermenting, marinating),
+  with lead_min = minutes before that step.
+- role: one short phrase on why the ingredient is there (flavour, sweetness, texture, aroma, health).
 Answer with JSON only:
 {{"title": "", "servings": 4,
- "ingredients": [{{"id": "ghee", "name": "ghee", "category": "fat",
-   "amount": {{"phrase": "konjam", "phrase_key": "a_little", "frame_s": 42, "source": "speech"}}}}],
+ "ingredients": [{{"id": "ghee", "name": "ghee", "local_names": ["nei"], "category": "fat",
+   "amount": {{"phrase": "konjam", "phrase_key": "a_little", "frame_s": 42, "source": "speech", "quote": null}},
+   "detail": null, "detail_frame_s": null, "detail_quote": null, "role": "aroma and richness"}}],
+ "utensils": [{{"id": "u1", "name": "pressure cooker", "frame_s": 30}}],
  "steps": [{{"id": "s1", "text_en": "", "text_hi": "", "text_ta": "", "start_s": 0, "end_s": 0,
-   "quote": null, "ingredient_ids": ["ghee"], "duration_min": 5}}]}}"""
+   "quote": null, "ingredient_ids": ["ghee"], "duration_min": null, "duration_source": null,
+   "cues": [{{"kind": "whistle", "text_en": "3 whistles", "text_hi": "", "text_ta": "", "count": 3}}]}}],
+ "prep_ahead": [{{"text_en": "Soak the dal", "lead_min": 30, "step_id": "s1"}}]}}"""
 
 
 def _converse(client, model_id: str, content: list[dict], max_tokens: int) -> tuple[str, bool]:
@@ -63,11 +87,13 @@ def watch_chunk(client, model_id: str, video: bytes, length_s: float) -> dict:
     return {"observations": [o for o in observations if isinstance(o, dict)], "resplit": False}
 
 
-def merge(client, model_id: str, observations: list, segments: list, duration_s: float) -> dict:
+def merge(client, model_id: str, observations: list, segments: list, duration_s: float,
+          answers: list | None = None) -> dict:
     prompt = MERGE_PROMPT.format(
         observations=json.dumps(observations, ensure_ascii=False),
         segments=json.dumps(segments, ensure_ascii=False),
-        keys=", ".join(PHRASE_KEYS), categories=", ".join(CATEGORIES),
+        answers=json.dumps(answers or [], ensure_ascii=False),
+        keys=", ".join(PHRASE_KEYS), categories=", ".join(CATEGORIES), cue_kinds=", ".join(CUE_KINDS),
     )
     text, truncated = _converse(client, model_id, [{"text": prompt}], max_tokens=8000)
     if truncated:

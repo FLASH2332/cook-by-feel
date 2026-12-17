@@ -1,0 +1,91 @@
+// One client for the whole app. With no VITE_API_URL it runs against demo/mock.ts (labelled demo mode).
+import type {
+  AskView, ChatAnswer, FamilyMeasure, Festival, Lang, LiveState, Plan, RecipeState,
+} from './types'
+import { mockApi } from './demo/mock'
+
+export interface Api {
+  demo: boolean
+  createRecipe(file: File, consent: boolean): Promise<{ id: string }>
+  getRecipe(id: string): Promise<RecipeState>
+  // Live cooking: Paati's phone records short segments while she cooks.
+  startLive(consent: boolean): Promise<{ id: string }>
+  uploadSegment(id: string, index: number, blob: Blob): Promise<void>
+  getLive(id: string): Promise<LiveState>
+  answerLive(id: string, questionId: string, answer: { text?: string; audio?: Blob }): Promise<void>
+  finishLive(id: string): Promise<void>
+  // After-cooking questions, opened from a shared link (token is the only auth).
+  getAsk(token: string): Promise<AskView>
+  answerAsk(token: string, answer: { text?: string; audio?: Blob }): Promise<void>
+  festivals(): Promise<Festival[]>
+  plan(id: string, servings: number, serveAt: string, festivalId?: string): Promise<Plan>
+  chat(id: string, text: string, stepId: string | null, lang: Lang): Promise<ChatAnswer>
+  stepAudio(id: string, stepId: string, lang: 'hi' | 'en'): Promise<string | null>
+  family(): Promise<FamilyMeasure[]>
+  proposeFamily(name: string, ml: number): Promise<void>
+  updateFamily(name: string, change: { status?: FamilyMeasure['status']; ml?: number }): Promise<void>
+}
+
+const BASE = import.meta.env.VITE_API_URL as string | undefined
+
+export const appKey = {
+  get: () => sessionStorage.getItem('andaaz-key') ?? '',
+  set: (k: string) => sessionStorage.setItem('andaaz-key', k),
+}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    method,
+    headers: { 'content-type': 'application/json', 'x-andaaz-key': appKey.get() },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status})`)
+  return data as T
+}
+
+async function put(url: string, blob: Blob) {
+  const res = await fetch(url, { method: 'PUT', body: blob })
+  if (!res.ok) throw new Error(`Upload failed (${res.status})`)
+}
+
+async function withAudio(path: string, answer: { text?: string; audio?: Blob }, extra: object = {}) {
+  if (!answer.audio) return call<void>('POST', path, { ...extra, text: answer.text })
+  const { uploadUrl, audioKey } = await call<{ uploadUrl: string; audioKey: string }>('POST', `${path}/audio`, extra)
+  await put(uploadUrl, answer.audio)
+  return call<void>('POST', path, { ...extra, audioKey })
+}
+
+const httpApi: Api = {
+  demo: false,
+  async createRecipe(file, consent) {
+    const { id, uploadUrl } = await call<{ id: string; uploadUrl: string }>(
+      'POST', '/recipes', { consent, filename: file.name, size: file.size })
+    await put(uploadUrl, file)
+    await call('POST', `/recipes/${id}/process`)
+    return { id }
+  },
+  getRecipe: (id) => call('GET', `/recipes/${id}`),
+  startLive: (consent) => call('POST', '/live', { consent }),
+  async uploadSegment(id, index, blob) {
+    const { uploadUrl } = await call<{ uploadUrl: string }>(
+      'POST', `/live/${id}/segments`, { index, type: blob.type })
+    await put(uploadUrl, blob)
+    await call('POST', `/live/${id}/segments/${index}/done`)
+  },
+  getLive: (id) => call('GET', `/live/${id}`),
+  answerLive: (id, questionId, answer) => withAudio(`/live/${id}/answer`, answer, { questionId }),
+  finishLive: (id) => call('POST', `/live/${id}/finish`),
+  getAsk: (token) => call('GET', `/ask/${token}`),
+  answerAsk: (token, answer) => withAudio(`/ask/${token}`, answer),
+  festivals: () => call('GET', '/festivals'),
+  plan: (id, servings, serveAt, festivalId) => call('POST', `/recipes/${id}/plan`, { servings, serveAt, festivalId }),
+  chat: (id, text, stepId, lang) => call('POST', `/recipes/${id}/chat`, { text, stepId, lang }),
+  stepAudio: async (id, stepId, lang) =>
+    (await call<{ url: string }>('GET', `/recipes/${id}/steps/${stepId}/audio?lang=${lang}`)).url,
+  family: () => call('GET', '/family'),
+  proposeFamily: (name, ml) => call('POST', '/family', { name, ml }),
+  updateFamily: (name, change) => call('PATCH', `/family/${encodeURIComponent(name)}`, change),
+}
+
+export const api: Api = BASE ? httpApi : mockApi

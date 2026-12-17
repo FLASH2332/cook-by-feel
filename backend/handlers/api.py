@@ -54,24 +54,39 @@ def _process(rid: str, item: dict, store) -> dict:
     return _reply(202, {})
 
 
+def _get(rid: str, item: dict, store, event) -> dict:
+    ready = item["status"] in ("READY", "ASKING")
+    return _reply(200, {"status": item["status"], "stage": item["stage"],
+                        "progress": {"done": int(item.get("chunks_done", 0)), "total": int(item.get("chunks_total", 0))},
+                        "recipe": item["recipe"], "videoUrl": store.video_url(rid) if ready else None})
+
+
+# Routes that act on one recipe: routeKey -> fn(rid, item, store, event). Feature modules add to this.
+RECIPE_ROUTES = {
+    "POST /recipes/{id}/process": lambda rid, item, store, event: _process(rid, item, store),
+    "GET /recipes/{id}": _get,
+}
+# Routes that don't need a recipe: routeKey -> fn(event, store).
+OTHER_ROUTES = {
+    "POST /recipes": lambda event, store: _create(event, store),
+}
+# Mutating routes that authenticate with something other than the app key (e.g. Paati's question token).
+KEYLESS_POSTS: set[str] = set()
+
+
 def handler(event, context, store=None):
     if store is None:
         from handlers.store import Store
         store = Store()
     route = event.get("routeKey", "")
-    if route.startswith("POST ") and not _has_key(event):
+    if route.startswith(("POST ", "PATCH ")) and route not in KEYLESS_POSTS and not _has_key(event):
         return _error(401, "Wrong or missing app key")
-    if route == "POST /recipes":
-        return _create(event, store)
-
+    if route in OTHER_ROUTES:
+        return OTHER_ROUTES[route](event, store)
+    if route not in RECIPE_ROUTES:
+        return _error(404, "Not found")
     rid = (event.get("pathParameters") or {}).get("id", "")
     item = store.get(rid)
     if not item:
         return _error(404, "Recipe not found")
-    if route == "POST /recipes/{id}/process":
-        return _process(rid, item, store)
-    if route == "GET /recipes/{id}":
-        ready = item["status"] in ("READY", "ASKING")
-        return _reply(200, {"status": item["status"], "stage": item["stage"], "recipe": item["recipe"],
-                            "videoUrl": store.video_url(rid) if ready else None})
-    return _error(404, "Not found")
+    return RECIPE_ROUTES[route](rid, item, store, event)
