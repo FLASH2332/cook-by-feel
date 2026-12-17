@@ -10,3 +10,9 @@ One entry per build step: what was done, what changed, and what is still unverif
 ## Tooling: uv
 - Python dependencies and test runs use uv (`pyproject.toml` + `uv.lock`). Run tests with `uv run pytest`.
 - Plan commands updated to match.
+
+## Task 1: Recipe schema and validator
+- Added `backend/andaaz/schema.py`: recipe types and `validate()`, which never raises on model output.
+- Ranges estimated by a model are discarded; only `exact` (stated) amounts keep their numbers.
+- Steps with missing text, bad timestamps or unknown ingredients are flagged.
+- 5 tests in `backend/tests/test_schema.py`.
