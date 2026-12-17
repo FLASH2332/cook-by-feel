@@ -16,6 +16,7 @@ class Store:
         region = os.environ["AWS_REGION"]
         self.bucket = os.environ["BUCKET"]
         self.table = boto3.resource("dynamodb").Table(os.environ["TABLE"])
+        self.sfn = boto3.client("stepfunctions")
         # Regional endpoint, so presigned URLs work right after the bucket is created.
         self.s3 = boto3.client("s3", region_name=region, endpoint_url=f"https://s3.{region}.amazonaws.com",
                                config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}))
@@ -41,12 +42,12 @@ class Store:
             raise
         return {"size": r["ContentLength"], "etag": r["ETag"].strip('"')}
 
-    def claim(self, rid: str) -> bool:
+    def claim(self, rid: str, old: str = "UPLOADING") -> bool:
         try:
             self.table.update_item(
                 Key=_meta(rid), UpdateExpression="SET #s = :new",
                 ConditionExpression="#s = :old", ExpressionAttributeNames={"#s": "status"},
-                ExpressionAttributeValues={":new": "PROCESSING", ":old": "UPLOADING"})
+                ExpressionAttributeValues={":new": "PROCESSING", ":old": old})
             return True
         except self.table.meta.client.exceptions.ConditionalCheckFailedException:
             return False
@@ -72,11 +73,11 @@ class Store:
     def remember(self, etag: str, rid: str) -> None:
         self.table.put_item(Item={"pk": f"VIDEO#{etag}", "sk": "RECIPE", "recipe_id": rid})
 
-    def start(self, rid: str, etag: str) -> None:
+    def start(self, rid: str, etag: str | None = None) -> None:
+        # Uploads start with their etag; a live session (no etag) starts from its stored segments.
+        payload = {"id": rid, "etag": etag, "upload_key": self.get(rid)["upload_key"]} if etag else {"id": rid, "live": True}
         try:
-            boto3.client("stepfunctions").start_execution(
-                stateMachineArn=os.environ["STATE_MACHINE_ARN"], name=rid,
-                input=json.dumps({"id": rid, "etag": etag, "upload_key": self.get(rid)["upload_key"]}))
+            self.sfn.start_execution(stateMachineArn=os.environ["STATE_MACHINE_ARN"], name=rid, input=json.dumps(payload))
         except Exception:
             self.update(rid, status="FAILED", stage="Could not start processing. Please upload again.")
             raise
@@ -90,3 +91,66 @@ class Store:
 
     def get_json(self, key: str):
         return json.loads(self.s3.get_object(Bucket=self.bucket, Key=key)["Body"].read())
+
+    def add(self, rid: str, **counts) -> None:
+        """Atomic counters (DynamoDB ADD), safe with parallel workers."""
+        self.table.update_item(
+            Key=_meta(rid), UpdateExpression="ADD " + ", ".join(f"#f{n} :v{n}" for n in range(len(counts))),
+            ExpressionAttributeNames={f"#f{n}": k for n, k in enumerate(counts)},
+            ExpressionAttributeValues={f":v{n}": v for n, v in enumerate(counts.values())})
+
+    def upload_url(self, key: str) -> str:
+        return self.s3.generate_presigned_url("put_object", Params={"Bucket": self.bucket, "Key": key}, ExpiresIn=900)
+
+    def invoke(self, function_name: str, payload: dict) -> None:
+        """Run a worker Lambda without waiting for it."""
+        boto3.client("lambda").invoke(FunctionName=function_name, InvocationType="Event",
+                                      Payload=json.dumps(payload).encode())
+
+    # Live sessions: the question queue and segment list live as one JSON document on the recipe item,
+    # changed with optimistic locking (live_v), so parallel segment workers and API calls never lose a write.
+    def create_live(self, rid: str) -> None:
+        self.table.put_item(Item={**_meta(rid), "status": "LIVE", "stage": "", "mode": "live", "upload_key": "",
+                                  "playback_key": f"work/{rid}/playback.mp4", "live": "{}", "live_v": 0,
+                                  "chunks_done": 0, "chunks_total": 0})
+
+    def mutate_live(self, rid: str, change, attempts: int = 20):
+        """Apply change(state) -> result to the live state; returns (result, state). Retries on conflict."""
+        for _ in range(attempts):
+            item = self.table.get_item(Key=_meta(rid), ConsistentRead=True)["Item"]
+            before = item.get("live") or "{}"
+            state = json.loads(before)
+            result = change(state)
+            after = json.dumps(state, ensure_ascii=False, sort_keys=True)
+            if after == before:   # nothing changed (e.g. a poll with no expiry): no write
+                return result, state
+            try:
+                self.table.update_item(
+                    Key=_meta(rid), ConditionExpression="#v = :v",
+                    UpdateExpression="SET #l = :l, #v = :n, chunks_total = :t, chunks_done = :d",
+                    ExpressionAttributeNames={"#l": "live", "#v": "live_v"},
+                    ExpressionAttributeValues={":l": after, ":v": item["live_v"], ":n": item["live_v"] + 1,
+                                               ":t": len(state.get("uploaded", [])), ":d": len(state.get("segments", {}))})
+                return result, state
+            except self.table.meta.client.exceptions.ConditionalCheckFailedException:
+                continue
+        raise RuntimeError(f"Live session {rid} is too busy to update")
+
+    # Paati's after-cooking links: one random token per question, pointing at a Step Functions task token.
+    def put_token(self, token: str, rid: str, question_id: str, task_token: str) -> None:
+        self.table.put_item(Item={"pk": f"ASK#{token}", "sk": "TOKEN", "recipe_id": rid, "question_id": question_id,
+                                  "task_token": task_token, "status": "open"})
+
+    def get_token(self, token: str):
+        return self.table.get_item(Key={"pk": f"ASK#{token}", "sk": "TOKEN"}).get("Item")
+
+    def set_token(self, token: str, status: str, old: str | None = None) -> bool:
+        """Set the token's status; with `old`, only if it currently is `old` (atomic claim)."""
+        extra = {"ConditionExpression": "#s = :old", "ExpressionAttributeValues": {":s": status, ":old": old}} if old \
+            else {"ExpressionAttributeValues": {":s": status}}
+        try:
+            self.table.update_item(Key={"pk": f"ASK#{token}", "sk": "TOKEN"}, UpdateExpression="SET #s = :s",
+                                   ExpressionAttributeNames={"#s": "status"}, **extra)
+            return True
+        except self.table.meta.client.exceptions.ConditionalCheckFailedException:
+            return False

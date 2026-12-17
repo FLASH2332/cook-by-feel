@@ -40,13 +40,13 @@ def segments_from_result(result: dict, offset_s: float) -> list[dict]:
 
 
 def transcribe_job(client, read_json, *, bucket: str, audio_key: str, recipe_id: str, index: int,
-                   offset_s: float, sleep=time.sleep, timeout_s: int = 600) -> list[dict]:
+                   offset_s: float, media_format: str = "wav", sleep=time.sleep, timeout_s: int = 600) -> list[dict]:
     name = f"andaaz-{recipe_id}-{index:02}-{uuid.uuid4().hex[:8]}"
     output_key = f"work/{recipe_id}/transcribe-{index:02}.json"
     client.start_transcription_job(
         TranscriptionJobName=name,
         Media={"MediaFileUri": f"s3://{bucket}/{audio_key}"},
-        MediaFormat="wav",
+        MediaFormat=media_format,
         IdentifyMultipleLanguages=True,
         LanguageOptions=LANGUAGES,
         OutputBucketName=bucket,

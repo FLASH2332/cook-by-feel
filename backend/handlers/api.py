@@ -58,7 +58,8 @@ def _get(rid: str, item: dict, store, event) -> dict:
     ready = item["status"] in ("READY", "ASKING")
     return _reply(200, {"status": item["status"], "stage": item["stage"],
                         "progress": {"done": int(item.get("chunks_done", 0)), "total": int(item.get("chunks_total", 0))},
-                        "recipe": item["recipe"], "videoUrl": store.video_url(rid) if ready else None})
+                        "recipe": item["recipe"], "videoUrl": store.video_url(rid) if ready else None,
+                        "askLinks": item.get("ask_links", []) if item["status"] == "ASKING" else None})
 
 
 # Routes that act on one recipe: routeKey -> fn(rid, item, store, event). Feature modules add to this.
@@ -90,3 +91,12 @@ def handler(event, context, store=None):
     if not item:
         return _error(404, "Recipe not found")
     return RECIPE_ROUTES[route](rid, item, store, event)
+
+
+# Feature route modules (imported last: they use _reply/_error from this module).
+from handlers import ask_routes, live_routes  # noqa: E402
+
+for _module in (live_routes, ask_routes):
+    RECIPE_ROUTES.update(_module.RECIPE)
+    OTHER_ROUTES.update(_module.OTHER)
+    KEYLESS_POSTS.update(_module.KEYLESS)
