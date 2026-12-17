@@ -26,7 +26,7 @@
                 "StartAt": "Listen",
                 "States": {"Listen": {
                   "Type": "Task", "Resource": "${TranscribeArn}", "End": true,
-                  "Retry": [{"ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException"], "IntervalSeconds": 5, "MaxAttempts": 5, "BackoffRate": 2}]
+                  "Retry": [{"ErrorEquals": ["Lambda.TooManyRequestsException", "Lambda.ServiceException", "ThrottlingException", "LimitExceededException"], "IntervalSeconds": 5, "MaxAttempts": 5, "BackoffRate": 2}]
                 }}
               },
               {

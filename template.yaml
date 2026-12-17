@@ -17,6 +17,10 @@ Parameters:
     NoEcho: true
     Default: ""
     Description: Google AI Studio key, used when LlmProvider is gemini
+  SpeechProvider:
+    Type: String
+    Default: transcribe
+    AllowedValues: [transcribe, whisper]
   BedrockRegion:
     Type: String
     Default: us-east-1
@@ -134,9 +138,16 @@ Resources:
         Command: [handlers.pipeline.transcribe]
       MemorySize: !Ref MediaMemoryMb
       Timeout: 900
+      Environment:
+        Variables:
+          SPEECH_PROVIDER: !Ref SpeechProvider
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref Table}
         - S3CrudPolicy: {BucketName: !Ref MediaBucket}
+        - Statement:
+            - Effect: Allow
+              Action: [transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob]
+              Resource: "*"
 
   WatchFunction:
     Type: AWS::Serverless::Function

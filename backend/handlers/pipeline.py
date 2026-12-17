@@ -74,15 +74,24 @@ def prepare(event, context):
     return {**event, "duration_s": result["duration_s"], "chunks": parts}
 
 
-def transcribe(event, context):
-    from media.app import transcribe as run
-    store, chunk = _store(), event["chunk"]
-    segments = []
-    if chunk["audio_key"]:
+def _listen(store, rid: str, chunk: dict) -> list[dict]:
+    if os.environ.get("SPEECH_PROVIDER") == "whisper":
+        from media.app import transcribe as run
         with tempfile.TemporaryDirectory() as tmp:
             audio = Path(tmp) / "audio.wav"
             store.s3.download_file(store.bucket, chunk["audio_key"], str(audio))
-            segments = run(audio, chunk["start_s"])
+            return run(audio, chunk["start_s"])
+    import boto3
+
+    from handlers.speech import transcribe_job
+    return transcribe_job(boto3.client("transcribe"), store.get_json, bucket=store.bucket,
+                          audio_key=chunk["audio_key"], recipe_id=rid, index=chunk["index"],
+                          offset_s=chunk["start_s"])
+
+
+def transcribe(event, context):
+    store, chunk = _store(), event["chunk"]
+    segments = _listen(store, event["id"], chunk) if chunk["audio_key"] else []
     key = f"work/{event['id']}/speech-{chunk['index']:02}.json"
     store.put_json(key, segments)
     return {"speech_key": key}

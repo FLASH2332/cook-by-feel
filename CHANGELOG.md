@@ -69,3 +69,11 @@ One entry per build step: what was done, what changed, and what is still unverif
 - Fixed: ingredients with no stated amount came back as "exactly 0". They are now unresolved and become questions for Paati.
 - Verified on AWS with a 49 s synthetic English video: 8 steps with timestamps and quotes, ranges for by-eye amounts, Hindi and Tamil text, 3 questions for Paati. Takes about 6 minutes.
 - **Not yet verified:** real Tamil/Hindi speech.
+
+## Speech: Amazon Transcribe
+- Speech to text now uses Amazon Transcribe with multi-language identification (ta-IN, hi-IN, en-IN), in `backend/handlers/speech.py`.
+- Why: Whisper took 350-390 s for a 49 s clip and used 3000 of Lambda's 3008 MB. It stays available with `SpeechProvider=whisper`.
+- Verified on AWS with a 31 s mixed Hindi-English video (Polly voice): recipe ready in 183 s. Transcribe 138 s at 93 MB, Gemini video read 2 s, recipe writing 38 s.
+- **Not yet verified:** a real family recording, Tamil speech, and videos longer than 90 s (more than one chunk) on AWS.
+- **Next:** Task 7, the web app.
+- 13 new tests, 83 total.
