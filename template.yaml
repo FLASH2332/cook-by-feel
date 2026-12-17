@@ -100,10 +100,18 @@ Resources:
         Variables:
           APP_KEY: !Ref AppKey
           STATE_MACHINE_ARN: !Ref Pipeline
+          LIVE_WORKER: !Ref LiveSegmentFunction
+          ANSWER_WORKER: !Ref AskFunction
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref Table}
         - S3CrudPolicy: {BucketName: !Ref MediaBucket}
         - StepFunctionsExecutionPolicy: {StateMachineName: !GetAtt Pipeline.Name}
+        - LambdaInvokePolicy: {FunctionName: !Ref LiveSegmentFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref AskFunction}
+        - Statement:
+            - Effect: Allow
+              Action: [states:SendTaskSuccess, states:SendTaskFailure]
+              Resource: !Ref Pipeline
       Events:
         Create:
           Type: HttpApi
@@ -121,6 +129,36 @@ Resources:
         Plan:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/recipes/{id}/plan"}
+        LiveStart:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/live"}
+        LiveSegment:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/live/{id}/segments"}
+        LiveSegmentDone:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/live/{id}/segments/{index}/done"}
+        LiveRead:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: "/live/{id}"}
+        LiveAnswerAudio:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/live/{id}/answer/audio"}
+        LiveAnswer:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/live/{id}/answer"}
+        LiveFinish:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/live/{id}/finish"}
+        AskRead:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: "/ask/{token}"}
+        AskAudio:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/ask/{token}/audio"}
+        AskAnswer:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/ask/{token}"}
 
   # assist: follower questions, step audio, family measures. Same code as ApiFunction (handlers.api routes
   # by routeKey); a separate function so it gets the model, Polly and a timeout just under HTTP API's 30 s.
@@ -253,6 +291,86 @@ Resources:
               Action: bedrock:InvokeModel
               Resource: !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${TextModelId}"
 
+  # Live cooking: reads each recorded segment as it arrives (async invoke from the API).
+  LiveSegmentFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      Dockerfile: media/Dockerfile
+      DockerContext: backend
+      DockerTag: latest
+    Properties:
+      PackageType: Image
+      ImageConfig:
+        Command: [handlers.live.segment]
+      MemorySize: !Ref MediaMemoryMb
+      Timeout: 900
+      EphemeralStorage: {Size: 2048}
+      Environment:
+        Variables:
+          SPEECH_PROVIDER: !Ref SpeechProvider
+          LLM_PROVIDER: !Ref LlmProvider
+          GEMINI_API_KEY: !Ref GeminiApiKey
+          BEDROCK_REGION: !Ref BedrockRegion
+          VIDEO_MODEL_ID: !Ref VideoModelId
+          TEXT_MODEL_ID: !Ref TextModelId
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - S3CrudPolicy: {BucketName: !Ref MediaBucket}
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${VideoModelId}"
+                - !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${TextModelId}"
+            - Effect: Allow
+              Action: [transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob]
+              Resource: "*"
+
+  # Live cooking: joins the segments into one playback video when she finishes.
+  StitchFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      Dockerfile: media/Dockerfile
+      DockerContext: backend
+      DockerTag: latest
+    Properties:
+      PackageType: Image
+      ImageConfig:
+        Command: [handlers.live.stitch]
+      MemorySize: 2048
+      Timeout: 900
+      EphemeralStorage: {Size: 4096}
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - S3CrudPolicy: {BucketName: !Ref MediaBucket}
+
+  # Paati's answers: after-cooking question loop (task tokens) and the live-answer worker.
+  AskFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Runtime: python3.13
+      Handler: handlers.ask.task
+      Timeout: 900
+      Environment:
+        Variables:
+          LLM_PROVIDER: !Ref LlmProvider
+          GEMINI_API_KEY: !Ref GeminiApiKey
+          BEDROCK_REGION: !Ref BedrockRegion
+          TEXT_MODEL_ID: !Ref TextModelId
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - S3CrudPolicy: {BucketName: !Ref MediaBucket}
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${VideoModelId}"
+                - !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${TextModelId}"
+            - Effect: Allow
+              Action: [transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob]
+              Resource: "*"
+
   FailFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -272,6 +390,8 @@ Resources:
         WatchArn: !GetAtt WatchFunction.Arn
         MergeArn: !GetAtt MergeFunction.Arn
         FailArn: !GetAtt FailFunction.Arn
+        StitchArn: !GetAtt StitchFunction.Arn
+        AskArn: !GetAtt AskFunction.Arn
         MapConcurrency: !Ref MapConcurrency
       Policies:
         - LambdaInvokePolicy: {FunctionName: !Ref PrepareFunction}
@@ -279,6 +399,8 @@ Resources:
         - LambdaInvokePolicy: {FunctionName: !Ref WatchFunction}
         - LambdaInvokePolicy: {FunctionName: !Ref MergeFunction}
         - LambdaInvokePolicy: {FunctionName: !Ref FailFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref StitchFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref AskFunction}
 
 Outputs:
   ApiUrl:

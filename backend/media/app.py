@@ -82,3 +82,16 @@ def transcribe(audio: Path | None, offset_s: float, model=None) -> list[dict]:
         str(audio), task="transcribe", multilingual=True, vad_filter=True)
     return [{"start_s": round(s.start + offset_s, 2), "end_s": round(s.end + offset_s, 2),
              "text": s.text.strip()} for s in segments if s.text.strip()]
+
+
+def to_mp4(src: Path, dst: Path) -> None:
+    """Re-encode a phone recording (browser webm has no duration in its header) so ffprobe can time it."""
+    _ffmpeg("-i", src, "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "veryfast",
+            "-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "aac", dst)
+
+
+def concat(parts: list[Path], dst: Path) -> None:
+    """Join segment playback files made by prepare() (same codecs and settings) without re-encoding."""
+    listing = dst.with_suffix(".txt")
+    listing.write_text("".join(f"file '{p}'\n" for p in parts))
+    _ffmpeg("-f", "concat", "-safe", "0", "-i", listing, "-c", "copy", "-movflags", "+faststart", dst)

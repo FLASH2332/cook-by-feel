@@ -5,6 +5,7 @@ import tempfile
 from pathlib import Path
 
 import andaaz.chunks as chunks
+from andaaz.answers import attach_live
 from andaaz.grounding import finalise
 from handlers import bedrock
 from handlers.models import client as _model_client
@@ -61,7 +62,8 @@ def prepare(event, context):
                   "video_key": upload(c["video"], "video/mp4"),
                   "audio_key": upload(c["audio"], "audio/wav") if c["audio"] else None}
                  for c in result["chunks"]]
-    store.update(rid, stage="Listening and watching")
+    # Progress counts one unit per listen and per watch task, so 2 per chunk.
+    store.update(rid, stage="Listening and watching", chunks_total=2 * len(parts), chunks_done=0)
     return {**event, "duration_s": result["duration_s"], "chunks": parts}
 
 
@@ -85,33 +87,39 @@ def transcribe(event, context):
     segments = _listen(store, event["id"], chunk) if chunk["audio_key"] else []
     key = f"work/{event['id']}/speech-{chunk['index']:02}.json"
     store.put_json(key, segments)
+    store.add(event["id"], chunks_done=1)
     return {"speech_key": key}
 
 
+def observe(client, video: Path, start_s: float, end_s: float, tmp: str) -> tuple[list[dict], bool]:
+    """Watch one video file covering start_s..end_s (resplitting a cut-off answer)."""
+    def split(path, at):
+        halves = Path(tmp) / "a.mp4", Path(tmp) / "b.mp4"
+        for out, cut in zip(halves, (["-t", str(at)], ["-ss", str(at)])):
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *cut, "-i", str(path),
+                            "-c:v", "libx264", "-preset", "veryfast", "-c:a", "aac", str(out)], check=True)
+        return halves
+
+    def look(path, length):
+        return bedrock.watch_chunk(client, os.environ["VIDEO_MODEL_ID"], Path(path).read_bytes(), length)
+
+    return watch_with_resplit(video, start_s, end_s, look, split)
+
+
 def watch(event, context):
-    store, chunk, client = _store(), event["chunk"], _model_client()
+    store, chunk = _store(), event["chunk"]
     with tempfile.TemporaryDirectory() as tmp:
         video = Path(tmp) / "chunk.mp4"
         store.s3.download_file(store.bucket, chunk["video_key"], str(video))
-
-        def split(path, at):
-            halves = Path(tmp) / "a.mp4", Path(tmp) / "b.mp4"
-            for out, cut in zip(halves, (["-t", str(at)], ["-ss", str(at)])):
-                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *cut, "-i", str(path),
-                                "-c:v", "libx264", "-preset", "veryfast", "-c:a", "aac", str(out)], check=True)
-            return halves
-
-        def look(path, length):
-            return bedrock.watch_chunk(client, os.environ["VIDEO_MODEL_ID"], Path(path).read_bytes(), length)
-
-        observations, resplit = watch_with_resplit(video, chunk["start_s"], chunk["end_s"], look, split)
+        observations, resplit = observe(_model_client(), video, chunk["start_s"], chunk["end_s"], tmp)
     key = f"work/{event['id']}/watch-{chunk['index']:02}.json"
     store.put_json(key, observations)
+    store.add(event["id"], chunks_done=1)
     return {"watch_key": key, "resplit": resplit}
 
 
 def merge(event, context):
-    store, rid = _store(), event["id"]
+    store, rid, live = _store(), event["id"], event.get("live", False)
     store.update(rid, stage="Writing the recipe")
     segments, observations, notices = [], [], []
     for index, (speech, seen) in enumerate(event["results"]):
@@ -119,13 +127,23 @@ def merge(event, context):
         observations += store.get_json(seen["watch_key"])
         if seen["resplit"]:
             notices.append(f"resplit:{index}")
-    raw = bedrock.merge(_model_client(), os.environ["TEXT_MODEL_ID"], observations, segments, event["duration_s"])
-    recipe = finalise({**raw, "id": rid, "notices": notices}, segments, family=store.family_accepted())
+    asked = event.get("questions", [])   # live sessions: the queue from andaaz.live
+    answers = [{"question": q["text_en"], "ingredient": q["ingredient"], "answer": q["answer"]}
+               for q in asked if q["status"] == "answered" and q.get("answer")]
+    raw = bedrock.merge(_model_client(), os.environ["TEXT_MODEL_ID"], observations, segments, event["duration_s"],
+                        answers=answers)
+    recipe = finalise({**raw, "id": rid, "notices": notices, "mode": "live" if live else "upload"},
+                      segments, family=store.family_accepted())
     if not recipe["steps"]:
         raise ValueError("No cooking steps were found in this video")
-    store.update(rid, recipe=recipe, status="READY", stage="")
-    store.remember(event["etag"], rid)
-    return {"id": rid}
+    if live:
+        recipe = attach_live(recipe, asked)
+    open_ = [q["id"] for q in recipe["questions"] if q["status"] == "open"]
+    store.update(rid, recipe=recipe, status="ASKING" if open_ else "READY",
+                 stage="Waiting for Paati's answers" if open_ else "")
+    if event.get("etag"):
+        store.remember(event["etag"], rid)
+    return {"id": rid, "open": open_}
 
 
 def fail(event, context):

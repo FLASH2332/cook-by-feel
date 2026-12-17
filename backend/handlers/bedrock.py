@@ -1,7 +1,8 @@
-"""Bedrock calls: read a video chunk, and merge observations with the transcript."""
+"""Model calls: read a video chunk, merge observations with the transcript, and Ask Paati prompts."""
 import json
 from typing import Any
 
+from andaaz.answers import UNITS, amount_from_reply
 from andaaz.measures import PHRASE_KEYS
 from andaaz.schema import CATEGORIES, CUE_KINDS
 
@@ -141,3 +142,56 @@ def answer_follower(client, model_id: str, question: str, lang: str, recipe: dic
         observations=json.dumps(observations, ensure_ascii=False), question=json.dumps(question, ensure_ascii=False))
     text, _ = _converse(client, model_id, [{"text": prompt}], max_tokens=600)
     return _json(text)
+
+LIVE_QUESTIONS_PROMPT = """A grandmother is cooking an Indian dish right now and the camera is recording.
+She measures by eye and speaks Tamil, Hindi and English. Someone will later cook from this recording.
+
+What the camera has seen so far (seconds from the start):
+{observations}
+
+What she has said so far (automatic transcript, may contain errors):
+{segments}
+
+Already asked or queued (do not repeat these or ask about the same thing):
+{already}
+
+What is unclear right now that only she can tell us? Ask at most {limit} short questions she can answer
+in a few words without stopping cooking: an amount that was neither said nor shown (kind "amount"),
+salt or spice added "to taste" (kind "to_taste"), how long something cooks (kind "time"),
+how she knows it is done (kind "cue"), or a brand or variety (kind "detail").
+urgency: "high" if it is about what she is doing now and will be forgotten, "medium" for something from
+earlier in the recording, "low" if it can wait until after cooking. Ask nothing if all is clear.
+Answer with JSON only:
+{{"questions": [{{"kind": "amount", "ingredient": "jaggery", "urgency": "high",
+  "text_en": "How much jaggery did you add?", "text_hi": "", "text_ta": ""}}]}}"""
+
+PARSE_ANSWER_PROMPT = """A grandmother answered a question about her recipe. Her answer may be in Tamil, Hindi
+or English, or a mix, and may use words like "konjam" (a little) or "oru karandi" (one ladle).
+
+Question: {question}
+Her answer: {answer}
+
+If her answer gives an amount you can state as numbers, give min and max (equal if she gave one number)
+and unit, one of {units}. count is the number of katori/spoons/pieces if she counted them.
+If she gave no amount or it is unclear, set "understood" to false and leave the numbers null.
+Do not guess.
+Answer with JSON only:
+{{"understood": true, "min": 1, "max": 1, "unit": "tsp", "count": null}}"""
+
+
+def live_questions(client, model_id: str, observations: list, segments: list, already: list[str],
+                   limit: int = 3) -> list[dict]:
+    prompt = LIVE_QUESTIONS_PROMPT.format(
+        observations=json.dumps(observations, ensure_ascii=False), segments=json.dumps(segments, ensure_ascii=False),
+        already=json.dumps(already, ensure_ascii=False), limit=limit)
+    text, truncated = _converse(client, model_id, [{"text": prompt}], max_tokens=1500)
+    if truncated:
+        return []
+    return [q for q in _json(text).get("questions", []) if isinstance(q, dict)][:limit]
+
+
+def parse_answer(client, model_id: str, question: dict, answer_text: str) -> dict:
+    """Her words as an Amount fragment; unparseable answers keep her words and leave min/max None."""
+    prompt = PARSE_ANSWER_PROMPT.format(question=question["text_en"], answer=answer_text, units=", ".join(UNITS))
+    text, truncated = _converse(client, model_id, [{"text": prompt}], max_tokens=300)
+    return amount_from_reply({} if truncated else _json(text), answer_text)
