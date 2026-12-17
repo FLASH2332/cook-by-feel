@@ -1,6 +1,7 @@
 """DynamoDB and S3 access."""
 import json
 import os
+from decimal import Decimal
 
 import boto3
 from botocore.config import Config
@@ -90,3 +91,55 @@ class Store:
 
     def get_json(self, key: str):
         return json.loads(self.s3.get_object(Bucket=self.bucket, Key=key)["Body"].read())
+
+    # assist: follower questions, step audio, family measures
+
+    def work_notes(self, rid: str) -> tuple[list, list]:
+        """Transcript segments and camera observations the pipeline stored for this recipe, in chunk order."""
+        listed = self.s3.list_objects_v2(Bucket=self.bucket, Prefix=f"work/{rid}/").get("Contents", [])
+        keys = sorted(o["Key"] for o in listed if o["Key"].endswith(".json"))
+        notes = {kind: [x for k in keys if k.rsplit("/", 1)[1].startswith(kind) for x in self.get_json(k)]
+                 for kind in ("speech-", "watch-")}
+        return notes["speech-"], notes["watch-"]
+
+    def put_bytes(self, key: str, body: bytes, content_type: str) -> None:
+        self.s3.put_object(Bucket=self.bucket, Key=key, Body=body, ContentType=content_type)
+
+    def url(self, key: str) -> str:
+        return self.s3.generate_presigned_url("get_object", Params={"Bucket": self.bucket, "Key": key}, ExpiresIn=3600)
+
+    def family(self) -> list[dict]:
+        items = self.table.query(KeyConditionExpression="pk = :pk AND begins_with(sk, :unit)",
+                                 ExpressionAttributeValues={":pk": "FAMILY#default", ":unit": "UNIT#"})["Items"]
+        return [{"name": i["name"], "ml": float(i["ml"]), "status": i["status"], "source": i["source"]}
+                for i in items]
+
+    def family_accepted(self) -> dict[str, float]:
+        return {m["name"]: m["ml"] for m in self.family() if m["status"] == "accepted"}
+
+    def propose_family(self, name: str, ml: float, source: str) -> bool:
+        """Save a proposed measure. False (nothing saved) if an accepted one of that name exists."""
+        try:
+            self.table.put_item(
+                Item={"pk": "FAMILY#default", "sk": f"UNIT#{name}", "name": name, "ml": Decimal(str(ml)),
+                      "status": "proposed", "source": source},
+                ConditionExpression="attribute_not_exists(pk) OR #s <> :accepted",
+                ExpressionAttributeNames={"#s": "status"}, ExpressionAttributeValues={":accepted": "accepted"})
+            return True
+        except self.table.meta.client.exceptions.ConditionalCheckFailedException:
+            return False
+
+    def update_family(self, name: str, **fields):
+        """Change status and/or ml of a saved measure. Returns it, or None if there is no such measure."""
+        fields = {k: Decimal(str(v)) if k == "ml" else v for k, v in fields.items()}
+        try:
+            item = self.table.update_item(
+                Key={"pk": "FAMILY#default", "sk": f"UNIT#{name}"},
+                UpdateExpression="SET " + ", ".join(f"#f{n} = :v{n}" for n in range(len(fields))),
+                ConditionExpression="attribute_exists(pk)",
+                ExpressionAttributeNames={f"#f{n}": k for n, k in enumerate(fields)},
+                ExpressionAttributeValues={f":v{n}": v for n, v in enumerate(fields.values())},
+                ReturnValues="ALL_NEW")["Attributes"]
+        except self.table.meta.client.exceptions.ConditionalCheckFailedException:
+            return None
+        return {"name": item["name"], "ml": float(item["ml"]), "status": item["status"], "source": item["source"]}

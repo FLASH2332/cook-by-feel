@@ -120,7 +120,7 @@ def merge(event, context):
         if seen["resplit"]:
             notices.append(f"resplit:{index}")
     raw = bedrock.merge(_model_client(), os.environ["TEXT_MODEL_ID"], observations, segments, event["duration_s"])
-    recipe = finalise({**raw, "id": rid, "notices": notices}, segments, family={})
+    recipe = finalise({**raw, "id": rid, "notices": notices}, segments, family=store.family_accepted())
     if not recipe["steps"]:
         raise ValueError("No cooking steps were found in this video")
     store.update(rid, recipe=recipe, status="READY", stage="")

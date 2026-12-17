@@ -39,6 +39,11 @@ Parameters:
   AllowedOrigin:
     Type: String
     Default: "*"
+  # assist: replay model answers from S3 (cache/model/) so a repeat demo makes no model calls
+  ModelCache:
+    Type: String
+    Default: "off"
+    AllowedValues: ["on", "off"]
 
 Globals:
   Function:
@@ -49,6 +54,7 @@ Globals:
       Variables:
         BUCKET: !Ref MediaBucket
         TABLE: !Ref Table
+        MODEL_CACHE: !Ref ModelCache  # assist
 
 Resources:
   MediaBucket:
@@ -115,6 +121,50 @@ Resources:
         Plan:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/recipes/{id}/plan"}
+
+  # assist: follower questions, step audio, family measures. Same code as ApiFunction (handlers.api routes
+  # by routeKey); a separate function so it gets the model, Polly and a timeout just under HTTP API's 30 s.
+  AssistFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Runtime: python3.13
+      Handler: handlers.api.handler
+      Timeout: 29
+      Environment:
+        Variables:
+          APP_KEY: !Ref AppKey
+          LLM_PROVIDER: !Ref LlmProvider
+          GEMINI_API_KEY: !Ref GeminiApiKey
+          BEDROCK_REGION: !Ref BedrockRegion
+          TEXT_MODEL_ID: !Ref TextModelId
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - S3CrudPolicy: {BucketName: !Ref MediaBucket}
+        - Statement:
+            - Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: "*"
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${TextModelId}"
+      Events:
+        Chat:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/recipes/{id}/chat"}
+        StepAudio:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: "/recipes/{id}/steps/{stepId}/audio"}
+        FamilyList:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /family}
+        FamilyAdd:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /family}
+        FamilyEdit:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: PATCH, Path: "/family/{name}"}
+  # end assist
 
   PrepareFunction:
     Type: AWS::Serverless::Function
@@ -197,7 +247,7 @@ Resources:
           TEXT_MODEL_ID: !Ref TextModelId
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref Table}
-        - S3ReadPolicy: {BucketName: !Ref MediaBucket}
+        - S3CrudPolicy: {BucketName: !Ref MediaBucket}  # assist: the model cache writes to S3
         - Statement:
             - Effect: Allow
               Action: bedrock:InvokeModel
@@ -235,3 +285,5 @@ Outputs:
     Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
   MediaBucketName:
     Value: !Ref MediaBucket
+  TableName:  # assist: for scripts/seed.py
+    Value: !Ref Table

@@ -4,6 +4,8 @@ import json
 import os
 import uuid
 
+from andaaz.assist import apply_family, needs_family
+
 MAX_BYTES = 500 * 1024 * 1024
 EXTENSIONS = (".mp4", ".mov")
 
@@ -56,9 +58,12 @@ def _process(rid: str, item: dict, store) -> dict:
 
 def _get(rid: str, item: dict, store, event) -> dict:
     ready = item["status"] in ("READY", "ASKING")
+    recipe = item["recipe"]
+    if needs_family(recipe):  # accepted family measures apply at read time, so edits show on every recipe
+        recipe = apply_family(recipe, store.family_accepted())
     return _reply(200, {"status": item["status"], "stage": item["stage"],
                         "progress": {"done": int(item.get("chunks_done", 0)), "total": int(item.get("chunks_total", 0))},
-                        "recipe": item["recipe"], "videoUrl": store.video_url(rid) if ready else None})
+                        "recipe": recipe, "videoUrl": store.video_url(rid) if ready else None})
 
 
 # Routes that act on one recipe: routeKey -> fn(rid, item, store, event). Feature modules add to this.
@@ -94,3 +99,7 @@ def handler(event, context, store=None):
 
 from handlers import plan_routes  # noqa: E402
 RECIPE_ROUTES.update(plan_routes.RECIPE); OTHER_ROUTES.update(plan_routes.OTHER)
+# assist: follower questions, step audio, family measures
+from handlers import assist_routes  # noqa: E402
+RECIPE_ROUTES.update(assist_routes.RECIPE)
+OTHER_ROUTES.update(assist_routes.OTHER)
