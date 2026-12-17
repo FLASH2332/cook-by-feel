@@ -42,3 +42,7 @@ One entry per build step: what was done, what changed, and what is still unverif
 - Added `backend/andaaz/grounding.py`: removes any quote that is not in the transcript, clamps step times to the video, and picks up to 3 questions for Paati.
 - **Not yet verified:** calls against real Bedrock (needs AWS credentials). The Pegasus variant waits for the account probe.
 - 18 new tests.
+
+## Task 0 (part): Account probe script
+- Added `scripts/probe.py`, which checks Bedrock, Pegasus, Polly, Lambda memory, ECR and Scheduler access on the account.
+- **Not yet run against the account** (no AWS credentials on this machine yet).
