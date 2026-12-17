@@ -227,3 +227,4 @@ __pycache__/
 .superpowers/
 demo-media/
 CLAUDE.md
+.claude/worktrees/
