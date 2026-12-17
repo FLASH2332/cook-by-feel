@@ -38,7 +38,8 @@ def _plan(rid, item, store, event) -> dict:
         serve_at = serve_at.replace(tzinfo=festivals.IST)
     if serve_at <= now:
         return _error(400, "Serving time must be in the future")
-    recipe = scale(item["recipe"], servings)
+    from handlers.assist_routes import recipe_with_family
+    recipe = scale(recipe_with_family(item, store), servings)
     return _reply(200, {"recipe": recipe, "shopping": shopping_list(recipe),
                         "timeline": upcoming(backward(recipe, serve_at), now)})
 

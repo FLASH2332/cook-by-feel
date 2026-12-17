@@ -113,7 +113,8 @@ def test_register_makes_a_link_and_apply_uses_the_answer(monkeypatch):
     from handlers import ask as tasks
     store = TaskStore()
     store.recipes["r1"]["recipe"]["questions"][0].update(kind="amount", status="open", answer=None)
-    store.recipes["r1"]["recipe"]["ingredients"] = [{"id": "ghee", "amount": {"min": None, "confirmed": False}}]
+    store.recipes["r1"]["recipe"]["ingredients"] = [{"id": "ghee", "category": "fat", "canonical": "ghee",
+                                                    "amount": {"min": None, "confirmed": False}}]
     tasks.register({"id": "r1", "questionId": "q1", "taskToken": "TT2"}, store)
     link = store.recipes["r1"]["ask_links"][0]
     assert store.tokens[link["token"]]["task_token"] == "TT2" and len(link["token"]) >= 32
@@ -122,6 +123,7 @@ def test_register_makes_a_link_and_apply_uses_the_answer(monkeypatch):
     recipe = store.recipes["r1"]["recipe"]
     assert recipe["questions"][0]["status"] == "answered"
     assert recipe["ingredients"][0]["amount"] == {"phrase": "rendu spoon", "min": 2, "max": 2, "unit": "tbsp",
-                                                  "source": "paati", "confirmed": True}
+                                                  "source": "paati", "confirmed": True, "confidence": 1.0,
+                                                  "metric_min": 30, "metric_max": 30, "metric_unit": "ml"}
     tasks.skip({"id": "r1", "questionId": "q1"}, store)   # a late timeout never undoes an answer
     assert recipe["questions"][0]["status"] == "answered"

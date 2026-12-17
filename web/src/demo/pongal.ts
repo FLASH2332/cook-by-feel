@@ -41,7 +41,7 @@ export const pongal: Recipe = {
     ing({ id: 'ghee', name: 'ghee', canonical: 'ghee', local_names: ['nei'], category: 'fat', allergens: ['milk'],
       role: 'aroma and richness',
       amount: amt({ phrase: 'rendu spoon', phrase_key: 'exact', min: 2, max: 2, unit: 'tbsp', source: 'paati',
-        confirmed: true, quote: 'konjam nei', frame_s: 140, metric_min: 26, metric_max: 26, metric_unit: 'g',
+        confirmed: true, quote: 'konjam nei', frame_s: 140, metric_min: 30, metric_max: 30, metric_unit: 'ml',
         confidence: 1 }) }),
     ing({ id: 'cashew', name: 'cashews', canonical: 'cashew', local_names: ['munthiri'], category: 'garnish',
       allergens: ['tree nuts'], role: 'crunch',

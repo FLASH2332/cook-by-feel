@@ -1,5 +1,6 @@
 """Paati's answers: turning a parsed reply into an amount, and putting answers into the recipe."""
 from andaaz.schema import Recipe, _num
+from andaaz.units import convert
 
 UNITS = ("tsp", "tbsp", "cup", "g", "kg", "ml", "l", "katori", "pinch", "piece")
 
@@ -32,7 +33,10 @@ def match_ingredient(recipe: Recipe, name: str | None) -> dict | None:
 
 def _set_amount(ingredient: dict, amount: dict | None) -> None:
     if amount and amount["min"] is not None:
-        ingredient["amount"] = {**ingredient["amount"], **amount, "source": "paati", "confirmed": True}
+        merged = {**ingredient["amount"], **amount, "source": "paati", "confirmed": True, "confidence": 1.0}
+        merged["metric_min"], merged["metric_max"], merged["metric_unit"] = convert(
+            merged["min"], merged["max"], merged["unit"], ingredient.get("canonical"), ingredient["category"])
+        ingredient["amount"] = merged
 
 
 def apply_answer(recipe: Recipe, question_id: str, words: str, amount: dict | None) -> Recipe:

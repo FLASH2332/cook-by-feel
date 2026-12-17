@@ -63,3 +63,12 @@ def test_live_questions_are_filtered_and_capped():
     client = StubClient('{"questions": [{"kind": "amount", "text_en": "a"}, "junk", {"kind": "time", "text_en": "b"},'
                         ' {"kind": "cue", "text_en": "c"}, {"kind": "cue", "text_en": "d"}]}')
     assert [q["text_en"] for q in live_questions(client, "m", [], [], [])] == ["a", "b", "c"]
+
+
+def test_parsed_answer_also_gets_a_metric_amount():
+    from andaaz.answers import _set_amount
+    ing = {"id": "ghee", "name": "ghee", "canonical": "ghee", "category": "fat",
+           "amount": {"phrase_key": "a_little", "min": 1, "max": 2, "unit": "tbsp", "source": "code"}}
+    _set_amount(ing, {"phrase": "rendu spoon", "phrase_key": "exact", "min": 2, "max": 2, "unit": "tbsp"})
+    a = ing["amount"]
+    assert a["source"] == "paati" and a["confidence"] == 1.0 and a["metric_unit"] == "ml" and a["metric_min"] == 30
