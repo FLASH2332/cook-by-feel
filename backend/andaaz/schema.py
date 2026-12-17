@@ -82,6 +82,9 @@ def _amount(v: Any) -> Amount:
     a = v if isinstance(v, dict) else {}
     key = _str(a.get("phrase_key"))
     exact = key == "exact"
+    if exact and not (_num(a.get("min")) and _num(a.get("max")) and _str(a.get("unit"))):
+        # Nothing was actually stated, so it is an open amount (and a question for Paati).
+        key, exact = None, False
     source = a.get("source") if a.get("source") in SOURCES else "video"
     return Amount(
         phrase=_str(a.get("phrase")),

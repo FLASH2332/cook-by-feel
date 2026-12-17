@@ -22,10 +22,10 @@ Parameters:
     Default: us-east-1
   VideoModelId:
     Type: String
-    Default: gemini-flash-latest
+    Default: gemini-flash-lite-latest
   TextModelId:
     Type: String
-    Default: gemini-flash-latest
+    Default: gemini-flash-lite-latest
   MediaMemoryMb:
     Type: Number
     Default: 3008

@@ -46,3 +46,9 @@ def test_garbage_input_returns_empty_recipe_with_problem():
     assert recipe["steps"] == []
     assert problems
     assert validate(None)[0]["ingredients"] == []
+
+
+def test_exact_without_a_real_number_and_unit_is_unresolved():
+    for bad in [dict(min=0, max=0, unit=None), dict(min=0, max=0, unit="g"), dict(min=200, max=200), dict()]:
+        amount = validate(raw(phrase_key="exact", **bad))[0]["ingredients"][0]["amount"]
+        assert (amount["phrase_key"], amount["min"], amount["max"], amount["unit"]) == (None, None, None, None), bad

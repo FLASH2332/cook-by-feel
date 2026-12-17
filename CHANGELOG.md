@@ -61,3 +61,11 @@ One entry per build step: what was done, what changed, and what is still unverif
 - Recorded the account probe in `docs/account-probe.md`.
 - **Not yet verified:** a call against the real Gemini API (needs an API key).
 - 8 new tests, 69 total.
+
+## Task 6: Deployed and verified end to end
+- Deployed to us-east-1 with SAM. `scripts/deploy.ps1` builds and deploys; the three image Lambdas share one ECR repo so the 5 GB image uploads once.
+- Added `scripts/e2e.py`, which runs a video through the deployed API and prints the recipe.
+- Default model is `gemini-flash-lite-latest` (`gemini-flash-latest` was rate-limited on the free tier).
+- Fixed: ingredients with no stated amount came back as "exactly 0". They are now unresolved and become questions for Paati.
+- Verified on AWS with a 49 s synthetic English video: 8 steps with timestamps and quotes, ranges for by-eye amounts, Hindi and Tamil text, 3 questions for Paati. Takes about 6 minutes.
+- **Not yet verified:** real Tamil/Hindi speech.
