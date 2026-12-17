@@ -1,11 +1,16 @@
 """Video preparation: browser-playable copy, plus small chunks for the models."""
+import array
 import json
+import os
 import subprocess
+import wave
+from functools import lru_cache
 from pathlib import Path
 
 from andaaz.chunks import plan
 
 MAX_DURATION_S = 600
+SILENCE_PEAK = 500  # of 32767; below this there is nothing to transcribe
 
 
 def _ffmpeg(*args) -> None:
@@ -53,3 +58,27 @@ def prepare(src: Path, out_dir: Path, max_s: float = MAX_DURATION_S) -> dict:
                        "video": str(video), "audio": str(audio) if audio else None})
 
     return {"duration_s": duration, "playback": str(playback), "chunks": chunks}
+
+
+@lru_cache(maxsize=1)
+def _whisper():
+    from faster_whisper import WhisperModel
+    return WhisperModel(os.environ.get("WHISPER_MODEL", "large-v3-turbo"),
+                        device="cpu", compute_type="int8", local_files_only=True)
+
+
+def _is_silent(audio: Path) -> bool:
+    with wave.open(str(audio), "rb") as f:
+        samples = array.array("h", f.readframes(f.getnframes()))
+    return not samples or max(max(samples), -min(samples)) < SILENCE_PEAK
+
+
+def transcribe(audio: Path | None, offset_s: float, model=None) -> list[dict]:
+    """Speech in a 16 kHz mono wav as segments in whole-video time."""
+    # Whisper invents text on silence, so don't ask it.
+    if audio is None or _is_silent(audio):
+        return []
+    segments, _ = (model or _whisper()).transcribe(
+        str(audio), task="transcribe", multilingual=True, vad_filter=True)
+    return [{"start_s": round(s.start + offset_s, 2), "end_s": round(s.end + offset_s, 2),
+             "text": s.text.strip()} for s in segments if s.text.strip()]

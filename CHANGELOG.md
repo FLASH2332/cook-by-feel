@@ -28,3 +28,11 @@ One entry per build step: what was done, what changed, and what is still unverif
 - Added `backend/andaaz/chunks.py` for the chunk boundaries; videos over 10 minutes are refused.
 - Added the container image (`backend/media/Dockerfile`, ffmpeg 7.1). Verified it builds and imports locally; not yet run on Lambda.
 - 7 tests across `test_chunks.py` and `test_media.py`.
+
+## Task 4: Speech to text
+- Added `transcribe()` to `backend/media/app.py` using faster-whisper `large-v3-turbo` (int8), replacing Amazon Transcribe which is Paid plan only.
+- Model weights are baked into the container image; PyAV pinned below 16 (newer versions break faster-whisper 1.2.1).
+- Silent audio is skipped so Whisper cannot invent text.
+- Measured locally at 3008 MB / 2 CPUs: a 90 s chunk takes 121 s, peak memory 2.1 GB.
+- **Not yet verified:** accuracy on real Tamil/Hindi/English speech (needs a family clip in `demo-media/`), and timing on actual Lambda.
+- 4 tests in `backend/tests/test_speech.py`.
