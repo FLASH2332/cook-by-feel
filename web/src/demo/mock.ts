@@ -7,7 +7,9 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const started = new Map<string, number>()
 const STAGES = ['Getting the video ready', 'Listening and watching', 'Writing the recipe']
 
-const liveQuestions: Question[] = pongal.questions.map((q) => ({ ...q, phase: 'live', status: 'open', answer: null }))
+// Live demo: a question appears once the first segment is in, the next after it is answered.
+const freshQuestions = (): Question[] => pongal.questions.map((q) => ({ ...q, phase: 'live', status: 'open', answer: null }))
+let liveQuestions = freshQuestions()
 const live = { segments: 0, answered: 0, finished: false }
 
 export const mockApi: Api = {
@@ -27,7 +29,11 @@ export const mockApi: Api = {
     }
     return state
   },
-  async startLive() { return { id: 'demo-live' } },
+  async startLive() {
+    Object.assign(live, { segments: 0, answered: 0, finished: false })
+    liveQuestions = freshQuestions()
+    return { id: 'demo-live' }
+  },
   async uploadSegment() { live.segments++; await wait(300) },
   async getLive() {
     const q = live.segments >= 1 ? liveQuestions.find((x) => x.status === 'open') ?? null : null
