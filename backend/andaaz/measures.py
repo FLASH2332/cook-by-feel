@@ -12,24 +12,37 @@ TABLE = {
     ("handful", "staple"): (30, 50, "g"),
     ("handful", "sweetener"): (30, 50, "g"),
     ("handful", "garnish"): (20, 35, "g"),
+    # "To taste" for 4 servings: only a fallback, the cook is always asked.
+    ("to_taste", "salt"): (0.5, 1, "tsp"),
+    ("to_taste", "sweetener"): (1, 2, "tbsp"),
+    ("to_taste", "spice"): (0.25, 1, "tsp"),
 }
-FAMILY_UNITS = ("katori",)
-PHRASE_KEYS = ("exact", "a_little", "pinch", "handful", *FAMILY_UNITS)
+# Household vessels, per one (times `count`, which defaults to 1). A family measure of the same name wins.
+HOUSEHOLD = {
+    "spoon": (2, 3, "tsp"),      # an eating spoon: between a teaspoon and a tablespoon
+    "ladle": (50, 80, "ml"),     # karandi
+    "glass": (200, 250, "ml"),
+    "cup": (150, 200, "ml"),     # a tea cup, not the 240 ml measuring cup
+}
+FAMILY_UNITS = ("katori",)       # no household default: only the family's own size
+PHRASE_KEYS = ("exact", "a_little", "pinch", "handful", "to_taste", *HOUSEHOLD, *FAMILY_UNITS)
 
 
 def resolve(ing: Ingredient, family: dict[str, float]) -> Ingredient:
     """Return a copy of `ing` with min/max/unit computed. Safe to call repeatedly."""
     amount = ing["amount"]
-    key = amount["phrase_key"]
+    key, count = amount["phrase_key"], amount["count"]
     if key == "exact" or amount["source"] == "paati":
         return ing
 
     low = high = unit = None
     source = amount["source"]
-    if key in FAMILY_UNITS:
-        if key in family and amount["count"]:
-            low = high = amount["count"] * family[key]
-            unit, source = "ml", "family"
+    if key in family and (count or key in HOUSEHOLD):
+        low = high = (count or 1) * family[key]
+        unit, source = "ml", "family"
+    elif key in HOUSEHOLD:
+        per_low, per_high, unit = HOUSEHOLD[key]
+        low, high, source = (count or 1) * per_low, (count or 1) * per_high, "code"
     elif (key, ing["category"]) in TABLE:
         low, high, unit = TABLE[key, ing["category"]]
         source = "code"

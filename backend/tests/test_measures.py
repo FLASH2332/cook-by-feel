@@ -46,3 +46,30 @@ def test_paati_confirmed_amount_is_untouched():
 def test_resolving_again_after_measure_is_removed_clears_the_range():
     once = resolve(ing("staple", "katori", count=2), {"katori": 150})
     assert got(once) == (None, None, None)
+
+
+def test_one_spoon_by_default():
+    assert got(ing("sweetener", "spoon")) == (2, 3, "tsp")
+
+
+def test_two_ladles():
+    a = resolve(ing("liquid", "ladle", count=2), {})["amount"]
+    assert (a["min"], a["max"], a["unit"], a["source"]) == (100, 160, "ml", "code")
+
+
+def test_family_glass_beats_household_glass():
+    a = resolve(ing("liquid", "glass"), {"glass": 300})["amount"]
+    assert (a["min"], a["max"], a["unit"], a["source"]) == (300, 300, "ml", "family")
+
+
+def test_household_cup_is_a_tea_cup():
+    assert got(ing("staple", "cup")) == (150, 200, "ml")
+
+
+def test_to_taste_keeps_a_fallback_range():
+    assert got(ing("salt", "to_taste")) == (0.5, 1, "tsp")
+
+
+def test_exact_is_untouched():
+    i = ing("staple", "exact", min=2, max=2, unit="cup")
+    assert resolve(i, {}) == i

@@ -35,7 +35,7 @@ Rules:
 - "quote" and "detail_quote" must be copied exactly from the transcript, in its original script, or null.
 - phrase_key is one of {keys}. Use "exact" only when she states a number and unit, or a label shows it;
   only then give min, max and unit. Use "to_taste" for salt, sugar or spice added "to taste" / "as needed".
-- For any other phrase_key give no min, max or unit. For "katori" and "spoon" give "count".
+- For any other phrase_key give no min, max or unit. For "katori", "spoon", "ladle", "glass" and "cup" give "count".
 - category is one of {categories}.
 - local_names: the words she used for the ingredient, as said.
 - detail: brand or variety (e.g. "ponni raw rice", "Aachi"), only if shown on screen or said; else null.
