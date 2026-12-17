@@ -97,3 +97,16 @@ def test_offsets_with_segments_finishing_out_of_order():
 def test_shift_moves_times_into_session_time():
     assert live.shift([{"start_s": 1, "end_s": 2.5, "frame_s": 2, "what": "x"}, {"text": "no times"}], 45) == \
         [{"start_s": 46, "end_s": 47.5, "frame_s": 47, "what": "x"}, {"text": "no times"}]
+
+
+def test_later_moves_the_shown_question_to_after_and_restarts_cooldown():
+    state = {}
+    live.add(state, [{"kind": "amount", "ingredient": "ghee", "text_en": "How much ghee?", "urgency": "high"},
+                     {"kind": "amount", "ingredient": "salt", "text_en": "How much salt?", "urgency": "high"}], 0)
+    live.tick(state, 0)
+    first = live.shown(state)["id"]
+    assert live.later(state, first, 10) and not live.later(state, first, 11)
+    live.tick(state, 10 + COOLDOWN_S - 1)
+    assert live.shown(state) is None
+    live.tick(state, 10 + COOLDOWN_S + 1)
+    assert live.shown(state)["id"] != first

@@ -13,6 +13,7 @@ export interface Api {
   uploadSegment(id: string, index: number, blob: Blob): Promise<void>
   getLive(id: string): Promise<LiveState>
   answerLive(id: string, questionId: string, answer: { text?: string; audio?: Blob }): Promise<void>
+  laterLive(id: string, questionId: string): Promise<void>
   finishLive(id: string): Promise<void>
   // After-cooking questions, opened from a shared link (token is the only auth).
   getAsk(token: string): Promise<AskView>
@@ -33,6 +34,11 @@ export const appKey = {
   set: (k: string) => sessionStorage.setItem('andaaz-key', k),
 }
 
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) { super(message); this.status = status }
+}
+
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     method,
@@ -40,7 +46,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status})`)
+  if (!res.ok) throw new ApiError(res.status, data.error ?? `Request failed (${res.status})`)
   return data as T
 }
 
@@ -51,7 +57,8 @@ async function put(url: string, blob: Blob) {
 
 async function withAudio(path: string, answer: { text?: string; audio?: Blob }, extra: object = {}) {
   if (!answer.audio) return call<void>('POST', path, { ...extra, text: answer.text })
-  const { uploadUrl, audioKey } = await call<{ uploadUrl: string; audioKey: string }>('POST', `${path}/audio`, extra)
+  const { uploadUrl, audioKey } = await call<{ uploadUrl: string; audioKey: string }>(
+    'POST', `${path}/audio`, { ...extra, type: answer.audio.type })
   await put(uploadUrl, answer.audio)
   return call<void>('POST', path, { ...extra, audioKey })
 }
@@ -75,6 +82,7 @@ const httpApi: Api = {
   },
   getLive: (id) => call('GET', `/live/${id}`),
   answerLive: (id, questionId, answer) => withAudio(`/live/${id}/answer`, answer, { questionId }),
+  laterLive: (id, questionId) => call('POST', `/live/${id}/later`, { questionId }),
   finishLive: (id) => call('POST', `/live/${id}/finish`),
   getAsk: (token) => call('GET', `/ask/${token}`),
   answerAsk: (token, answer) => withAudio(`/ask/${token}`, answer),

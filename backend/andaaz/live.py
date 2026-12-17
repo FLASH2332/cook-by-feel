@@ -96,6 +96,14 @@ def answer(state: dict, qid: str, now: float, text: str | None = None, audio_key
     return "ok"
 
 
+def later(state: dict, qid: str, now: float) -> bool:
+    """She tapped "Later": the shown question waits until after cooking, and the cooldown restarts."""
+    q = next((q for q in state.get("questions", []) if q["id"] == qid and q["status"] == "shown"), None)
+    if q:
+        q["status"], state["last_at"] = "after", now
+    return q is not None
+
+
 def heard(state: dict, qid: str, words: str, amount: dict | None) -> None:
     """Store the transcribed / parsed answer. Nothing heard puts the question back for after cooking."""
     q = next(q for q in state["questions"] if q["id"] == qid)

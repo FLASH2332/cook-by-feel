@@ -1,7 +1,7 @@
 // Paati opens this from a WhatsApp link after cooking: one question, the clip it is about, one big button.
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { api } from '../api'
+import { api, type ApiError } from '../api'
 import AskRecordButton from '../components/AskRecordButton'
 import type { AskView } from '../types'
 
@@ -17,7 +17,7 @@ export default function Ask() {
 
   useEffect(() => {
     api.getAsk(token).then((v) => { setView(v); setPhase('ask') })
-      .catch((e: Error) => { setError(e.message); setPhase(/409|already|expired/i.test(e.message) ? 'answered' : 'error') })
+      .catch((e: Error) => { setError(e.message); setPhase((e as ApiError).status === 409 ? 'answered' : 'error') })
   }, [token])
 
   async function send(a: { text?: string; audio?: Blob }) {
@@ -27,7 +27,7 @@ export default function Ask() {
       setPhase('thanks')
     } catch (e) {
       const msg = (e as Error).message
-      if (/409|already|expired/i.test(msg)) setPhase('answered')
+      if ((e as ApiError).status === 409) setPhase('answered')
       else { setError(`Not sent: ${msg}. Please try once more.`); setPhase('ask') }
     }
   }

@@ -177,7 +177,7 @@ export default function Live() {
       </div>
 
       {q && <LiveQuestion key={q.id} q={q} stream={stream!} onAnswer={(a) => answer(q, a)}
-        onLater={() => setLater((l) => [...l, q.id])} />}
+        onLater={() => { setLater((l) => [...l, q.id]); api.laterLive(id!, q.id).catch(() => {}) }} />}
 
       <button className={`live-finish${finishing === 'confirm' ? ' is-confirm' : ''}`} onClick={finish}
         disabled={finishing === 'yes'}>

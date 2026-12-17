@@ -96,6 +96,12 @@ def _answer(rid, item, store, event):
     return _reply(202, {})
 
 
+def _later(rid, item, store, event):
+    qid = _body(event).get("questionId", "")
+    moved, _ = store.mutate_live(rid, lambda s: live.later(s, qid, time.time()))
+    return _reply(202, {}) if moved else _error(409, "That question is not being asked now")
+
+
 def _finish(rid, item, store, event):
     if not json.loads(item["live"]).get("uploaded"):
         return _error(409, "Nothing has been recorded yet")
@@ -112,6 +118,7 @@ RECIPE = {
     "GET /live/{id}": _state,
     "POST /live/{id}/answer/audio": _live(_answer_audio),
     "POST /live/{id}/answer": _live(_answer),
+    "POST /live/{id}/later": _live(_later),
     "POST /live/{id}/finish": _live(_finish),
 }
 OTHER = {"POST /live": _start}

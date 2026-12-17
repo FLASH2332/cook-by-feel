@@ -147,6 +147,9 @@ Resources:
         LiveAnswer:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/live/{id}/answer"}
+        LiveLater:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/live/{id}/later"}
         LiveFinish:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/live/{id}/finish"}

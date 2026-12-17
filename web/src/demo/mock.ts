@@ -80,6 +80,10 @@ export const mockApi: Api = {
     const q = liveQuestions.find((x) => x.id === questionId)
     if (q) { q.status = 'answered'; q.answer = answer.text ?? '(voice answer)'; live.answered++ }
   },
+  async laterLive(_id, questionId) {
+    const q = liveQuestions.find((x) => x.id === questionId)
+    if (q) q.status = 'skipped'
+  },
   async finishLive() { live.finished = true; started.set('demo-live', Date.now()) },
   async getAsk() {
     return { question: pongal.questions[1], recipeTitle: pongal.title, clipUrl: '/demo/pongal.mp4', start_s: 130, end_s: 160 }
