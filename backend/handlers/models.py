@@ -1,11 +1,43 @@
 """The model client every handler uses: Gemini by default, Bedrock when LLM_PROVIDER=bedrock.
 
 Both expose boto3's bedrock-runtime `converse(modelId, messages, inferenceConfig)` shape.
+With MODEL_CACHE=on, answers are kept in S3 and replayed, so a repeat run makes no model calls.
 """
+import hashlib
+import json
 import os
 
 
-def client():
+def _plain(value):
+    """Messages as JSON-able data; video bytes become their hash, so the key stays small."""
+    if isinstance(value, bytes):
+        return {"sha256": hashlib.sha256(value).hexdigest()}
+    if isinstance(value, dict):
+        return {k: _plain(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_plain(v) for v in value]
+    return value
+
+
+def cache_key(modelId: str, messages: list, inferenceConfig: dict) -> str:
+    request = json.dumps(_plain([modelId, messages, inferenceConfig]), sort_keys=True, ensure_ascii=False)
+    return f"cache/model/{hashlib.sha256(request.encode()).hexdigest()}.json"
+
+
+class CachedClient:
+    def __init__(self, inner, store):
+        self.inner, self.store = inner, store
+
+    def converse(self, modelId: str, messages: list, inferenceConfig: dict) -> dict:
+        key = cache_key(modelId, messages, inferenceConfig)
+        if self.store.head(key):
+            return self.store.get_json(key)
+        response = self.inner.converse(modelId=modelId, messages=messages, inferenceConfig=inferenceConfig)
+        self.store.put_json(key, {"stopReason": response["stopReason"], "output": response["output"]})
+        return response
+
+
+def _client():
     if os.environ.get("LLM_PROVIDER") == "gemini":
         from handlers.gemini import GeminiClient
         return GeminiClient(os.environ["GEMINI_API_KEY"])
@@ -13,3 +45,12 @@ def client():
     from botocore.config import Config
     return boto3.client("bedrock-runtime", region_name=os.environ["BEDROCK_REGION"],
                         config=Config(read_timeout=300, retries={"max_attempts": 4, "mode": "adaptive"}))
+
+
+def client(store=None):
+    if os.environ.get("MODEL_CACHE") != "on":
+        return _client()
+    if store is None:
+        from handlers.store import Store
+        store = Store()
+    return CachedClient(_client(), store)
