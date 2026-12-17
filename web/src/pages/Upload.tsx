@@ -1,3 +1,138 @@
+import { useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { api, appKey } from '../api'
+import '../components/fonts'
+import type { RecipeState, Status } from '../types'
+import './Upload.css'
+
+const MAX_BYTES = 500 * 1024 * 1024
+const MAX_SECONDS = 10 * 60
+const PIPELINE: { label: string; status: Status[] }[] = [
+  { label: 'Upload the video', status: ['UPLOADING'] },
+  { label: 'Listen, watch and write the recipe', status: ['PROCESSING'] },
+  { label: 'Ask Paati about the by-eye amounts', status: ['ASKING'] },
+  { label: 'Recipe ready', status: ['READY'] },
+]
+
+function videoSeconds(file: File): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const v = document.createElement('video')
+    v.preload = 'metadata'
+    v.onloadedmetadata = () => { URL.revokeObjectURL(v.src); resolve(v.duration) }
+    v.onerror = () => reject(new Error('This file could not be read as a video.'))
+    v.src = URL.createObjectURL(file)
+  })
+}
+
+async function check(file: File): Promise<string | null> {
+  if (!/\.(mp4|mov)$/i.test(file.name)) return 'Choose an .mp4 or .mov file.'
+  if (file.size > MAX_BYTES) return `This file is ${Math.round(file.size / 1048576)} MB. The limit is 500 MB.`
+  const s = await videoSeconds(file)
+  if (s > MAX_SECONDS) return `This video is ${Math.round(s / 60)} minutes long. The limit is 10 minutes; trim it and try again.`
+  return null
+}
+
 export default function Upload() {
-  return <main><h1>Upload</h1></main>
+  const [params, setParams] = useSearchParams()
+  const id = params.get('id')
+  const nav = useNavigate()
+  const [key, setKey] = useState(appKey.get())
+  const [consent, setConsent] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [state, setState] = useState<RecipeState | null>(null)
+
+  useEffect(() => {
+    if (!id) return
+    let stop = false
+    const tick = async () => {
+      const s = await api.getRecipe(id).catch((e: Error) => { setError(e.message); return null })
+      if (stop || !s) return
+      setState(s)
+      if (s.status === 'READY' || s.status === 'ASKING') nav(`/recipe/${id}`, { replace: true })
+      else if (s.status !== 'FAILED') setTimeout(tick, 2000)
+    }
+    tick()
+    return () => { stop = true }
+  }, [id, nav])
+
+  async function start(file: File) {
+    setError(null)
+    setBusy(true)
+    try {
+      const problem = api.demo ? null : await check(file)
+      if (problem) return setError(problem)
+      if (!api.demo) appKey.set(key)
+      setState({ status: 'UPLOADING', stage: 'Uploading the video', progress: { done: 0, total: 1 }, recipe: null, videoUrl: null })
+      const r = await api.createRecipe(file, consent)
+      setParams({ id: r.id })
+    } catch (e) {
+      setError((e as Error).message)
+      setState(null)
+    } finally { setBusy(false) }
+  }
+
+  if (state) return <Progress state={state} error={error} />
+
+  return (
+    <main className="upload">
+      <h1>Upload a cooking video</h1>
+      <p className="muted">One dish, filmed while it is cooked. Up to 10 minutes and 500 MB, as .mp4 or .mov.</p>
+
+      {!api.demo && (
+        <label className="field">
+          <span>App key</span>
+          <input type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off"
+            placeholder="The key you were given for Andaaz" />
+        </label>
+      )}
+
+      <label className="consent">
+        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+        <span>Paati and family agreed to this video being used.</span>
+      </label>
+
+      <label className={`picker ${consent && !busy ? '' : 'picker-off'}`}>
+        <input type="file" accept=".mp4,.mov,video/mp4,video/quicktime" disabled={!consent || busy || (!api.demo && !key)}
+          onChange={(e) => e.target.files?.[0] && start(e.target.files[0])} />
+        <strong>{busy ? 'Checking the video…' : 'Choose the video'}</strong>
+        <span>{consent ? (api.demo || key ? 'From your phone or computer' : 'Enter the app key first') : 'Tick the agreement first'}</span>
+      </label>
+
+      {api.demo && (
+        <button className="btn btn-quiet demo-try" disabled={!consent || busy}
+          onClick={() => start(new File([], 'pongal.mp4', { type: 'video/mp4' }))}>
+          Use the demo video instead
+        </button>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+    </main>
+  )
+}
+
+function Progress({ state, error }: { state: RecipeState; error: string | null }) {
+  const current = PIPELINE.findIndex((p) => p.status.includes(state.status))
+  const pct = state.progress.total ? Math.round((state.progress.done / state.progress.total) * 100) : 0
+  return (
+    <main className="upload">
+      <h1>{state.status === 'FAILED' ? 'This video could not be turned into a recipe' : 'Reading the video'}</h1>
+      {state.status === 'FAILED' ? (
+        <p className="error" role="alert">{state.stage || 'Processing failed. Upload the video again.'}</p>
+      ) : (
+        <>
+          <p className="stage" aria-live="polite">{state.stage || 'Starting'}</p>
+          <div className="bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+            <i style={{ width: `${pct}%` }} />
+          </div>
+          <p className="muted">{state.progress.done} of {state.progress.total} parts done. You can leave this page open.</p>
+        </>
+      )}
+      <ol className="pipeline">
+        {PIPELINE.map((p, i) => (
+          <li key={p.label} className={i < current ? 'done' : i === current ? 'now' : ''}>{p.label}</li>
+        ))}
+      </ol>
+      {error && <p className="error" role="alert">{error}</p>}
+    </main>
+  )
 }

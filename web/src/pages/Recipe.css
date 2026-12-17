@@ -1,0 +1,80 @@
+.recipe-head { padding-top: 12px; }
+.recipe-head h1 { font-size: clamp(2rem, 8vw, 3rem); margin: 0; }
+.recipe-head p { margin: 4px 0 16px; }
+
+.count-banner { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 14px 16px;
+  border-radius: var(--radius) var(--radius) 0 0; background: var(--jaggery); color: var(--bg); font-size: 0.95rem; }
+.count-banner b { display: block; font-size: 2.2rem; line-height: 1; font-stretch: 125%; color: var(--turmeric); }
+.count-banner .count:last-child { text-align: right; }
+.count-banner .dots { height: 6px; background: radial-gradient(circle, var(--turmeric) 1.6px, transparent 2px) 0 50% / 12px 6px repeat-x; }
+
+/* The video stays at the top while reading, so tapping a step shows the clip without scrolling. */
+.video-dock { position: sticky; top: 0; z-index: 5; background: var(--ink); margin: 0 -16px; }
+.video-dock video { display: block; width: 100%; max-height: 32vh; aspect-ratio: 16 / 9; background: #000; }
+@media (min-width: 720px) { .video-dock { margin: 0; border-radius: 0 0 var(--radius) var(--radius); overflow: hidden; } }
+
+.recipe-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+.recipe-actions .btn { flex: 1 1 140px; }
+
+.ingredients { list-style: none; padding: 0; margin: 0; }
+.ingredient { padding: 16px 0; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
+.ing-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.ing-head h3 { margin: 0; font-size: 1.15rem; }
+.local { color: var(--muted); }
+.ing-amount .phrase { font-size: 1.15rem; }
+.ing-amount .measure { font-size: 1.35rem; }
+.ing-meta, .step-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
+.household { font-weight: 600; margin-right: 4px; }
+.quote { margin: 0; font-stretch: 87%; color: var(--brass); }
+.ing-detail, .role { margin: 0; font-size: 0.95rem; }
+.role { color: var(--muted); }
+.ingredient > .link-btn { justify-self: start; min-height: 32px; }
+
+.explainer { margin: 16px 0; }
+.explainer summary { padding: 12px 0; font-weight: 600; cursor: pointer; }
+.explainer dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; }
+.explainer dt { font-weight: 700; }
+.explainer dd { margin: 0; }
+.allergens h3 { margin: 0 0 6px; }
+.allergens p { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+
+.taplist { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.taplist button, .taplist .plain { display: inline-flex; gap: 10px; align-items: center; padding: 0 14px; border: 1.5px solid var(--line);
+  background: var(--surface); color: var(--ink); min-height: 44px; border-radius: 10px; }
+.taplist button span { color: var(--muted); font-size: 0.85rem; }
+
+.steps-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 1.8em; }
+.steps-head h2 { margin: 0; }
+.lang-toggle { display: inline-flex; border: 1.5px solid var(--brass); border-radius: 999px; overflow: hidden; }
+.lang-toggle button { border: 0; border-radius: 0; background: none; padding: 0 14px; min-height: 40px; color: var(--ink); }
+.lang-toggle button[aria-pressed="true"] { background: var(--brass); color: #fff; font-weight: 600; }
+
+.steps { list-style: none; padding: 0; margin: 0; }
+.step { display: grid; grid-template-columns: 64px 1fr; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.step-play { align-self: start; min-height: 72px; display: grid; align-content: start; justify-items: center; gap: 2px; padding: 8px 0; border: 0;
+  background: var(--turmeric-wash); border-radius: 12px; color: var(--jaggery); }
+.step-n { font-size: 1.9rem; font-weight: 750; font-stretch: 125%; line-height: 1; }
+.step-time { font-size: 0.8rem; }
+.step-active .step-play { background: var(--jaggery); color: var(--turmeric); }
+.step-body { display: grid; gap: 8px; align-content: start; }
+.step-text { margin: 0; font-size: 1.1rem; }
+.step-meta .chip em { font-style: normal; color: var(--muted); margin-left: 4px; }
+.flag { border-style: dashed; }
+.safety { margin: 0; color: var(--chilli); font-weight: 600; }
+
+.questions { list-style: none; padding: 0; margin: 0; }
+.questions li { padding: 14px 0; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
+.q-text { margin: 0; font-weight: 600; }
+.q-text span { font-weight: 400; }
+.wa { justify-self: start; }
+
+.askbox { margin-bottom: 48px; }
+.askbox form { display: grid; gap: 8px; }
+.askbox form > * { min-width: 0; }
+.ask-row { display: flex; gap: 8px; }
+.ask-row input, .ask-row select { flex: 1; min-width: 0; width: 100%; }
+.mic { padding: 0 14px; }
+.mic-on { background: var(--chilli); color: #fff; border-color: var(--chilli); }
+.answer { margin-top: 12px; padding: 14px 16px; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--line); }
+.answer p:first-child { margin-top: 0; }
+.cite { border: 0; min-height: 36px; cursor: pointer; }

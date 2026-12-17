@@ -1,0 +1,15 @@
+.home { padding-top: 32px; }
+.home-title { font-size: clamp(2rem, 8vw, 3.2rem); line-height: 1.08; font-stretch: 118%; margin-bottom: 16px; }
+.home-lede { font-size: 1.15rem; max-width: 34em; margin: 0 0 32px; }
+.home-teaser { padding: 22px 0; border-block: 1px solid var(--line); margin-bottom: 32px; }
+.home-teaser .phrase { font-size: clamp(1.6rem, 7vw, 2.4rem); }
+.home-teaser .measure { font-size: clamp(1.8rem, 8vw, 2.8rem); color: var(--jaggery); }
+.home-paths { display: grid; gap: 12px; }
+@media (min-width: 720px) { .home-paths { grid-template-columns: 1fr 1fr; } }
+.path { display: grid; gap: 4px; padding: 20px; border-radius: var(--radius); text-decoration: none; color: inherit; min-height: 110px; }
+.path strong { font-size: 1.25rem; font-stretch: 112%; }
+.path-upload { background: var(--jaggery); color: var(--bg); }
+.path-upload span { color: #e9d6bd; }
+.path-live { border: 2px solid var(--brass); }
+.path-live span { color: var(--muted); }
+.home-demo { margin-top: 28px; }

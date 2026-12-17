@@ -1,3 +1,157 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { api } from '../api'
+import { AskBox } from '../components/AskBox'
+import '../components/fonts'
+import { byEye, clock, savedLang, saveLang } from '../components/format'
+import { Ingredients } from '../components/Ingredients'
+import { Questions } from '../components/Questions'
+import { Steps } from '../components/Steps'
+import { playSegment } from '../lib/clip'
+import type { Lang, RecipeState, Step } from '../types'
+import './Recipe.css'
+
+const LANGS: [Lang, string][] = [['en', 'English'], ['hi', 'हिन्दी'], ['ta', 'தமிழ்']]
+
 export default function Recipe() {
-  return <main><h1>Recipe</h1></main>
+  const { id = '' } = useParams()
+  const nav = useNavigate()
+  const [state, setState] = useState<RecipeState | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [lang, setLang] = useState<Lang>(savedLang)
+  const [active, setActive] = useState<string | null>(null)
+  const video = useRef<HTMLVideoElement>(null)
+  const stopClip = useRef<() => void>(() => {})
+
+  useEffect(() => {
+    let timer = 0
+    const load = () => api.getRecipe(id).then((s) => {
+      if (s.status === 'UPLOADING' || s.status === 'PROCESSING') return nav(`/upload?id=${id}`, { replace: true })
+      setState(s)
+      if (s.status === 'ASKING') timer = window.setTimeout(load, 10000) // Paati's answers arrive while we wait
+    }).catch((e: Error) => setError(e.message))
+    load()
+    return () => clearTimeout(timer)
+  }, [id, nav])
+
+  if (error) return <main><p className="error" role="alert">{error}</p></main>
+  if (!state) return <main><p className="muted">Loading the recipe…</p></main>
+  if (state.status === 'FAILED' || !state.recipe) {
+    return <main><h1>No recipe</h1><p className="error">{state.stage || 'This video could not be turned into a recipe.'}</p></main>
+  }
+  const r = state.recipe
+
+  const seek = (t: number) => {
+    stopClip.current()
+    setActive(null)
+    const v = video.current!
+    v.currentTime = t
+    v.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }
+  const play = (start: number, end: number, stepId: string | null = null) => {
+    stopClip.current()
+    setActive(stepId)
+    stopClip.current = playSegment(video.current!, start, end)
+  }
+  const playStep = (s: Step) => play(s.start_s, s.end_s, s.id)
+  const chooseLang = (l: Lang) => { setLang(l); saveLang(l) }
+
+  const eye = r.ingredients.filter(byEye)
+  const ranged = eye.filter((i) => i.amount.metric_min !== null)
+
+  return (
+    <main className="recipe">
+      <header className="recipe-head">
+        <h1>{r.title}</h1>
+        <p className="muted">Serves {r.servings} as cooked in the video. {r.mode === 'live' ? 'Recorded live.' : 'From an uploaded video.'}</p>
+      </header>
+
+      <div className="count-banner" role="status">
+        <span className="count"><b>{eye.length}</b> by-eye amounts</span>
+        <span className="dots" aria-hidden />
+        <span className="count"><b>{ranged.length}</b> measured ranges</span>
+      </div>
+
+      <div className="video-dock">
+        <video ref={video} src={state.videoUrl ?? undefined} controls playsInline preload="metadata" />
+      </div>
+
+      <nav className="recipe-actions">
+        <Link className="btn" to={`/recipe/${id}/cook`}>Cook along</Link>
+        <Link className="btn btn-quiet" to={`/recipe/${id}/plan`}>Plan for a festival</Link>
+      </nav>
+
+      {r.notices.map((n) => <p key={n} className="note">{n}</p>)}
+
+      <section>
+        <h2>Ingredients</h2>
+        <p className="note">Amounts marked “estimated by code” are ranges computed by code from Paati's by-eye phrases;
+          confirmed ones came from Paati.</p>
+        <Ingredients items={r.ingredients} seek={seek} />
+        <details className="explainer">
+          <summary>Where each amount comes from</summary>
+          <dl>
+            <dt>said</dt><dd>Paati said it out loud in the video.</dd>
+            <dt>seen</dt><dd>Read from what the video shows, like the size of a scoop.</dd>
+            <dt>on screen</dt><dd>Printed text in the video, like a packet label.</dd>
+            <dt>Paati</dt><dd>Paati answered our question about it.</dd>
+            <dt>family</dt><dd>A family measure you accepted, like “our katori = 150 ml”.</dd>
+            <dt>estimated by code</dt><dd>A range from a table of by-eye phrases (“oru kai”, “konjam”). Ask Paati to confirm.</dd>
+          </dl>
+          <p className="muted">The bar next to each source shows how sure we are.</p>
+        </details>
+      </section>
+
+      {r.allergens.length > 0 && (
+        <section className="note note-chilli allergens">
+          <h3>Contains</h3>
+          <p>{r.allergens.map((a) => (
+            <span key={a.allergen} className="chip chip-chilli">
+              {a.allergen}: {a.ingredient_ids.map((x) => r.ingredients.find((i) => i.id === x)?.name ?? x).join(', ')}
+            </span>
+          ))}</p>
+          <p className="muted">For your information only; nothing is removed. You will be asked about allergies before cooking along.</p>
+        </section>
+      )}
+
+      {(r.utensils.length > 0 || r.screen_text.length > 0) && (
+        <section className="kit">
+          {r.utensils.length > 0 && (<>
+            <h2>Utensils</h2>
+            <ul className="taplist">
+              {r.utensils.map((u) => (
+                <li key={u.id}>{u.frame_s !== null
+                  ? <button onClick={() => seek(u.frame_s!)}>{u.name}<span>{clock(u.frame_s)}</span></button>
+                  : <span className="plain">{u.name}</span>}</li>
+              ))}
+            </ul>
+          </>)}
+          {r.screen_text.length > 0 && (<>
+            <h2>Text seen in the video</h2>
+            <ul className="taplist">
+              {r.screen_text.map((t) => (
+                <li key={t.t_s}><button onClick={() => seek(t.t_s)}>{t.text}<span>{clock(t.t_s)}</span></button></li>
+              ))}
+            </ul>
+          </>)}
+        </section>
+      )}
+
+      <section>
+        <div className="steps-head">
+          <h2>Steps</h2>
+          <div className="lang-toggle" role="group" aria-label="Language">
+            {LANGS.map(([l, label]) => (
+              <button key={l} lang={l} aria-pressed={lang === l} onClick={() => chooseLang(l)}>{label}</button>
+            ))}
+          </div>
+        </div>
+        <p className="muted">Tap a step number to watch that part of the video.</p>
+        <Steps steps={r.steps} lang={lang} active={active} play={playStep} />
+      </section>
+
+      <Questions state={state} ingredients={r.ingredients} />
+      <AskBox recipeId={id} steps={r.steps} lang={lang} play={(a, b) => play(a, b)} />
+    </main>
+  )
 }

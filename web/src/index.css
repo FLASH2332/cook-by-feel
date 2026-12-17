@@ -22,3 +22,50 @@ button { min-height: var(--tap); border-radius: var(--radius); font: inherit; cu
 .top-nav { display: flex; gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .top-nav a { color: var(--ink); text-decoration: none; font-weight: 600; }
 main { max-width: 960px; margin: 0 auto; padding: 16px; }
+
+/* ---- Additions (Home/Upload/Recipe/Plan/Family). Anek fonts are loaded by components/fonts.ts. ---- */
+:root {
+  --jaggery: #4a2410;       /* dark jaggery: the one strong block per page */
+  --turmeric-wash: #fbebc0;
+  --leaf-wash: #e2eedd;
+  --chilli-wash: #f7e0d8;
+  --font-body: "Anek Latin Variable", "Anek Tamil Variable", "Anek Devanagari Variable", "Noto Sans", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-display: var(--font-body);
+}
+body { font-size: 17px; font-stretch: 100%; }
+h1, h2, h3 { font-stretch: 112%; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 0.4em; }
+h1 { font-size: 1.9rem; }
+h2 { font-size: 1.3rem; margin-top: 1.8em; }
+a { color: var(--jaggery); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 2px; }
+input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12px; border: 1.5px solid var(--line);
+  border-radius: 10px; background: var(--surface); color: var(--ink); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 20px; border: 0;
+  background: var(--jaggery); color: var(--bg); font-weight: 600; text-decoration: none; min-height: var(--tap);
+  border-radius: var(--radius); }
+.btn-quiet { background: transparent; color: var(--jaggery); border: 1.5px solid var(--brass); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.link-btn { min-height: 0; padding: 0; border: 0; background: none; color: var(--jaggery); text-decoration: underline;
+  text-underline-offset: 3px; font-size: 0.9em; }
+.muted { color: var(--muted); }
+.error { color: var(--chilli); font-weight: 600; }
+
+/* Paati's phrase, a kolam dot line, the measured range. The app's one signature device. */
+.andaaz-line { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 10px; margin: 0; }
+.andaaz-line .phrase { font-stretch: 75%; font-weight: 500; color: var(--brass); }
+.andaaz-line .dots { align-self: center; height: 6px;
+  background: radial-gradient(circle, var(--brass) 1.6px, transparent 2px) 0 50% / 12px 6px repeat-x; }
+.andaaz-line .measure { font-stretch: 125%; font-weight: 750; white-space: nowrap; }
+.andaaz-line figcaption { grid-column: 1 / -1; color: var(--muted); font-size: 0.95rem; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 0.82rem;
+  line-height: 1.6; background: var(--turmeric-wash); color: var(--ink); white-space: nowrap; }
+.chip-leaf { background: var(--leaf-wash); color: var(--leaf); font-weight: 600; }
+.chip-chilli { background: var(--chilli-wash); color: var(--chilli); font-weight: 600; }
+.chip-plain { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.meter { display: inline-block; width: 36px; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--brass); }
+
+.note { border-left: 4px solid var(--brass); padding: 4px 0 4px 14px; margin: 16px 0; }
+.note-chilli { border-color: var(--chilli); }
+.note-leaf { border-color: var(--leaf); }
