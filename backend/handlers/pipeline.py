@@ -1,5 +1,6 @@
 """Step Functions task handlers. prepare, cut, transcribe, watch and join run in the media image; merge and fail are zip
 functions."""
+import json
 import os
 import subprocess
 import tempfile
@@ -186,6 +187,14 @@ def merge(event, context):
 
 
 def fail(event, context):
-    print(event.get("error"))
-    _store().update(event["id"], status="FAILED", stage="We could not read this video. Please try another one.")
+    error = event.get("error") or {}
+    print(error)
+    # Name the failing step's error, so a failed run can be fixed without digging through logs.
+    cause = str(error.get("Cause") or "")
+    try:   # Step Functions wraps a Lambda error as JSON: {"errorMessage", "errorType", ...}
+        cause = json.loads(cause).get("errorMessage", cause)
+    except ValueError:
+        pass
+    detail = f" ({error.get('Error', 'Error')}: {cause[:200]})" if error else ""
+    _store().update(event["id"], status="FAILED", stage=f"We could not read this video{detail}. Please try another one.")
     return {}

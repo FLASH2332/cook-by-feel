@@ -18,7 +18,8 @@ from pathlib import Path
 RETRY_WAITS_S = (5, 15, 40)
 # Extra request fields for one provider, as JSON, e.g. to turn off a model's thinking:
 # LLM_EXTRA_BODY={"chat_template_kwargs": {"enable_thinking": false}}
-EXTRA_BODY = json.loads(os.environ.get("LLM_EXTRA_BODY") or "{}")
+EXTRA_BODY = json.loads(os.environ.get("LLM_EXTRA_BODY")
+                        or (base64.b64decode(os.environ["LLM_EXTRA_BODY_B64"]).decode() if os.environ.get("LLM_EXTRA_BODY_B64") else "{}"))
 FRAME_EVERY_S = float(os.environ.get("VIDEO_FRAME_EVERY_S", "3"))
 MAX_FRAMES = int(os.environ.get("VIDEO_MAX_FRAMES", "30"))
 
