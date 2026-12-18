@@ -39,6 +39,10 @@ Parameters:
   TextModelId:
     Type: String
     Default: gemini-flash-lite-latest
+  SousModelId:
+    Type: String
+    Default: ""
+    Description: Model that drives the sous-chef's agent loop (tool calling); empty = TextModelId
   MediaMemoryMb:
     Type: Number
     Default: 3008
@@ -84,6 +88,9 @@ Globals:
         MAX_VIDEO_MINUTES: !Ref MaxVideoMinutes  # limits
         MAX_UPLOAD_MB: !Ref MaxUploadMb
         PREFETCH_REFERENCES: !Ref PrefetchReferences  # references
+
+Conditions:
+  HasSousModel: !Not [!Equals [!Ref SousModelId, ""]]
 
 Resources:
   MediaBucket:
@@ -236,6 +243,7 @@ Resources:
           LLM_API_KEY: !Ref LlmApiKey
           BEDROCK_REGION: !Ref BedrockRegion
           TEXT_MODEL_ID: !Ref TextModelId
+          SOUS_MODEL_ID: !Ref SousModelId
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref Table}
         - S3CrudPolicy: {BucketName: !Ref MediaBucket}
@@ -245,7 +253,9 @@ Resources:
               Resource: "*"
             - Effect: Allow
               Action: bedrock:InvokeModel
-              Resource: !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${TextModelId}"
+              Resource:
+                - !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${TextModelId}"
+                - !If [HasSousModel, !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${SousModelId}", !Ref AWS::NoValue]
       Events:
         Chat:
           Type: HttpApi

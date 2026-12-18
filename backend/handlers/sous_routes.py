@@ -1,5 +1,7 @@
-"""POST /recipes/{id}/assist: the sous-chef. The cook said something the phone couldn't match to a command; the model
-picks actions, code checks them (andaaz.sous), and time can hold them back until the cook says yes (andaaz.pace)."""
+"""POST /recipes/{id}/assist: one step of the sous-chef's agent loop. The phone sends the conversation so far (Bedrock
+Converse messages, tool results included) and the tools its UI exposes (web/src/lib/uiTools.ts); the model answers
+with text and/or tool calls. Time is a policy on those calls (andaaz.pace.tool_conflict): a call it says no to is
+held, with the reason, until the cook says yes. The phone runs the other calls and calls again with their results."""
 import os
 
 from andaaz import pace, sous
@@ -9,9 +11,10 @@ from handlers.api import _error, _reply
 from handlers.assist_routes import _body, recipe_with_family
 from handlers.models import client as model_client
 
-MAX_UTTERANCE, MAX_HISTORY = 500, 6
+MAX_MESSAGES, MAX_TOOLS, MAX_SAID, QUOTE_CHARS = 40, 64, 12, 160
 SAY_FALLBACK = {"en": "Sorry, I didn't catch that. Say it again?", "hi": "माफ़ कीजिए, समझ नहीं आया। फिर से कहेंगे?",
                 "ta": "மன்னிக்கவும், புரியவில்லை. மறுபடியும் சொல்லுங்கள்?"}
+_quotes: dict[str, dict[str, str]] = {}   # per recipe, per Lambda instance: the transcript doesn't change
 
 
 def _for_dish(recipe: dict, dish: str | None) -> dict:
@@ -22,13 +25,31 @@ def _for_dish(recipe: dict, dish: str | None) -> dict:
             "ingredients": [i for i in recipe["ingredients"] if i["id"] in d["ingredient_ids"]]}
 
 
+def quotes(rid: str, recipe: dict, store) -> dict[str, str]:
+    """What Paati said during each step (the transcript inside the step's part of the video), cut short."""
+    if rid not in _quotes:
+        segments = store.work_notes(rid)[0]
+        _quotes[rid] = {s["id"]: " ".join(g["text"].strip() for g in segments
+                                          if g["end_s"] > s["start_s"] and g["start_s"] < s["end_s"])[:QUOTE_CHARS]
+                        for s in recipe["steps"]}
+    return _quotes[rid]
+
+
+def _in_order(steps: list[dict], order) -> list[dict]:
+    """Steps in the phone's cooking order (a plan can reorder them); steps it didn't list keep their place after."""
+    rank = {sid: n for n, sid in enumerate(order or [])}
+    return sorted(steps, key=lambda s: rank.get(s["id"], len(rank)))
+
+
 def _assist(rid, item, store, event):
     body = _body(event)
     if body is None:
         return _error(400, "Body must be JSON")
-    utterance, lang, state = body.get("utterance"), body.get("lang", "en"), body.get("state")
-    if not isinstance(utterance, str) or not 0 < len(utterance.strip()) <= MAX_UTTERANCE:
-        return _error(400, f"Say something of up to {MAX_UTTERANCE} characters")
+    messages, tools, lang, state = body.get("messages"), body.get("tools"), body.get("lang", "en"), body.get("state")
+    if not isinstance(messages, list) or not 0 < len(messages) <= MAX_MESSAGES or messages[-1].get("role") != "user":
+        return _error(400, f"Send up to {MAX_MESSAGES} messages, the last one from the cook")
+    if not isinstance(tools, list) or len(tools) > MAX_TOOLS:
+        return _error(400, f"Send up to {MAX_TOOLS} tools")
     if lang not in pace.LANGS:
         return _error(400, "lang must be en, hi or ta")
     if not isinstance(state, dict) or not {"now", "step_index", "step_count", "step_id", "on_step_s", "timers"} <= set(state):
@@ -36,23 +57,40 @@ def _assist(rid, item, store, event):
     if not item["recipe"]:
         return _error(409, "The recipe is not ready yet")
     recipe = _for_dish(recipe_with_family(item, store), body.get("dish"))
-    steps = recipe["steps"]
-    facts = pace.facts(state, steps)
-    history = (body.get("history") or [])[-MAX_HISTORY:]
+    steps = _in_order(recipe["steps"], body.get("order"))
+    system = bedrock.sous_system(recipe, steps, state, pace.facts(state, steps), lang, body.get("localNow") or state["now"],
+                                 quotes(rid, recipe, store), (body.get("said") or [])[-MAX_SAID:])
     try:
-        raw = bedrock.sous_chef(model_client(), os.environ["TEXT_MODEL_ID"], utterance.strip(), lang, recipe, state,
-                                facts, history, body.get("localNow") or state["now"])
+        message = bedrock.sous_step(model_client(), os.environ.get("SOUS_MODEL_ID") or os.environ["TEXT_MODEL_ID"],
+                                    system, messages, tools)
     except ValueError:
         return _error(502, "Could not answer that just now. Please say it again.")
-    actions = sous.actions(raw.get("actions"), state["step_count"], {s["id"] for s in steps})
-    say = str(raw.get("say") or "").strip()[:sous.MAX_TEXT] or (None if actions else SAY_FALLBACK[lang])
-    actions, held = pace.guard(actions, state, steps, lang)
-    say = None if held else say   # the hold's warning says why; the model's "OK, pausing it" would contradict it
-    texts = [say or "", utterance, *(a.get("text", "") for a in actions)]
-    warnings = list(dict.fromkeys(w for text in texts for w in check_text(text)))
-    actions = [{"type": "alert", "level": "warn", "text": w} for w in warnings] + actions
-    return _reply(200, {"say": say, "actions": actions, "held": held,
-                        "deadline_at": sous.deadline(raw.get("deadline_at"), pace.when(state["now"]))})
+
+    calls, held, rejected, notes = [], [], [], []
+    for block in message["content"]:
+        if "toolUse" not in block:
+            continue
+        use = block["toolUse"]
+        call = {"id": use["toolUseId"], "name": use["name"], "input": use["input"]}
+        if use["name"] == "set_deadline" and not sous.deadline(use["input"].get("at"), pace.when(state["now"])):
+            rejected.append({**call, "why": "Not a time with a UTC offset in the next 24 hours."})
+            continue
+        verdict = pace.tool_conflict(use["name"], use["input"], state, steps, lang)
+        if verdict and verdict[0] == "hold":
+            held.append({**call, "why": verdict[1]})
+            continue
+        calls.append(call)
+        if verdict:
+            notes.append(verdict[1])
+    text = "".join(b.get("text", "") for b in message["content"]).replace(bedrock.NOTHING, "").strip()[:sous.MAX_TEXT]
+    if held:
+        text = ""   # the hold's reason says why; the model's "OK, pausing it" would contradict it
+    elif not text and not calls and not rejected and messages[-1]["content"][0].get("text"):
+        text = SAY_FALLBACK[lang]   # the cook said something and got nothing back
+    said = " ".join(b.get("text", "") for b in messages[-1]["content"])
+    warnings = list(dict.fromkeys(check_text(text) + check_text(said)))
+    return _reply(200, {"message": message, "text": text or None, "calls": calls, "held": held, "rejected": rejected,
+                        "notes": notes, "warnings": warnings})
 
 
 RECIPE = {"POST /recipes/{id}/assist": _assist}
