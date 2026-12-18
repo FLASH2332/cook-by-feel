@@ -1,48 +1,68 @@
-// Hands-free cook-along: one step per screen, timers, whistle counter, read aloud, voice commands.
-import { useEffect, useRef, useState } from 'react'
+// Hands-free cook-along: an ingredients step, then one step per screen; named timers that carry across steps,
+// steps read aloud on arrival, Paati's clip per step, feedback any time. Implements CookController for the sous-chef.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
+import { ClipPlayer, type ClipHandle } from '../components/ClipPlayer'
+import { CookIngredients, IngredientRow } from '../components/CookIngredients'
 import CookTimers from '../components/CookTimers'
 import CookWhistle from '../components/CookWhistle'
+import { SousChefSlot } from '../components/SousChefSlot'
 import { SafeSwaps } from '../components/Swaps'
 import { CookFeedback } from '../components/Feedback'
-import { matchCommand, type Command } from '../lib/commands'
+import { clock as videoClock } from '../components/format'
 import { forDish } from '../lib/dishes'
+import { matchCommand, type Command } from '../lib/commands'
+import type { CookAction, Panel } from '../lib/cookActions'
+import { CookControllerContext, type CookControllerApi } from '../lib/cookController'
+import { cookReducer, cookState, decodePlan, freshSession, loadSession, orderSteps, replan, stepTimerName, timing, type CookPlan } from '../lib/cookState'
 import { LANG_NAMES, t, textIn, useLang } from '../lib/i18n'
 import { beep, speak, useWakeLock } from '../lib/speech'
-import { timerLeft, type Timer } from '../lib/timers'
-import type { Amount, ChatAnswer, Ingredient, Lang, Recipe, Step } from '../types'
+import { timerLeft } from '../lib/timers'
+import type { ChatAnswer, Ingredient, Lang, Recipe, Step } from '../types'
 
-interface Saved { step: number; allergic: boolean | null; timers: Timer[] }
 const CHECK_KINDS = ['look', 'smell', 'sound', 'touch']
+const ALOUD_KEY = 'andaaz-read-aloud'
+interface Alert { id: number; level: 'info' | 'warn' | 'urgent'; text: string; step: number | null }
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
-export default function Cook() {
+// Keyed so another recipe, dish or plan in the URL starts a fresh cook-along rather than reusing this one's state.
+export default function CookPage({ plan }: { plan?: CookPlan }) {
   const { id = '' } = useParams()
-  const dish = useSearchParams()[0].get('dish')  // cook one dish of a multi-dish video
+  const [params] = useSearchParams()
+  return <Cook key={`${id}|${params.get('dish')}|${params.get('plan')}`} plan={plan} />
+}
+
+function Cook({ plan: planProp }: { plan?: CookPlan }) {
+  const { id = '' } = useParams()
+  const [params] = useSearchParams()
+  const dish = params.get('dish')  // cook one dish of a multi-dish video
   const storeKey = `andaaz-cook-${id}${dish ? `-${dish}` : ''}`
   const [lang, setLang] = useLang()
   const [recipe, setRecipe] = useState<Recipe | null>(null)
+  const [videoUrl, setVideoUrl] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const [saved, setSaved] = useState<Saved>(() =>
-    JSON.parse(localStorage.getItem(storeKey) ?? 'null') ?? { step: 0, allergic: null, timers: [] })
+  const [session, setSession] = useState(() => loadSession(localStorage.getItem(storeKey), Date.now()))
+  const [resumable, setResumable] = useState(() => session.step > 0 || session.timers.length > 0)
+  const [plan, setPlan] = useState<CookPlan | null>(() => planProp ?? (params.get('plan') ? decodePlan(params.get('plan')!) : null))
   const [started, setStarted] = useState(false)
   const [now, setNow] = useState(Date.now())
   const [checkin, setCheckin] = useState<null | 'ask' | 'wait'>(null)
   const [voice, setVoice] = useState(false)
+  const [aloud, setAloud] = useState(() => localStorage.getItem(ALOUD_KEY) !== 'off')
+  const [panel, setPanel] = useState<Panel>('none')
+  const [alerts, setAlerts] = useState<Alert[]>([])
   const player = useRef<HTMLAudioElement | null>(null)
-
-  const update = (p: Partial<Saved>) => setSaved((s) => {
-    const next = { ...s, ...p }
-    localStorage.setItem(storeKey, JSON.stringify(next))
-    return next
-  })
+  const speech = useRef(0) // bumped on every read/silence so a late Polly URL can't talk over the next step
+  const clip = useRef<ClipHandle | null>(null)
 
   useEffect(() => {
     api.getRecipe(id).then((r) => {
-      if (r.recipe) setRecipe(forDish(r.recipe, dish))
+      if (r.recipe) { setRecipe(r.recipe); setVideoUrl(r.videoUrl) }
       else setError('The recipe is still being written. Come back when it is ready.')
     }).catch((e: Error) => setError(e.message))
-  }, [id, dish])
+  }, [id])
+  useEffect(() => localStorage.setItem(storeKey, JSON.stringify(session)), [session, storeKey])
 
   useWakeLock(started)
 
@@ -54,66 +74,104 @@ export default function Cook() {
     return () => { clearInterval(h); document.removeEventListener('visibilitychange', tick) }
   }, [])
 
-  // Fire each timer's alert once when it reaches zero.
+  const view = useMemo(() => (recipe ? forDish(recipe, dish) : null), [recipe, dish])
+  const steps = useMemo(() => (recipe ? orderSteps(view!, plan, dish) : []), [recipe, view, plan, dish])
+  const n = steps.length
+  const i = Math.min(session.step, n + 1)
+  const cur = steps[i - 1]
+  const step: Step | undefined = cur?.step
+  const checkCues = step?.cues.filter((c) => CHECK_KINDS.includes(c.kind)) ?? []
+  const stepOf = (stepId: string | null) => steps.findIndex((x) => x.step.id === stepId) + 1
+  const own = cur ? session.timers.find((x) => x.label === stepTimerName(i, cur.dish)) : undefined
+
+  function pushAlert(level: Alert['level'], text: string, at: number | null = null) {
+    const a = { id: Date.now() + Math.random(), level, text, step: at }
+    setAlerts((xs) => [...xs, a])
+    if (level === 'info') setTimeout(() => setAlerts((xs) => xs.filter((x) => x !== a)), 8000)
+  }
+
+  // Fire each timer's alert once when it reaches zero, naming it and its step; offer to go there.
   useEffect(() => {
-    const due = saved.timers.filter((x) => !x.alerted && !x.pausedAt && timerLeft(x, now) === 0)
+    const due = session.timers.filter((x) => !x.alerted && !x.pausedAt && timerLeft(x, now) === 0)
     if (!due.length) return
     beep(5)
     navigator.vibrate?.([500, 200, 500, 200, 500])
     for (const x of due) {
-      if ('Notification' in window && Notification.permission === 'granted') new Notification(`${t(lang, 'timeUp')}: ${x.label}`)
-      speak(`${t(lang, 'timeUp')}. ${x.label}`, lang)
+      const at = stepOf(x.step_id)
+      const text = `${t(lang, 'timeUp')}: ${x.label}${at ? ` (${t(lang, 'step')} ${at})` : ''}`
+      if ('Notification' in window && Notification.permission === 'granted') new Notification(text)
+      speak(text, lang)
+      pushAlert('urgent', text, at && at !== i ? at : null)
     }
-    update({ timers: saved.timers.map((x) => (due.includes(x) ? { ...x, alerted: true } : x)) })
+    setSession((s) => ({ ...s, timers: s.timers.map((x) => (due.some((d) => d.id === x.id) ? { ...x, alerted: true } : x)) }))
   }, [now]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const steps = recipe?.steps ?? []
-  const i = Math.min(saved.step, Math.max(0, steps.length - 1))
-  const step: Step | undefined = steps[i]
-  const checkCues = step?.cues.filter((c) => CHECK_KINDS.includes(c.kind)) ?? []
-
-  function go(to: number) {
-    setCheckin(null)
-    update({ step: Math.max(0, Math.min(steps.length, to)) })
-    window.scrollTo(0, 0)
+  function silence() {
+    speech.current++
+    player.current?.pause()
+    if ('speechSynthesis' in window) speechSynthesis.cancel()
   }
+  async function readAloud() {
+    silence()
+    if (lang === 'ta' || !view) return
+    const mine = speech.current
+    const url = step ? await api.stepAudio(id, step.id, lang).catch(() => null) : null
+    if (mine !== speech.current) return
+    if (url) { player.current = new Audio(url); void player.current.play() }
+    else speak(i === 0 ? `${t(lang, 'gather')}: ${view.ingredients.map((x) => x.name).join(', ')}`
+      : step ? textIn(step, lang) : t(lang, 'servedWarm'), lang)
+  }
+  // Each step is read when you arrive at it; a step change stops whatever was being said.
+  useEffect(() => {
+    if (started && aloud) void readAloud()
+    else silence()
+  }, [started, i, lang, aloud]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  function run(a: CookAction) {
+    if (a.type === 'goto_step' || a.type === 'timer' || a.type === 'ask_paati_note') {
+      if (a.type === 'timer' && a.op === 'start' && 'Notification' in window && Notification.permission === 'default') void Notification.requestPermission()
+      if (a.type === 'goto_step') { setCheckin(null); window.scrollTo(0, 0) }
+      setSession((s) => cookReducer(s, a, steps, Date.now()))
+    }
+    else if (a.type === 'read_step') void readAloud()
+    else if (a.type === 'stop_speaking') silence()
+    else if (a.type === 'show') {
+      setPanel(a.panel === 'video' ? 'none' : a.panel)
+      if (a.panel === 'video') clip.current?.play()
+    }
+    else if (a.type === 'video') { if (a.op === 'pause') clip.current?.pause(); else clip.current?.play() }
+    else if (a.type === 'set_language') setLang(a.lang)
+    else if (a.type === 'say') { speak(a.text, lang); pushAlert('info', a.text) }
+    else if (a.type === 'alert') { if (a.level !== 'info') speak(a.text, lang); pushAlert(a.level, a.text) }
+    else if (a.type === 'feedback') setPanel('feedback')
+    else if (a.type === 'replan') { if (plan) setPlan(replan(plan, steps, session, Date.now())); pushAlert('info', a.reason) }
+  }
+  const go = (to: number) => run({ type: 'goto_step', to })
   function next() {
     if (checkCues.length && checkin === null) setCheckin('ask')
     else go(i + 1)
   }
 
-  function startTimer() {
-    if (!step?.duration_min) return
-    if ('Notification' in window && Notification.permission === 'default') void Notification.requestPermission()
-    const label = `${t(lang, 'step')} ${i + 1}`
-    update({ timers: [...saved.timers, { id: `${step.id}-${Date.now()}`, label, durationMin: step.duration_min, startedAt: Date.now(), pausedAt: null, alerted: false }] })
-  }
+  // The sous-chef's handle: always reads the latest render.
+  const latest = useRef({ run, state: () => cookState(id, lang, session, steps, plan, Date.now(), (s) => textIn(s, lang), ''), plan })
+  useEffect(() => {
+    latest.current = { run, plan, state: () => cookState(id, lang, session, steps, plan, Date.now(), (s) => textIn(s, lang),
+      `${t(lang, 'gather')}: ${view?.ingredients.map((x) => x.name).join(', ')}`) }
+  })
+  const controller = useMemo<CookControllerApi>(() => ({
+    state: () => latest.current.state(), run: (a) => latest.current.run(a), plan: () => latest.current.plan, setPlan,
+  }), [])
 
-  async function readAloud() {
-    if (!step || lang === 'ta') return
-    const url = await api.stepAudio(id, step.id, lang).catch(() => null)
-    if (url) { player.current?.pause(); player.current = new Audio(url); void player.current.play() }
-    else speak(textIn(step, lang), lang)
-  }
-
-  function silence() {
-    player.current?.pause()
-    if ('speechSynthesis' in window) speechSynthesis.cancel()
-  }
-
-  const onCommand = (c: Command) => {
-    if (c === 'next') next()
-    else if (c === 'back') go(i - 1)
-    else if (c === 'repeat') void readAloud()
-    else if (c === 'start_timer') startTimer()
-    else silence()
-  }
+  // Simple voice commands, kept as the fallback when there is no sous-chef: each becomes a CookAction.
+  const onCommand = (c: Command) => (c === 'next' ? next() : run(c === 'back' ? { type: 'goto_step', to: 'back' }
+    : c === 'repeat' ? { type: 'read_step' } : c === 'start_timer' ? { type: 'timer', op: 'start' } : { type: 'stop_speaking' }))
   const listening = useCommands(voice && started, lang, onCommand)
 
   if (error) return <main className="cook"><p className="error">{error}</p><Link to={`/recipe/${id}`}>Back to the recipe</Link></main>
-  if (!recipe) return <main className="cook"><p>Loading the recipe…</p></main>
+  if (!view) return <main className="cook"><p>Loading the recipe…</p></main>
 
-  const byId = new Map(recipe.ingredients.map((x) => [x.id, x]))
+  const byId = new Map(view.ingredients.map((x) => [x.id, x]))
+  const allergic = !!session.allergic
   const langBar = (
     <div className="cook-lang" role="group" aria-label="Language">
       {(['en', 'hi', 'ta'] as Lang[]).map((l) => (
@@ -121,65 +179,76 @@ export default function Cook() {
       ))}
     </div>
   )
+  const where = (k: number) => (k === 0 ? t(lang, 'gather') : k > n ? t(lang, 'done') : `${t(lang, 'step')} ${k}`)
+  const tm = timing(plan, steps, session, now)
 
   if (!started) {
-    const named = recipe.allergens.map((a) =>
+    const named = view.allergens.map((a) =>
       `${a.allergen} (${a.ingredient_ids.map((x) => byId.get(x)?.name).join(', ')})`).join(', ')
+    const running = session.timers.filter((x) => timerLeft(x, now) > 0).length
     return (
       <main className="cook cook-intro">
         {langBar}
-        <h1>{recipe.title}</h1>
-        {recipe.allergens.length > 0 && (
+        <h1>{view.title}</h1>
+        {plan && <p className="cook-plan-line">{t(lang, 'serveAt')} {hhmm(plan.serve_at)} · {n} {t(lang, 'step')}</p>}
+        {view.allergens.length > 0 && (
           <section className="allergy">
             <p className="allergy-q">{t(lang, 'allergyQ')} {named}?</p>
             <div className="yes-no">
-              <button aria-pressed={saved.allergic === true} onClick={() => update({ allergic: true })}>{t(lang, 'yes')}</button>
-              <button aria-pressed={saved.allergic === false} onClick={() => update({ allergic: false })}>{t(lang, 'no')}</button>
+              <button aria-pressed={session.allergic === true} onClick={() => setSession({ ...session, allergic: true })}>{t(lang, 'yes')}</button>
+              <button aria-pressed={session.allergic === false} onClick={() => setSession({ ...session, allergic: false })}>{t(lang, 'no')}</button>
             </div>
-            {saved.allergic && <p className="allergy-note">{t(lang, 'allergyNote')}</p>}
-            {saved.allergic && <SafeSwaps recipe={recipe} lang={lang} />}
+            {allergic && <p className="allergy-note">{t(lang, 'allergyNote')}</p>}
+            {allergic && <SafeSwaps recipe={view} lang={lang} />}
           </section>
         )}
-        <button className="btn-primary btn-huge" onClick={() => setStarted(true)}>
-          {saved.step > 0 && saved.step < steps.length ? `${t(lang, 'startCooking')} (${t(lang, 'step')} ${saved.step + 1})` : t(lang, 'startCooking')}
-        </button>
+        {resumable ? (
+          <div className="cook-resume">
+            <button className="btn-primary btn-huge" onClick={() => { setSession({ ...session, stepAt: Date.now() }); setStarted(true) }}>
+              {t(lang, 'continueFrom')} {where(i)}{running ? ` · ${running} ${t(lang, 'timersRunning')}` : ''}
+            </button>
+            <button className="btn-huge" onClick={() => { setSession(freshSession(Date.now())); setResumable(false) }}>{t(lang, 'startOver')}</button>
+          </div>
+        ) : (
+          <button className="btn-primary btn-huge" onClick={() => { setSession({ ...session, stepAt: Date.now() }); setStarted(true) }}>
+            {t(lang, 'startCooking')}
+          </button>
+        )}
       </main>
     )
   }
 
-  if (!step || saved.step >= steps.length) {
-    return (
-      <main className="cook cook-end">
-        <h1>{t(lang, 'servedWarm')}</h1>
-        <CookFeedback recipe={recipe} />
-        <CookTimers timers={saved.timers} now={now} lang={lang} onChange={(timers) => update({ timers })} />
-        <button className="btn-huge" onClick={() => go(steps.length - 1)}>{t(lang, 'back')}</button>
-        <Link className="btn-link" to={`/recipe/${id}`}>{recipe.title}</Link>
-      </main>
-    )
-  }
-
-  const whistle = step.cues.find((c) => c.kind === 'whistle' && c.count)
-  return (
-    <main className="cook cook-step">
-      <header className="cook-top">
-        {langBar}
-        {Recognition && <button className={`mic${listening ? ' is-on' : ''}`} aria-pressed={voice} onClick={() => setVoice(!voice)}
-          title={listening ? t(lang, 'voiceOn') : t(lang, 'voiceOff')}>
-          <span className="mic-dot" aria-hidden />{listening ? t(lang, 'voiceOn') : t(lang, 'voiceOff')}
-        </button>}
-      </header>
-
-      <ol className="kolam" aria-label={`${t(lang, 'step')} ${i + 1} ${t(lang, 'of')} ${steps.length}`}>
-        {steps.map((s, n) => <li key={s.id} className={n < i ? 'done' : n === i ? 'now' : ''} />)}
-      </ol>
-      <p className="cook-num">{t(lang, 'step')} {i + 1} <span>{t(lang, 'of')} {steps.length}</span></p>
-      {step.imageUrl && <img className="cook-img" src={step.imageUrl} alt="" width={480} height={270} />}
+  const whistle = step?.cues.find((c) => c.kind === 'whistle' && c.count)
+  const close = () => setPanel('none')
+  const body = i === 0 ? (
+    <>
+      <p className="cook-num">{t(lang, 'gather')}</p>
+      <h1 className="cook-text cook-text-small">{view.title}</h1>
+      {view.allergens.length > 0 && <p className="cook-allergens">⚠ {view.allergens.map((a) =>
+        `${a.allergen}: ${a.ingredient_ids.map((x) => byId.get(x)?.name).join(', ')}`).join(' · ')}</p>}
+      <CookIngredients recipe={view} lang={lang} current={[]} allergic={allergic} swaps />
+      {view.prep_ahead.length > 0 && <ul className="cook-prep">{view.prep_ahead.map((p) => <li key={p.id}>⏰ {p.text_en} ({p.lead_min} min)</li>)}</ul>}
+      {view.utensils.length > 0 && <p className="cook-utensils">{view.utensils.map((u) => u.name).join(' · ')}</p>}
+    </>
+  ) : !step ? (
+    <section className="cook-end">
+      <h1>{t(lang, 'servedWarm')}</h1>
+      <CookFeedback recipe={view} />
+      <Link className="btn-link" to={`/recipe/${id}`}>{view.title}</Link>
+    </section>
+  ) : (
+    <>
+      <p className="cook-num">{t(lang, 'step')} {i} <span>{t(lang, 'of')} {n}</span>
+        {cur.dish && <span className="chip cook-dish">{cur.dish}</span>}</p>
+      {cur.plan && <p className="cook-plan-line">{hhmm(cur.plan.planned_start)}{cur.plan.helper ? ` · ${cur.plan.helper}` : ''}
+        {' · '}{tm.behind_s > 60 ? <b className="is-behind">{Math.round(tm.behind_s / 60)} min {t(lang, 'behind')}</b> : t(lang, 'onTrack')}</p>}
+      {videoUrl
+        ? <ClipPlayer key={`clip-${step.id}`} src={videoUrl} start={step.start_s} end={step.end_s} poster={step.imageUrl} ref={clip}
+            label={`${t(lang, 'watchPaati')} · ${videoClock(step.start_s)}`} />
+        : step.imageUrl && <img className="cook-img" src={step.imageUrl} alt="" width={480} height={270} />}
       <h1 className="cook-text" lang={lang}>{textIn(step, lang)}</h1>
       {lang === 'ta' && <p className="cook-note">{t(lang, 'noTamilVoice')}</p>}
-
       {step.safety.map((s) => <p key={s} className="safety" role="alert">⚠ {s}</p>)}
-
       {step.cues.length > 0 && (
         <ul className="cues">
           {step.cues.filter((c) => c.kind !== 'whistle').map((c) => (
@@ -188,57 +257,125 @@ export default function Cook() {
         </ul>
       )}
       {whistle && <CookWhistle key={step.id} target={whistle.count!} lang={lang} />}
-      {step.duration_min && (
-        <button className="timer-start" onClick={startTimer}>⏱ {t(lang, 'startTimer')}: {step.duration_min} min</button>
-      )}
-
+      <div className="timer-row">
+        {step.duration_min && (!own || own.pausedAt || timerLeft(own, now) === 0) && (
+          <button className="timer-start" onClick={() => run({ type: 'timer', op: 'start' })}>
+            ⏱ {own?.pausedAt && timerLeft(own, now) > 0 ? t(lang, 'resume') : t(lang, 'startTimer')}: {step.duration_min} min</button>
+        )}
+        <button className="timer-new" onClick={() => setPanel('timers')}>+ {t(lang, 'newTimer')}</button>
+      </div>
       {step.ingredient_ids.length > 0 && (
         <section className="cook-ings">
           <h2>{t(lang, 'youNeed')}</h2>
           <ul>
             {step.ingredient_ids.map((x) => byId.get(x)).filter((x): x is Ingredient => !!x).map((x) => (
-              <IngredientRow key={x.id} ing={x} lang={lang} warn={!!saved.allergic && x.allergens.length > 0} />
+              <IngredientRow key={x.id} ing={x} lang={lang} warn={allergic && x.allergens.length > 0} />
             ))}
           </ul>
         </section>
       )}
+    </>
+  )
 
-      <div className="cook-dock">
-        {checkin && <CookCheckin step={step} recipeId={id} lang={lang} phase={checkin} cues={checkCues.map((c) => textIn(c, lang))}
-          onYes={() => go(i + 1)} onNotYet={() => setCheckin('wait')} />}
-        <CookTimers timers={saved.timers} now={now} lang={lang} onChange={(timers) => update({ timers })} />
-        <nav className="cook-nav">
-          <button onClick={() => go(i - 1)} disabled={i === 0}>{t(lang, 'back')}</button>
-          <button onClick={readAloud} disabled={lang === 'ta'} aria-label={t(lang, 'readAloud')}>🔊</button>
-          <button className="btn-primary" onClick={next}>{i === steps.length - 1 ? t(lang, 'done') : t(lang, 'next')}</button>
-        </nav>
+  return (
+    <CookControllerContext.Provider value={controller}>
+      <div className="cook-layout">
+        <aside className={`cook-side${panel === 'ingredients' || panel === 'swaps' ? ' is-open' : ''}`} aria-label={t(lang, 'ingredients')}>
+          <header><h2>{t(lang, 'ingredients')}</h2><button className="cook-side-close" onClick={close} aria-label={t(lang, 'close')}>✕</button></header>
+          <CookIngredients recipe={view} lang={lang} current={step?.ingredient_ids ?? []} allergic={allergic} swaps={panel === 'swaps'} />
+          {(panel === 'swaps' || allergic) && view.allergens.length > 0 && <SafeSwaps recipe={view} lang={lang} />}
+          {session.notes.length > 0 && <><h3>{t(lang, 'notes')}</h3><ul className="cook-notes">{session.notes.map((x, k) => <li key={k}>{x}</li>)}</ul></>}
+        </aside>
+
+        <main className="cook cook-step">
+          <header className="cook-top">
+            {langBar}
+            <button className="chip-btn" onClick={() => setPanel(panel === 'ingredients' ? 'none' : 'ingredients')} aria-pressed={panel === 'ingredients'}>
+              🧺 {t(lang, 'ingredients')}</button>
+            <button className="chip-btn" onClick={() => setPanel('feedback')}>★ {t(lang, 'feedbackBtn')}</button>
+            {plan && <button className="chip-btn" onClick={() => setPanel('plan')}>🗓 {t(lang, 'plan')}</button>}
+            <label className="cook-aloud"><input type="checkbox" checked={aloud}
+              onChange={(e) => { setAloud(e.target.checked); localStorage.setItem(ALOUD_KEY, e.target.checked ? 'on' : 'off') }} />
+              {t(lang, 'readSteps')}</label>
+            {Recognition && <button className={`mic${listening ? ' is-on' : ''}`} aria-pressed={voice} onClick={() => setVoice(!voice)}
+              title={listening ? t(lang, 'voiceOn') : t(lang, 'voiceOff')}>
+              <span className="mic-dot" aria-hidden />{listening ? t(lang, 'voiceOn') : t(lang, 'voiceOff')}
+            </button>}
+          </header>
+
+          {alerts.length > 0 && (
+            <div className="cook-alerts" aria-live="assertive">
+              {alerts.map((a) => (
+                <p key={a.id} className={`cook-alert is-${a.level}`}>
+                  <span>{a.text}</span>
+                  {a.step !== null && <button onClick={() => { go(a.step!); setAlerts((xs) => xs.filter((x) => x !== a)) }}>{t(lang, 'goToStep')}</button>}
+                  <button onClick={() => setAlerts((xs) => xs.filter((x) => x !== a))} aria-label={t(lang, 'close')}>✕</button>
+                </p>
+              ))}
+            </div>
+          )}
+          <SousChefSlot />
+
+          <ol className="kolam" aria-label={`${where(i)} ${t(lang, 'of')} ${n}`}>
+            {Array.from({ length: n + 1 }, (_, k) => (
+              <li key={k} className={`${k < i ? 'done' : k === i ? 'now' : ''}${k === 0 ? ' is-gather' : ''}`}>
+                <button onClick={() => go(k)} aria-label={where(k)} aria-current={k === i ? 'step' : undefined} />
+              </li>
+            ))}
+          </ol>
+          {body}
+
+          <div className="cook-dock">
+            {checkin && step && <CookCheckin step={step} recipeId={id} lang={lang} phase={checkin} cues={checkCues.map((c) => textIn(c, lang))}
+              onYes={() => go(i + 1)} onNotYet={() => setCheckin('wait')} />}
+            <CookTimers timers={session.timers} now={now} lang={lang} stepOf={stepOf} here={i} run={run} goTo={go} />
+            <nav className="cook-nav">
+              <button onClick={() => go(i - 1)} disabled={i === 0}>{t(lang, 'back')}</button>
+              <button onClick={() => void readAloud()} disabled={lang === 'ta'} aria-label={t(lang, 'readAloud')}>🔊</button>
+              {i <= n && <button className="btn-primary" onClick={next}>{i === n ? t(lang, 'done') : t(lang, 'next')}</button>}
+            </nav>
+          </div>
+        </main>
+
+        {panel === 'feedback' && <Sheet title={t(lang, 'feedbackBtn')} onClose={close} lang={lang}><CookFeedback recipe={view} /></Sheet>}
+        {panel === 'timers' && <Sheet title={t(lang, 'newTimer')} onClose={close} lang={lang}>
+          <NewTimer lang={lang} minutes={step?.duration_min ?? 5} start={(name, minutes) => { run({ type: 'timer', op: 'start', name, minutes, step_id: step?.id }); close() }} />
+        </Sheet>}
+        {panel === 'plan' && plan && <Sheet title={t(lang, 'plan')} onClose={close} lang={lang}>
+          <p>{t(lang, 'serveAt')} <b>{hhmm(plan.serve_at)}</b>{tm.projected_finish && tm.behind_s > 60 ? ` → ${hhmm(tm.projected_finish)} (${Math.round(tm.behind_s / 60)} min ${t(lang, 'behind')})` : ''}</p>
+          <ol className="cook-seq">{steps.map((x, k) => (
+            <li key={x.step.id} className={k + 1 === i ? 'is-now' : ''}>
+              <button onClick={() => { go(k + 1); close() }}>
+                <b>{x.plan ? hhmm(x.plan.planned_start) : '—'}</b> {x.dish && <span className="chip">{x.dish}</span>} {textIn(x.step, lang)}
+              </button>
+            </li>))}
+          </ol>
+        </Sheet>}
       </div>
-    </main>
+    </CookControllerContext.Provider>
   )
 }
 
-const metric = (a: Amount) => {
-  if (a.metric_min === null || !a.metric_unit) return null
-  const big = (a.metric_max ?? a.metric_min) >= 1000
-  const f = (n: number) => (big ? +(n / 1000).toFixed(2) : Math.round(n))
-  const unit = big ? (a.metric_unit === 'g' ? 'kg' : 'l') : a.metric_unit
-  const lo = f(a.metric_min), hi = f(a.metric_max ?? a.metric_min)
-  return lo === hi ? `${lo} ${unit}` : `${lo}–${hi} ${unit}`
-}
-const household = (a: Amount) =>
-  a.phrase ?? (a.min !== null ? `${a.min}${a.max !== a.min ? `–${a.max}` : ''} ${a.unit ?? ''}` : '')
-
-function IngredientRow({ ing, lang, warn }: { ing: Ingredient; lang: Lang; warn: boolean }) {
-  const m = metric(ing.amount)
+function Sheet({ title, onClose, lang, children }: { title: string; onClose: () => void; lang: Lang; children: ReactNode }) {
   return (
-    <li className={warn ? 'is-allergen' : ''}>
-      <span className="ing-name">{ing.name}{ing.local_names[0] && <small> {ing.local_names[0]}</small>}</span>
-      <span className="ing-amt">
-        {household(ing.amount)}{m && <small>{m}</small>}
-        {ing.amount.to_taste && <small>{t(lang, 'toTaste')}</small>}
-      </span>
-      {warn && <span className="ing-warn">⚠ {t(lang, 'allergen')}: {ing.allergens.join(', ')}</span>}
-    </li>
+    <div className="sheet-bg" onClick={onClose}>
+      <section className="sheet" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <header><h2>{title}</h2><button onClick={onClose} aria-label={t(lang, 'close')}>✕</button></header>
+        {children}
+      </section>
+    </div>
+  )
+}
+
+function NewTimer({ lang, minutes, start }: { lang: Lang; minutes: number; start: (name: string, minutes: number) => void }) {
+  const [name, setName] = useState('')
+  const [min, setMin] = useState(String(minutes))
+  return (
+    <form className="new-timer" onSubmit={(e) => { e.preventDefault(); start(name.trim() || `${t(lang, 'newTimer')} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, Number(min)) }}>
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t(lang, 'timerName')} aria-label={t(lang, 'timerName')} autoFocus />
+      <label><input type="number" min="0.5" step="0.5" value={min} onChange={(e) => setMin(e.target.value)} /> {t(lang, 'minutes')}</label>
+      <button className="btn-primary" disabled={!(Number(min) > 0)}>⏱ {t(lang, 'startTimer')}</button>
+    </form>
   )
 }
 

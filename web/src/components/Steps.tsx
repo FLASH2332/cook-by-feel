@@ -1,6 +1,7 @@
 import type { CueKind, Lang, Step } from '../types'
 import { clock, stepText } from './format'
 import { StepYours } from './Yours'
+import { ClipPlayer } from './ClipPlayer'
 
 const CUE_ICON: Record<CueKind, string> = { look: '👁', sound: '👂', smell: '👃', touch: '✋', whistle: '📯', time: '⏱' }
 const FLAG_LABEL: Record<string, string> = {
@@ -8,8 +9,8 @@ const FLAG_LABEL: Record<string, string> = {
   bad_timestamp: 'video time may be off',
 }
 
-export function Steps({ steps, lang, active, play }:
-  { steps: Step[]; lang: Lang; active: string | null; play: (s: Step) => void }) {
+export function Steps({ steps, lang, active, play, videoUrl = null }:
+  { steps: Step[]; lang: Lang; active: string | null; play: (s: Step) => void; videoUrl?: string | null }) {
   return (
     <ol className="steps">
       {steps.map((s, n) => (
@@ -19,7 +20,8 @@ export function Steps({ steps, lang, active, play }:
             <span className="step-time">{clock(s.start_s)}</span>
           </button>
           <div className="step-body">
-            {s.imageUrl && <img className="step-img" src={s.imageUrl} alt="" loading="lazy" width={480} height={270} />}
+            {videoUrl ? <ClipPlayer src={videoUrl} start={s.start_s} end={s.end_s} poster={s.imageUrl} label={`Watch this step · ${clock(s.start_s)}`} />
+              : s.imageUrl && <img className="step-img" src={s.imageUrl} alt="" loading="lazy" width={480} height={270} />}
             <p className="step-text" lang={lang}>{stepText(s, lang)}</p>
             {s.quote && <p className="quote" lang="ta">“{s.quote}”</p>}
             <p className="step-meta">
