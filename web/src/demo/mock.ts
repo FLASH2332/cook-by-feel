@@ -8,6 +8,7 @@ import { feast } from './feast'
 import { splitDishes } from '../lib/dishes'
 import { schedule } from '../lib/together'
 import { personal, yoursApi } from './yours'
+import { demoAssist } from '../lib/sousChef/demo'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const started = new Map<string, number>()
@@ -139,4 +140,6 @@ export const mockApi: Api = {
       notices: big ? ['More than 3x the original: cook in batches or a bigger vessel; check by her cues, not the clock.'] : [] }
   },
   ...yoursApi(pongal),
+  // sous-chef: canned replies through the same time guard as the backend
+  async assist(id, req) { await wait(400); return demoAssist(req, (id === feast.id ? feast : pongal).steps) },
 }

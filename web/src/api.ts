@@ -4,6 +4,7 @@ import type {
   PantryResult, Plan, RecipeState, TogetherPlan, TogetherRequest,
 } from './types'
 import { mockApi } from './demo/mock'
+import type { SousReply, SousRequest } from './lib/sousChef/types'
 
 export interface Api {
   demo: boolean
@@ -36,6 +37,8 @@ export interface Api {
   feedback(id: string, aspects: Aspect[], text: string): Promise<{ proposals: Adjustment[] }>
   learned(): Promise<Adjustment[]>
   updateLearned(adjId: string, change: { status?: 'proposed' | 'accepted' | 'rejected'; pct?: number }): Promise<void>
+  // sous-chef: the cook-along agent (lib/sousChef)
+  assist(id: string, req: SousRequest): Promise<SousReply>
 }
 
 const BASE = import.meta.env.VITE_API_URL as string | undefined
@@ -114,6 +117,7 @@ const httpApi: Api = {
   feedback: (id, aspects, text) => call('POST', `/recipes/${id}/feedback`, { aspects, text }),
   learned: () => call('GET', '/family/learned'),
   updateLearned: (adjId, change) => call('PATCH', `/family/learned/${adjId}`, change),
+  assist: (id, req) => call('POST', `/recipes/${id}/assist`, req),
 }
 
 export const api: Api = BASE ? httpApi : mockApi

@@ -1,0 +1,33 @@
+/* Sous-chef strip in the cook-along. Kitchen palette from index.css. */
+.sous { background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 10px 12px;
+  margin: 12px 0; display: grid; gap: 8px; }
+.sous-bar { display: flex; align-items: center; gap: 8px; }
+.sous-name { font-weight: 700; font-stretch: 112%; margin-right: auto; display: grid; line-height: 1.2; min-width: 0; }
+.sous-name small { font-weight: 600; font-stretch: 100%; font-size: 13px; color: var(--leaf); }
+.sous-mic { white-space: nowrap; }
+.sous-mic { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1.5px solid var(--line);
+  background: var(--bg); color: var(--muted); font-weight: 600; }
+.sous-mic.is-on { border-color: var(--leaf); color: var(--leaf); background: var(--leaf-wash); }
+.sous-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.sous-mic.is-hearing .sous-dot { animation: sous-pulse 0.8s ease-in-out infinite alternate; }
+@keyframes sous-pulse { to { transform: scale(1.6); opacity: 0.5; } }
+.sous-ptt { width: var(--tap); padding: 0; border: 1.5px solid var(--brass); background: var(--brass-soft); font-size: 20px;
+  touch-action: none; user-select: none; }
+.sous-ptt.is-on { background: var(--turmeric); border-color: var(--jaggery); }
+.sous-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 16px; }
+.sous-log li { padding: 6px 10px; border-radius: 10px; max-width: 92%; }
+.sous-you { justify-self: end; background: var(--bg); border: 1px solid var(--line); }
+.sous-ignored { opacity: 0.55; font-style: italic; }
+.sous-chef { justify-self: start; background: var(--turmeric-wash); }
+.sous-busy { color: var(--muted); }
+.sous-alert { justify-self: stretch; max-width: none !important; border-left: 4px solid var(--brass); background: var(--brass-soft); }
+.sous-warn { border-color: var(--turmeric); background: var(--turmeric-wash); font-weight: 600; }
+.sous-urgent { border-color: var(--chilli); background: var(--chilli-wash); color: var(--chilli); font-weight: 700; }
+.sous-hint { color: var(--muted); font-size: 15px; }
+.sous-held { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sous-held button { border: 1.5px solid var(--ink); background: var(--surface); }
+.sous-held .btn-primary { background: var(--ink); color: var(--bg); }
+.sous-type { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.sous-type input { min-width: 0; }
+.sous-type button { padding: 0 16px; border: 0; background: var(--jaggery); color: var(--bg); font-weight: 600; }
+.sous-type button:disabled { opacity: 0.45; }
