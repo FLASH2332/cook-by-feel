@@ -5,6 +5,7 @@ import Cook from './pages/Cook'
 import Family from './pages/Family'
 import Home from './pages/Home'
 import Live from './pages/Live'
+import Pantry from './pages/Pantry'
 import Plan from './pages/Plan'
 import Recipe from './pages/Recipe'
 import Upload from './pages/Upload'
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="/recipe/:id/cook" element={<Cook />} />
         <Route path="/ask/:token" element={<Ask />} />
         <Route path="/family" element={<Family />} />
+        <Route path="/pantry" element={<Pantry />} />
       </Routes>
     </HashRouter>
   )

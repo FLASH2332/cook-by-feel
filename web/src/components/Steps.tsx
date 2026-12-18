@@ -18,6 +18,7 @@ export function Steps({ steps, lang, active, play }:
             <span className="step-time">{clock(s.start_s)}</span>
           </button>
           <div className="step-body">
+            {s.imageUrl && <img className="step-img" src={s.imageUrl} alt="" loading="lazy" width={480} height={270} />}
             <p className="step-text" lang={lang}>{stepText(s, lang)}</p>
             {s.quote && <p className="quote" lang="ta">“{s.quote}”</p>}
             <p className="step-meta">
