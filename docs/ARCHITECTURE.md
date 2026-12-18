@@ -86,6 +86,7 @@ All bodies are JSON. `K` = needs `x-andaaz-key`. `T` = authorised by the token i
 | `POST /recipes/{id}/assist` K | `{messages, tools, state: CookState, lang, localNow, dish?, order?, said?}`: one step of the agent loop | `{message, text, calls, held, rejected, notes, warnings}` |
 | `GET /config` | – | `{maxVideoMinutes, maxUploadMb}` |
 | `GET /references?q=&kind=ingredient\|utensil` | – | `[{title, thumb, url, license, author}]`; `502` if Commons is unreachable |
+| `POST /recipes/{id}/rescue` K | `{problem, lang, stepId?, allergic?}` | `{problems, options, filtered, note, disclosure, safety}` |
 | `POST /recipes/{id}/chat` K | `{text, stepId?, lang}` | `{answer, citations, safety}` |
 | `GET /recipes/{id}/steps/{stepId}/audio?lang=hi\|en` | – | `{url}`; `400` for Tamil |
 | `POST /recipes/{id}/together` (keyless, read-only) | `{serveAt, crew:[{name, beginner?}], recipeIds?, servings?}` | `{timeline, perHelper, dishes, start_at, notices}` |
@@ -278,6 +279,13 @@ then your edits, then accepted adjustments.
   browser; no OAuth, no sync back) next to the `.ics` download.
 - Phone testing locally: Vite proxies `/api` and `/files`; a free HTTPS tunnel (cloudflared) serves the app to a phone.
 
+### 17. Wave A quick wins (exp_wave-A, Dec 18)
+- **Mistake rescue** (`andaaz/rescue.py`, `POST /recipes/{id}/rescue`): the cook says or taps "too salty / sweet / spicy / runny / thick / burnt / lumps / bland / sour…". Regexes (English, romanised and native Hindi/Tamil) match problems to a table of 13 problems and 49 options written as proportions, never amounts; options that use an allergen of the recipe are filtered out (listed with the reason; nothing is blocked); the model picks and words 2–3 for THIS recipe in the cook's language; code keeps only valid ids, drops model wording that adds numbers, runs the safety rules and adds a disclosure. Cook has a "Fix a problem" button and the sous-chef tool `rescue`.
+- **Transcribe custom vocabulary** (`andaaz/vocabulary.py`, `speech.ensure_vocabulary`): a vocabulary per language (ta-IN, hi-IN, en-IN) from the ingredient aliases and dish names, created once (named by content hash) and applied through `LanguageIdSettings`; any failure is logged and the job continues without it. Locally, Whisper gets the same words as `initial_prompt`.
+- **Share card and QR:** "Share as card (WhatsApp)" draws a 1080×1350 PNG in the browser (title, a video frame, key ingredients with household + metric amounts, a few steps, credit line, estimate disclosure, QR); the QR on the card and the print sheet opens the recipe's cook-along. `uqr` (MIT) makes the QR at error-correction level M.
+- **Credit lines** (`andaaz/credits.py`): who cooked (optional "Who is cooking?" on upload, default Paati), when, whether the Hindi/Tamil text is AI-written, edits by the family and amounts Paati confirmed. Set by code, never by the model; shown on the Recipe page, print sheet, card and JSON-LD.
+- **Trust UI:** a **proof pane** (selecting a step or ingredient shows its clip, Paati's words in the original script with a "found in the transcript / not found" badge, the frame time, on-screen text and confidence); **honest uncertainty copy** in en/hi/ta replacing raw codes like `no_speech`; **AI labels** on everything a model or code wrote (translations, swaps, role/health hints, reference pictures, chat and sous-chef replies, rescue); a **Verified by Paati** badge computed in code (N of M by-eye amounts confirmed by her); **large-print elder mode** (root class + `?elder=1`: big type, high contrast, 64 px targets, one step per screen).
+
 ## Decisions and why
 
 | Decision | Why |
@@ -322,6 +330,11 @@ then your edits, then accepted adjustments.
 | `GET /config` for limits | One source of truth: changing the Lambda env needs no web rebuild. |
 | Calendar links instead of OAuth | One click per event in the user's own browser; no login handling or token storage. |
 | Wikimedia Commons for reference pictures | Free, no key, licensed media with attribution. |
+| Rescue options are proportions in a table, the model only picks and words | No invented amounts in cooking advice; allergens filtered before the model sees the options. |
+| Custom vocabulary failure is non-fatal | A missing vocabulary must never fail a recipe run. |
+| Share card drawn client-side on a canvas | Zero infrastructure; the browser shapes Tamil and Devanagari correctly. A server render would only matter for link previews. |
+| Credits and "Verified by Paati" are computed in code | The model never decides who made or verified a recipe. |
+| Elder mode is CSS-token based | One root class overrides the existing tokens; no second UI. |
 | Agents' worktrees reset to the working branch | They started on the empty initial commit. |
 | Allergy swap claims need an exact known name | "palm sugar" must not be read as sugar; an unknown swap might contain anything. |
 | Nutrition hints qualitative only | No numbers without a data source; IFCT data is AGPL. |
@@ -396,6 +409,12 @@ then your edits, then accepted adjustments.
 | 55 | Re-encode per chunk vs faster flags for 30-min videos. | Per chunk: ultrafast flags would leave little margin and get worse for 4K/HEVC phone video. |
 | 56 | One merge vs per-section merges for long videos. | One merge (inputs of 30–60k tokens fit current models); a compact retry handles cut-off output. |
 | 57 | Free-text "show me…" picture search. | Treated as a utensil search; reference prefetch off by default. |
+| 58 | Hindi and Tamil character sets for Transcribe vocabularies (docs not reachable). | Only the Devanagari / Tamil blocks (no digits or symbols) plus hyphens; a language whose vocabulary is rejected is skipped. |
+| 59 | Wait for a new vocabulary. | Up to 60 s; the first job after a deploy may run without one. |
+| 60 | Rescue for an unanswered allergy question. | Treated as allergic (conservative): milk-based fixes stay hidden until the cook answers no. |
+| 61 | `recorded_on` in credits. | The processing date (UTC): close for live sessions, approximate for uploads. |
+| 62 | Which amounts need Paati for the verified badge. | By-eye, to-taste, unresolved ones, and any she confirmed; verified when source is paati or confirmed. |
+| 63 | Elder mode targets. | 64 px, 1.5× type, black on white; contrast not measured. |
 
 ## Limitations
 
@@ -509,6 +528,14 @@ Every known limitation, grouped by area. None of these are fixed yet.
 - Live mode on a phone needs HTTPS, which the local server doesn't provide; desktop Chrome on localhost works.
 - The fake model returns the same recipe for every video and only tests plumbing; its prompt detection breaks if a prompt's opening words change.
 - The recipe page shows notice codes such as `no_speech` as raw text (seen in local testing).
+
+### Wave A (rescue, vocabulary, card, QR, credits, trust UI, elder mode)
+- **Rescue:** table in English (the model translates; the fallback text and the "left out" list stay English); thin Hindi/Tamil problem patterns; allergen filter uses the recipe's allergens, not the cook's actual allergies; "potato absorbs salt" is included with an honesty caution; generic advice with no check against the dish type beyond the model's judgement; one model call per rescue (29 s cap); the number check sees digits only; the demo table duplicates part of the backend table.
+- **Vocabulary:** no boosting, and short aliases (`rai`, `tel`, `gur`) may bias recognition; vocabularies are never deleted (Transcribe has a per-account limit); the in-memory "ready" cache doesn't notice a deletion; no vocabulary for single-language jobs; the 60 s wait delays the first chunks after a deploy (live answers too); Whisper's prompt is short and mixed-language so it may bias language detection; the Tamil words are unreviewed by a native speaker; hyphenated native-script phrases and the language-ID + vocabulary combination are unverified against AWS.
+- **Card and QR:** `navigator.share({files})`, wa.me and presigned S3 images on the canvas weren't exercised in a real browser (S3 CORS must allow the site; a cached non-CORS image can taint the canvas, so it falls back to a graphic); the picture is the first step's frame; card ingredient names and the credit line are English even on Tamil/Hindi cards; long titles cut to 2 lines, more than 8 ingredients or 3 steps truncated; the QR is ~1.7 px per module when shown full-screen (fine from the PNG or print); the QR URL assumes the host that served the page (localhost/preview links and moved sites break printed codes); one print sheet only, 36 mm QR, no real printer test; WhatsApp can't attach an image from a link, so the wa.me link sends text; `uqr` is a young library (0.1.x); card colours are hard-coded copies of the CSS tokens.
+- **Credits:** "by you" even if someone else edited (no accounts); `cookName` isn't editable after upload and has no field on the Live page; the edit count excludes feedback adjustments.
+- **Trust UI:** Hindi/Tamil copy in these screens is unreviewed; ingredient quotes are never checked for "found in the transcript" (only steps, from the `quote_unverified` flag); on phones the sticky video plus proof card takes ~45 % of the screen; the proof pane isn't in Cook; AI labels are missing on Together, Plan, Ask Paati's page, pantry variations, edits and exports; the labels read the language from localStorage when not given (not reactive); the Library chip fetches each READY recipe; the only backend notice code mapped is `no_speech` (`resplit` is mapped but never emitted).
+- **Elder mode:** hides some Cook controls (read-aloud toggle, new timer, feedback/plan chips); tall dock and sous-chef box push the step text low on 390 px; Tamil wraps but is very large; one step per screen applies to the Recipe step list only and isn't synced to the clip.
 
 ### Swaps, variants, roles
 - New prompt rules untested on Gemini; the bigger output moves closer to the 8000-token cut-off.

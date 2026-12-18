@@ -122,3 +122,11 @@ Built on four parallel branches, then merged and wired together. Details: `docs/
 - **AWS readiness:** all 32 routes mapped, permissions checked per function, task-token permission set to `"*"`, `deploy.ps1` reads model settings from `.env` and creates the SAM artifacts bucket, `LlmExtraBodyB64`/`VideoMaxFrames` parameters, Windows video-join fix, failed runs name their error. Guide: `docs/DEPLOY.md`.
 - **Docs:** `docs/GUIDE.md` (codebase tour), `docs/WINNERS_GAP.md` (winners comparison and plan), `docs/IDEAS.md` (283 ideas).
 - **Tests:** 353 backend, 171 web; `cfn-lint` clean; 26/26 local flows. **Not verified:** real models and AWS.
+
+## Wave A quick wins (Dec 18, branch `exp_wave-A`)
+Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Details: `docs/ARCHITECTURE.md` flow 17.
+- **Mistake rescue** (`POST /recipes/{id}/rescue`, Cook "Fix a problem" button, sous-chef tool); **Transcribe custom vocabulary** (non-fatal; Whisper prompt locally).
+- **WhatsApp recipe card** (client-side PNG), **QR codes** to the cook-along on the card and print sheet, **credit lines** (cook name on upload; set by code).
+- **Trust UI:** proof pane, honest uncertainty copy, AI labels, Verified-by-Paati badge, large-print elder mode.
+- **Tests:** 398 backend, 216 web; `cfn-lint` clean; 26/26 local flows; rescue and credits checked through the local API.
+- **Not verified:** AWS (vocabulary parameters, Transcribe), real models, real browsers' share sheet, printing.

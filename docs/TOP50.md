@@ -65,7 +65,7 @@ The 50 best picks from `docs/IDEAS.md` (283 ideas). Ranks 1–25 are the catalog
 
 ## Build order
 
-**Wave A: before the deadline (small, cheap, strengthen the demo and the honesty story)**
+**Wave A: before the deadline (small, cheap, strengthen the demo and the honesty story) — built on branch `exp_wave-A` (all ten)**
 
 CK-08 Mistake rescue, OU-04 Recipe card image for WhatsApp, OU-23 QR code on printed cards, WF-02 Split-screen proof view, TR-15 Honest uncertainty copy, TR-04 AI disclosure labels, PF-25 Transcribe custom language models, FA-12 Attribution and credit lines, OU-12 Large-print elder mode, TR-11 Verified-by-Paati badge
 
