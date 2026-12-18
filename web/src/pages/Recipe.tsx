@@ -13,6 +13,7 @@ import { Steps } from '../components/Steps'
 import { Variants } from '../components/Swaps'
 import { original, YoursContext } from '../components/personal'
 import { YoursBar } from '../components/Yours'
+import { CookFeedback } from '../components/Feedback'
 import { playSegment } from '../lib/clip'
 import type { Lang, RecipeState, Step } from '../types'
 import './Recipe.css'
@@ -29,6 +30,7 @@ export default function Recipe() {
   const [dish, setDish] = useState<string | null>(null)
   const video = useRef<HTMLVideoElement>(null)
   const stopClip = useRef<() => void>(() => {})
+  const [feedback, setFeedback] = useState(false)
   const [paatis, setPaatis] = useState(false) // "Paati's original" toggle over your edits
 
   useEffect(() => {
@@ -91,7 +93,9 @@ export default function Recipe() {
         <Link className="btn btn-quiet" to={`/recipe/${id}/together`}>Cook together</Link>
         <Link className="btn btn-quiet" to={`/recipe/${id}/plan`}>Plan for a festival</Link>
         <ExportMenu id={id} recipe={r} />
+        <button className="btn btn-quiet" aria-expanded={feedback} onClick={() => setFeedback(!feedback)}>How did it turn out?</button>
       </nav>
+      {feedback && <CookFeedback recipe={r} />}
 
       {r.notices.map((n) => <p key={n} className="note">{n}</p>)}
 
@@ -163,7 +167,7 @@ export default function Recipe() {
           </div>
         </div>
         <p className="muted">Tap a step number to watch that part of the video.</p>
-        <Steps steps={r.steps} lang={lang} active={active} play={playStep} />
+        <Steps steps={r.steps} lang={lang} active={active} play={playStep} videoUrl={state.videoUrl} />
       </section>
 
       <Questions state={state} ingredients={r.ingredients} />

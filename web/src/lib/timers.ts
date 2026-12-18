@@ -17,9 +17,9 @@ export interface Timer {
 
 export const timerLeft = (t: Timer, now: number) => remaining(t.startedAt, t.durationMin, t.pausedAt ?? now)
 
-export const pause = (t: Timer, now: number): Timer => (t.pausedAt ? t : { ...t, pausedAt: now })
-export const resume = (t: Timer, now: number): Timer =>
+export const pause = <T extends Timer>(t: T, now: number): T => (t.pausedAt ? t : { ...t, pausedAt: now })
+export const resume = <T extends Timer>(t: T, now: number): T =>
   t.pausedAt ? { ...t, startedAt: t.startedAt + (now - t.pausedAt), pausedAt: null } : t
-export const reset = (t: Timer, now: number): Timer => ({ ...t, startedAt: now, pausedAt: now, alerted: false })
+export const reset = <T extends Timer>(t: T, now: number): T => ({ ...t, startedAt: now, pausedAt: now, alerted: false })
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
