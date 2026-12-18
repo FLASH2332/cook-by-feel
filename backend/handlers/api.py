@@ -111,3 +111,7 @@ for _module in (live_routes, ask_routes):
     RECIPE_ROUTES.update(_module.RECIPE)
     OTHER_ROUTES.update(_module.OTHER)
     KEYLESS_POSTS.update(_module.KEYLESS)
+# together: several dishes, one timeline, a crew of helpers
+from handlers import together_routes  # noqa: E402
+RECIPE_ROUTES.update(together_routes.RECIPE)
+KEYLESS_POSTS.update(together_routes.KEYLESS)

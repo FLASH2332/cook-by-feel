@@ -48,6 +48,9 @@ Rules:
 - prep_ahead: anything that must start well before cooking (soaking, fermenting, marinating),
   with lead_min = minutes before that step.
 - role: one short phrase on why the ingredient is there (flavour, sweetness, texture, aroma, health).
+- dishes: only if the video makes more than one dish (e.g. sakkarai pongal, ven pongal and vadai), list them as
+  [{{"id": "d1", "title": "", "step_ids": [], "ingredient_ids": []}}]; each step in at most one dish,
+  ingredients may be shared. For one dish give "dishes": [].
 Answer with JSON only:
 {{"title": "", "servings": 4,
  "ingredients": [{{"id": "ghee", "name": "ghee", "local_names": ["nei"], "category": "fat",

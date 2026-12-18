@@ -162,6 +162,10 @@ Resources:
         AskAnswer:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/ask/{token}"}
+        # together: several dishes, one timeline, a crew of helpers
+        Together:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/recipes/{id}/together"}
 
   # assist: follower questions, step audio, family measures. Same code as ApiFunction (handlers.api routes
   # by routeKey); a separate function so it gets the model, Polly and a timeout just under HTTP API's 30 s.
