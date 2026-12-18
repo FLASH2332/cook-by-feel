@@ -6,6 +6,7 @@ so a video block is sent as frames sampled every FRAME_EVERY_S seconds, each lab
 """
 import base64
 import json
+import re
 import os
 import subprocess
 import tempfile
@@ -15,8 +16,14 @@ import urllib.request
 from pathlib import Path
 
 RETRY_WAITS_S = (5, 15, 40)
+# Extra request fields for one provider, as JSON, e.g. to turn off a model's thinking:
+# LLM_EXTRA_BODY={"chat_template_kwargs": {"enable_thinking": false}}
+EXTRA_BODY = json.loads(os.environ.get("LLM_EXTRA_BODY") or "{}")
 FRAME_EVERY_S = float(os.environ.get("VIDEO_FRAME_EVERY_S", "3"))
 MAX_FRAMES = int(os.environ.get("VIDEO_MAX_FRAMES", "30"))
+
+
+THINK = re.compile(r"<think>.*?</think>", re.S)
 
 
 class ThrottlingException(Exception):
@@ -78,8 +85,9 @@ class OpenAICompatClient:
 
     def converse(self, modelId: str, messages: list[dict], inferenceConfig: dict) -> dict:
         content = [p for block in messages[0]["content"] for p in _parts(block)]
-        reply = self._post({"model": modelId, "messages": [{"role": "user", "content": content}],
+        reply = self._post({**EXTRA_BODY, "model": modelId, "messages": [{"role": "user", "content": content}],
                             "temperature": inferenceConfig["temperature"], "max_tokens": inferenceConfig["maxTokens"]})
         choice = reply["choices"][0]
         return {"stopReason": "max_tokens" if choice.get("finish_reason") == "length" else "end_turn",
-                "output": {"message": {"content": [{"text": choice["message"].get("content") or ""}]}}}
+                # Reasoning models may still put their thinking in the content; it is not part of the answer.
+                "output": {"message": {"content": [{"text": THINK.sub("", choice["message"].get("content") or "")}]}}}

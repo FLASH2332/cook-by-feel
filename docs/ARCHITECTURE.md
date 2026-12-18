@@ -412,6 +412,8 @@ Every known limitation, grouped by area. None of these are fixed yet.
 ### Any-key provider and local mode
 - Non-Gemini models see sampled frames, not the video: fast actions between frames are missed and the audio track is not seen; frame times are computed from the sampling rate, not read from each frame.
 - The adapter sends no `response_format`; JSON is pulled out of the reply text, so a chatty model can still fail to parse.
+- `LLM_EXTRA_BODY` applies to every model call of the deployment (no per-model settings); only `<think>…</think>` blocks are stripped, other reasoning formats are not.
+- Whisper on an NVIDIA GPU (`WHISPER_DEVICE=cuda`) is not tested here (no GPU); it needs CUDA 12 and cuDNN 9 installed.
 - Every frame of every chunk is sent as an image: costly with paid vision APIs and slow with local models.
 - Not tried against a real OpenAI, OpenRouter or Ollama server here (no network to them from this session); tested with fakes and the fake model server.
 - The template's `LlmApiKey` is a CloudFormation parameter (NoEcho) passed to Lambda environment variables, like the Gemini key; not in Secrets Manager.

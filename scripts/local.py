@@ -59,7 +59,9 @@ def _settings() -> None:
         "VIDEO_MODEL_ID": env.get("VIDEO_MODEL_ID") or env.get("TEXT_MODEL_ID", default_model),
         "BEDROCK_REGION": env.get("BEDROCK_REGION", "us-east-1"),
         "SPEECH_PROVIDER": env.get("SPEECH_PROVIDER", speech), "WHISPER_MODEL": env.get("WHISPER_MODEL", "small"),
-        "WHISPER_DOWNLOAD": "1", "MODEL_CACHE": env.get("MODEL_CACHE", "on"),
+        "WHISPER_DOWNLOAD": "1", "WHISPER_DEVICE": env.get("WHISPER_DEVICE", "cpu"),
+        "LLM_EXTRA_BODY": env.get("LLM_EXTRA_BODY", ""), "VIDEO_MAX_FRAMES": env.get("VIDEO_MAX_FRAMES", "30"),
+        "MODEL_CACHE": env.get("MODEL_CACHE", "on"),
         "PIPELINE_CONCURRENCY": env.get("PIPELINE_CONCURRENCY", "2"),
         "ASK_TIMEOUT_S": env.get("ASK_TIMEOUT_S", "86400"),
     })
