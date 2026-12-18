@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../api'
 import type { ChatAnswer, Lang, Step } from '../types'
 import { clock, stepText } from './format'
+import { AiLabel } from './AiLabel'
 import { useSpeech } from './useSpeech'
 
 // Follower questions about the recipe, answered from the video with citations that play the clip.
@@ -46,7 +47,7 @@ export function AskBox({ recipeId, steps, lang, play }:
       {error && <p className="error" role="alert">{error}</p>}
       {answer && (
         <div className="answer" aria-live="polite">
-          <p>{answer.answer}</p>
+          <p>{answer.answer} <AiLabel kind="chat" lang={lang} /></p>
           <p className="step-meta">
             {answer.citations.map((c) => (
               <button key={c.start_s} className="chip cite" onClick={() => play(c.start_s, c.end_s)}>

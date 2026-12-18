@@ -12,7 +12,7 @@ export function Questions({ state, ingredients }: { state: RecipeState; ingredie
   if (!qs.length) return null
   const token = (id: string) => state.askLinks?.find((l) => l.questionId === id)?.token
   return (
-    <section>
+    <section id="questions">
       <h2>Questions for Paati</h2>
       <p className="muted">She answers from a link on her phone, by voice or text. Her answers replace our estimates.</p>
       <ul className="questions">

@@ -12,6 +12,8 @@ import Planner from './pages/Planner'
 import Recipe from './pages/Recipe'
 import Together from './pages/Together'
 import Upload from './pages/Upload'
+import { ElderToggle } from './components/ElderToggle'
+import { useElderRoot } from './lib/elder'
 import { registerTool } from './lib/uiTools'
 
 const PAGES: Record<string, string> = { home: '/', upload: '/upload', live: '/live', family: '/family', planner: '/planner',
@@ -36,11 +38,12 @@ function NavTools() {
 
 // Hash routes so any static host (Amplify, S3) serves deep links without rewrites.
 export default function App() {
+  useElderRoot()
   return (
     <HashRouter>
       <NavTools />
       {api.demo && <div className="demo-banner">Demo data: no video is processed, answers are canned.</div>}
-      <nav className="top-nav"><Link to="/">Andaaz</Link><Link to="/family">What I've learned</Link></nav>
+      <nav className="top-nav"><Link to="/">Andaaz</Link><Link to="/family">What I've learned</Link><ElderToggle /></nav>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/upload" element={<Upload />} />

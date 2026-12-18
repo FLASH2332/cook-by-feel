@@ -2,6 +2,7 @@
 // with a health lens that shows general nutrition hints from a code table.
 import { useState } from 'react'
 import type { Ingredient, RoleTag } from '../types'
+import { AiLabel } from './AiLabel'
 import './Swaps.css'
 
 const TAGS: [RoleTag, string][] = [
@@ -17,7 +18,7 @@ export function Roles({ items }: { items: Ingredient[] }) {
   return (
     <section className="roles">
       <div className="roles-head">
-        <h2>Why each ingredient</h2>
+        <h2>Why each ingredient <AiLabel kind="hint" /></h2>
         <button className="chip-toggle" aria-pressed={health} onClick={() => setHealth(!health)}>Health lens</button>
       </div>
       {health && <p className="note">General information about each ingredient, not about these amounts. Not medical advice.</p>}

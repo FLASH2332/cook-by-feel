@@ -9,6 +9,7 @@ import { SousChef } from '../lib/sousChef/agent'
 import { Recognition, listenOnce, useListening } from '../lib/sousChef/listen'
 import { registerTools } from '../lib/uiTools'
 import type { Lang } from '../types'
+import { AiLabel } from './AiLabel'
 import './SousChef.css'
 
 const L = {
@@ -60,7 +61,7 @@ export function SousChefSlot() {
   return (
     <section className="sous" aria-label={tr(lang, 'title')}>
       <div className="sous-bar">
-        <span className="sous-name">{tr(lang, 'title')}
+        <span className="sous-name">{tr(lang, 'title')} <AiLabel kind="sous" lang={lang} />
           {a.deadline && <small>{tr(lang, 'readyBy')} {new Date(a.deadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small>}
         </span>
         {Recognition && <>
