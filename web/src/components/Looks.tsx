@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { api } from '../api'
 import type { Recipe, Reference } from '../types'
+import { AiLabel } from './AiLabel'
 import './Looks.css'
 
 type Kind = 'ingredient' | 'utensil'
@@ -39,7 +40,7 @@ export function Looks({ recipe }: { recipe: Recipe }) {
             : shown.refs.slice(0, 3).map((r) => (
               <figure key={r.url}>
                 <img src={r.thumb} alt={r.title} loading="lazy" />
-                <figcaption><a href={r.url} target="_blank" rel="noreferrer">{r.title}</a> · {r.author} · {r.license}</figcaption>
+                <figcaption><a href={r.url} target="_blank" rel="noreferrer">{r.title}</a> · {r.author} · {r.license} <AiLabel kind="reference" source="Wikimedia Commons" /></figcaption>
               </figure>
             ))}
           <p className="muted">Pictures from Wikimedia Commons, to show what the thing is; not Paati's own.</p>

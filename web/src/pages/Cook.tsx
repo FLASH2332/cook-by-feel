@@ -24,6 +24,10 @@ import { cookReducer, cookState, decodePlan, freshSession, loadSession, orderSte
 import { LANG_NAMES, t, textIn, useLang } from '../lib/i18n'
 import { beep, speak, useWakeLock } from '../lib/speech'
 import { timerLeft } from '../lib/timers'
+import { AiLabel } from '../components/AiLabel'
+import { ElderToggle } from '../components/ElderToggle'
+import { Uncertain, UncertainTag } from '../components/Uncertain'
+import { stepIsUncertain, stepUncertainties } from '../lib/uncertainty'
 import type { ChatAnswer, Ingredient, Lang, Recipe, Reference, RescueResult, Step } from '../types'
 
 const CHECK_KINDS = ['look', 'smell', 'sound', 'touch']
@@ -279,6 +283,9 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
             label={`${t(lang, 'watchPaati')} · ${videoClock(step.start_s)}`} />
         : step.imageUrl && <img className="cook-img" src={step.imageUrl} alt="" width={480} height={270} />}
       <h1 className="cook-text" lang={lang}>{textIn(step, lang)}</h1>
+      {stepIsUncertain(step, byId) && <p className="cook-uncertain"><UncertainTag lang={lang} /></p>}
+      <Uncertain items={stepUncertainties(step)} lang={lang} />
+      {lang !== 'en' && (lang === 'hi' ? step.text_hi : step.text_ta) && <AiLabel kind="translation" lang={lang} />}
       {lang === 'ta' && <p className="cook-note">{t(lang, 'noTamilVoice')}</p>}
       {step.safety.map((s) => <p key={s} className="safety" role="alert">⚠ {s}</p>)}
       {step.cues.length > 0 && (
@@ -324,8 +331,9 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
             {langBar}
             <button className="chip-btn" onClick={() => setPanel(panel === 'ingredients' ? 'none' : 'ingredients')} aria-pressed={panel === 'ingredients'}>
               🧺 {t(lang, 'ingredients')}</button>
-            <button className="chip-btn" onClick={() => setPanel('feedback')}>★ {t(lang, 'feedbackBtn')}</button>
-            {plan && <button className="chip-btn" onClick={() => setPanel('plan')}>🗓 {t(lang, 'plan')}</button>}
+            <ElderToggle />
+            <button className="chip-btn cook-secondary" onClick={() => setPanel('feedback')}>★ {t(lang, 'feedbackBtn')}</button>
+            {plan && <button className="chip-btn cook-secondary" onClick={() => setPanel('plan')}>🗓 {t(lang, 'plan')}</button>}
             <label className="cook-aloud"><input type="checkbox" checked={aloud}
               onChange={(e) => { setAloud(e.target.checked); localStorage.setItem(ALOUD_KEY, e.target.checked ? 'on' : 'off') }} />
               {t(lang, 'readSteps')}</label>
@@ -367,7 +375,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
 
         {pics && <Sheet title={pics.q} onClose={() => setPics(null)} lang={lang}>
           <div className="cook-pics">{pics.refs.slice(0, 3).map((r) => (
-            <figure key={r.url}><img src={r.thumb} alt={r.title} loading="lazy" /><figcaption>{r.author} · {r.license}</figcaption></figure>))}
+            <figure key={r.url}><img src={r.thumb} alt={r.title} loading="lazy" /><figcaption>{r.author} · {r.license} <AiLabel kind="reference" lang={lang} /></figcaption></figure>))}
           </div>
         </Sheet>}
         {fix && <Sheet title={t(lang, 'rescueTitle')} onClose={() => setFix(null)} lang={lang}>
@@ -450,7 +458,7 @@ function CookCheckin({ step, recipeId, lang, phase, cues, onYes, onNotYet }: {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(lang, 'askQuestion')} aria-label={t(lang, 'askQuestion')} />
             <button disabled={busy || !q.trim()}>{t(lang, 'ask')}</button>
           </form>
-          {reply && <p className="checkin-reply">{reply.answer}{reply.safety.map((s) => <strong key={s}> ⚠ {s}</strong>)}</p>}
+          {reply && <p className="checkin-reply">{reply.answer} <AiLabel kind="chat" lang={lang} />{reply.safety.map((s) => <strong key={s}> ⚠ {s}</strong>)}</p>}
         </>
       )}
     </section>

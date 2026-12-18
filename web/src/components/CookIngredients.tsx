@@ -1,5 +1,7 @@
 // Ingredients during cook-along: the full list (step 0 and the sidebar/drawer), with the current step's ones marked.
 import { t } from '../lib/i18n'
+import { UncertainTag } from './Uncertain'
+import { amountUncertainties } from '../lib/uncertainty'
 import type { Ingredient, Lang, Recipe } from '../types'
 import { household, metric } from './format'
 
@@ -14,6 +16,7 @@ export function IngredientRow({ ing, lang, warn, now = false, swaps = false }: {
       <span className="ing-amt">
         {household(ing.amount) ?? ing.amount.phrase}{m && <small>{m}</small>}
         {ing.amount.to_taste && <small>{t(lang, 'toTaste')}</small>}
+        {amountUncertainties(ing).length > 0 && <UncertainTag lang={lang} />}
       </span>
       {warn && <span className="ing-warn">⚠ {t(lang, 'allergen')}: {ing.allergens.join(', ')}</span>}
       {swap && <span className="ing-swap">{t(lang, 'swap')}: {swap.name}{ing.substitutes.length > 1 ? ` +${ing.substitutes.length - 1}` : ''}</span>}

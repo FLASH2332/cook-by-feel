@@ -1,6 +1,7 @@
 // Substitutes per ingredient, recipe variants, and safe swaps for the cook-along allergy check.
 // The words are the model's; which allergies a swap avoids was decided by code (andaaz/swaps.py).
 import type { Ingredient, Lang, Recipe, Substitute, Variant } from '../types'
+import { AiLabel } from './AiLabel'
 import './Swaps.css'
 
 const SAFE_FOR: Record<Lang, (a: string) => string> = {
@@ -18,7 +19,7 @@ function SwapItem({ s, lang = 'en' }: { s: Substitute; lang?: Lang }) {
   return (
     <li className="swap">
       <p className="swap-head">
-        <b>{s.name}</b>
+        <b>{s.name}</b> <AiLabel kind="suggestion" lang={lang} />
         {s.ratio_note && <span className="muted">{s.ratio_note}</span>}
       </p>
       {(s.allergen_free_for.length > 0 || s.allergens.length > 0) && (
@@ -52,7 +53,7 @@ export function Variants({ variants }: { variants: Variant[] }) {
       <ul>
         {variants.map((v) => (
           <li key={v.name} className="variant">
-            <h3>{v.name}</h3>
+            <h3>{v.name} <AiLabel kind="suggestion" /></h3>
             <p>{v.why}</p>
             <ul className="variant-changes">{v.changes.map((c) => <li key={c}>{c}</li>)}</ul>
           </li>

@@ -2,11 +2,20 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import { verifiedLabel, verifiedSummary, type VerifiedSummary } from '../lib/verified'
 import type { LibraryItem } from '../types'
 import './Library.css'
 
 const STATUS: Record<string, string> = {
   READY: 'ready', ASKING: 'asking Paati', PROCESSING: 'being written', UPLOADING: 'uploading', LIVE: 'recording', FAILED: 'failed',
+}
+
+// Derived client-side from the recipe itself (the library list has no amounts).
+function VerifiedChip({ id }: { id: string }) {
+  const [v, setV] = useState<VerifiedSummary | null>(null)
+  useEffect(() => { api.getRecipe(id).then((s) => s.recipe && setV(verifiedSummary(s.recipe))).catch(() => {}) }, [id])
+  if (!v) return null
+  return <span className={`chip ${v.status === 'verified' || v.status === 'not_needed' ? 'chip-leaf' : 'chip-plain'}`}>{verifiedLabel(v, 'en')}</span>
 }
 
 export function Library() {
@@ -29,6 +38,7 @@ export function Library() {
                 {r.servings ? `serves ${r.servings} · ` : ''}{new Date(r.created_at).toLocaleDateString()}
                 {r.demo ? ' · demo' : ''}
               </span>
+              {r.status === 'READY' && <VerifiedChip id={r.id} />}
               <span className={`library-status s-${r.status.toLowerCase()}`}>{STATUS[r.status] ?? r.status}</span>
             </Link>
           </li>

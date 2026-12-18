@@ -5,6 +5,7 @@ import type { Appliance, FamilyMeasure, LiveState, Plan, Question, RecipeState, 
 import { pongal } from './pongal'
 import { demoPantry } from './pantry'
 import { feast } from './feast'
+import { quiet } from './quiet'
 import { splitDishes } from '../lib/dishes'
 import { schedule } from '../lib/together'
 import { personal, yoursApi } from './yours'
@@ -76,7 +77,7 @@ export const mockApi: Api = {
       return { status: 'PROCESSING', stage, progress: { done: Math.floor(t), total: 6 }, recipe: null, videoUrl: null }
     }
     const state: RecipeState = {
-      status: 'READY', stage: '', progress: { done: 6, total: 6 }, recipe: id === feast.id ? feast : personal(pongal), videoUrl: '/demo/pongal.mp4',
+      status: 'READY', stage: '', progress: { done: 6, total: 6 }, recipe: id === feast.id ? feast : id === quiet.id ? quiet : personal(pongal), videoUrl: '/demo/pongal.mp4',
     }
     return state
   },
@@ -129,7 +130,9 @@ export const mockApi: Api = {
     return [{ id: pongal.id, title: pongal.title, status: 'READY', servings: pongal.servings,
       created_at: '2026-12-14T09:30:00+05:30', demo: true },
       { id: feast.id, title: feast.title, status: 'READY', servings: feast.servings,
-        created_at: '2026-12-12T18:00:00+05:30', demo: true }]
+        created_at: '2026-12-12T18:00:00+05:30', demo: true },
+      { id: quiet.id, title: quiet.title, status: 'READY', servings: quiet.servings,
+        created_at: '2026-12-10T08:00:00+05:30', demo: true }]
   },
   async pantry() { await wait(1200); return demoPantry },
   // Cook together: the same scheduler as the backend, ported to TS, over the demo recipes.

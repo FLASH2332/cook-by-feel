@@ -1,24 +1,30 @@
-import type { Ingredient } from '../types'
+import type { Ingredient, Lang } from '../types'
+import { AiLabel } from './AiLabel'
+import { Uncertain } from './Uncertain'
+import { amountUncertainties } from '../lib/uncertainty'
+import { useProof } from '../lib/useProof'
 import { household, metric } from './format'
 import { Provenance } from './Provenance'
 import { Swaps } from './Swaps'
 import { IngredientYours } from './Yours'
 
-export function Ingredients({ items, seek }: { items: Ingredient[]; seek: (t: number) => void }) {
+export function Ingredients({ items, seek, lang = 'en' }: { items: Ingredient[]; seek: (t: number) => void; lang?: Lang }) {
   return (
     <ul className="ingredients">
-      {items.map((i) => <Row key={i.id} i={i} seek={seek} />)}
+      {items.map((i) => <Row key={i.id} i={i} seek={seek} lang={lang} />)}
     </ul>
   )
 }
 
-function Row({ i, seek }: { i: Ingredient; seek: (t: number) => void }) {
+function Row({ i, seek, lang }: { i: Ingredient; seek: (t: number) => void; lang: Lang }) {
+  const proof = useProof()
   const a = i.amount
   const confirmed = a.confirmed || a.source === 'paati'
   const hh = household(a)
   const m = metric(a)
   return (
-    <li className="ingredient">
+    <li className={`ingredient${proof?.selected?.id === i.id ? ' is-selected' : ''}`}
+      onClick={() => { proof?.select({ kind: 'ingredient', id: i.id }); if (proof?.enabled && a.frame_s !== null) seek(a.frame_s) }}>
       <div className="ing-head">
         <h3>{i.name}</h3>
         {i.local_names.length > 0 && <span className="local" lang="ta">{i.local_names.join(', ')}</span>}
@@ -28,6 +34,7 @@ function Row({ i, seek }: { i: Ingredient; seek: (t: number) => void }) {
         <span className="dots" aria-hidden />
         <span className="measure">{m ?? hh ?? 'not measured'}</span>
       </div>
+      {a.source === 'code' && <AiLabel kind="estimate" lang={lang} />}
       <p className="ing-meta">
         {hh && m && hh !== a.phrase && <span className="household">{hh}</span>}
         <Provenance amount={a} />
@@ -42,9 +49,11 @@ function Row({ i, seek }: { i: Ingredient; seek: (t: number) => void }) {
           {i.detail_frame_s !== null && <> <button className="link-btn" onClick={() => seek(i.detail_frame_s!)}>see it</button></>}
         </p>
       )}
-      {i.role && <p className="role">Why it's there: {i.role}</p>}
+      <Uncertain items={amountUncertainties(i)} lang={lang} />
+      {i.role && <p className="role">Why it's there: {i.role} <AiLabel kind="hint" lang={lang} /></p>}
       <Swaps ing={i} />
       {a.frame_s !== null && <button className="link-btn" onClick={() => seek(a.frame_s!)}>See the frame</button>}
+      {proof?.enabled && <button className="link-btn proof-btn">Show proof</button>}
       <IngredientYours key={JSON.stringify(a)} i={i} />
     </li>
   )

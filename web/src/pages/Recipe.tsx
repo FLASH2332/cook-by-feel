@@ -17,6 +17,13 @@ import { YoursBar } from '../components/Yours'
 import { CookFeedback } from '../components/Feedback'
 import { playSegment } from '../lib/clip'
 import type { Lang, RecipeState, Step } from '../types'
+import { AiExplainer } from '../components/AiLabel'
+import { ProofPane } from '../components/ProofPane'
+import { Uncertain } from '../components/Uncertain'
+import { VerifiedBadge } from '../components/VerifiedBadge'
+import { noticeUncertainty } from '../lib/uncertainty'
+import { useFlag } from '../lib/settings'
+import { ProofProvider } from '../lib/useProof'
 import './Recipe.css'
 
 const LANGS: [Lang, string][] = [['en', 'English'], ['hi', 'हिन्दी'], ['ta', 'தமிழ்']]
@@ -33,6 +40,7 @@ export default function Recipe() {
   const stopClip = useRef<() => void>(() => {})
   const [feedback, setFeedback] = useState(false)
   const [paatis, setPaatis] = useState(false) // "Paati's original" toggle over your edits
+  const [proofOn, setProofOn] = useFlag('andaaz-proof', true)
 
   useEffect(() => {
     let timer = 0
@@ -68,14 +76,24 @@ export default function Recipe() {
   const playStep = (s: Step) => play(s.start_s, s.end_s, s.id)
   const chooseLang = (l: Lang) => { setLang(l); saveLang(l) }
 
+  const dock = (
+    <div className="video-dock">
+      <video ref={video} src={state.videoUrl ?? undefined} controls playsInline preload="metadata" />
+    </div>
+  )
   const eye = r.ingredients.filter(byEye)
   const ranged = eye.filter((i) => i.amount.metric_min !== null)
 
   return (
-    <YoursContext.Provider value={{ recipeId: id, reload, paatis }}><main className="recipe">
+    <YoursContext.Provider value={{ recipeId: id, reload, paatis }}><ProofProvider recipe={r} enabled={proofOn}><main className={`recipe${proofOn ? ' has-proof' : ''}`}>
       <header className="recipe-head">
         <h1>{state.recipe.title}</h1>
         <p className="muted">Serves {r.servings} as cooked in the video. {r.mode === 'live' ? 'Recorded live.' : 'From an uploaded video.'}</p>
+        <VerifiedBadge recipe={r} lang={lang} />
+        <p className="head-tools">
+          <button className="btn btn-quiet" aria-pressed={proofOn} onClick={() => setProofOn(!proofOn)}>🔍 Proof {proofOn ? 'on' : 'off'}</button>
+          <AiExplainer lang={lang} />
+        </p>
       </header>
       <DishTabs recipe={state.recipe} value={dish} onChange={setDish} />
 
@@ -85,9 +103,11 @@ export default function Recipe() {
         <span className="count"><b>{ranged.length}</b> measured ranges</span>
       </div>
 
-      <div className="video-dock">
-        <video ref={video} src={state.videoUrl ?? undefined} controls playsInline preload="metadata" />
-      </div>
+      <div className="recipe-layout">
+      {proofOn
+        ? <aside className="proof-pane" aria-label="Proof">{dock}<ProofPane lang={lang} seek={seek} replay={(a, b) => play(a, b)} /></aside>
+        : dock}
+      <div className="recipe-body">
 
       <nav className="recipe-actions">
         <Link className="btn" to={`/recipe/${id}/cook${dish ? `?dish=${dish}` : ''}`}>Cook along</Link>
@@ -98,14 +118,14 @@ export default function Recipe() {
       </nav>
       {feedback && <CookFeedback recipe={r} />}
 
-      {r.notices.map((n) => <p key={n} className="note">{n}</p>)}
+      {r.notices.map((n) => { const u = noticeUncertainty(n); return u ? <Uncertain key={n} items={[u]} lang={lang} /> : <p key={n} className="note">{n}</p> })}
 
       <section>
         <h2>Ingredients</h2>
         <YoursBar recipe={state.recipe} paatis={paatis} setPaatis={setPaatis} />
         <p className="note">Amounts marked “estimated by code” are ranges computed by code from Paati's by-eye phrases;
           confirmed ones came from Paati.</p>
-        <Ingredients items={r.ingredients} seek={seek} />
+        <Ingredients items={r.ingredients} seek={seek} lang={lang} />
         <details className="explainer">
           <summary>Where each amount comes from</summary>
           <dl>
@@ -175,6 +195,8 @@ export default function Recipe() {
 
       <Questions state={state} ingredients={r.ingredients} />
       <AskBox recipeId={id} steps={r.steps} lang={lang} play={(a, b) => play(a, b)} />
-    </main></YoursContext.Provider>
+      </div>
+      </div>
+    </main></ProofProvider></YoursContext.Provider>
   )
 }
