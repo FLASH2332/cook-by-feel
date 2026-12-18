@@ -8,10 +8,10 @@ import type { SousReply, SousRequest } from './lib/sousChef/types'
 
 export interface Api {
   demo: boolean
-  createRecipe(file: File, consent: boolean): Promise<{ id: string }>
+  createRecipe(file: File, consent: boolean, cookName?: string): Promise<{ id: string }>
   getRecipe(id: string): Promise<RecipeState>
   // Live cooking: Paati's phone records short segments while she cooks.
-  startLive(consent: boolean): Promise<{ id: string }>
+  startLive(consent: boolean, cookName?: string): Promise<{ id: string }>
   uploadSegment(id: string, index: number, blob: Blob): Promise<void>
   getLive(id: string): Promise<LiveState>
   answerLive(id: string, questionId: string, answer: { text?: string; audio?: Blob }): Promise<void>
@@ -84,15 +84,15 @@ async function withAudio(path: string, answer: { text?: string; audio?: Blob }, 
 
 const httpApi: Api = {
   demo: false,
-  async createRecipe(file, consent) {
+  async createRecipe(file, consent, cookName) {
     const { id, uploadUrl } = await call<{ id: string; uploadUrl: string }>(
-      'POST', '/recipes', { consent, filename: file.name, size: file.size })
+      'POST', '/recipes', { consent, filename: file.name, size: file.size, cookName })
     await put(uploadUrl, file)
     await call('POST', `/recipes/${id}/process`)
     return { id }
   },
   getRecipe: (id) => call('GET', `/recipes/${id}`),
-  startLive: (consent) => call('POST', '/live', { consent }),
+  startLive: (consent, cookName) => call('POST', '/live', { consent, cookName }),
   async uploadSegment(id, index, blob) {
     const { uploadUrl } = await call<{ uploadUrl: string }>(
       'POST', `/live/${id}/segments`, { index, type: blob.type })

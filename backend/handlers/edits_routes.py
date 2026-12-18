@@ -2,7 +2,7 @@
 import json
 from datetime import datetime, timezone
 
-from andaaz import edits, feedback
+from andaaz import credits, edits, feedback
 from handlers.api import _error, _reply
 
 
@@ -22,7 +22,8 @@ def personalise(recipe, item, store):
     if not recipe:
         return recipe
     doc = json.loads(item.get("overrides") or "{}")
-    return feedback.apply_adjustments(edits.apply_edits(recipe, doc.get("edits", [])), store.learned(), _now())
+    mine = edits.apply_edits(recipe, doc.get("edits", []))
+    return credits.at_read(feedback.apply_adjustments(mine, store.learned(), _now()), doc.get("edits", []))
 
 
 def _edit(rid, item, store, event):

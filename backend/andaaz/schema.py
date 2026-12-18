@@ -139,6 +139,17 @@ class Recipe(TypedDict):
     demo: bool
     variants: list[Variant]
     dishes: list["Dish"]          # only when the video shows more than one dish; else []
+    credits: "Credits"            # code: who made it (andaaz/credits.py); never written by the model
+
+
+class Credits(TypedDict):
+    cook: Optional[str]           # "Paati" unless the uploader typed another name
+    recorded_on: Optional[str]    # YYYY-MM-DD the recipe was written down
+    translated_by: Optional[str]  # set when Hindi/Tamil text exists: it is written by the model, checked by code
+    edited_by: list[str]          # ["family"] once an edit of yours is active
+    source: str                   # "video" | "live" | "seed"
+    edits: int                    # active edits of yours
+    confirmed: int                # amounts the cook confirmed when we asked
 
 
 class Dish(TypedDict):
@@ -313,6 +324,8 @@ def validate(raw: Any) -> tuple[Recipe, list[str]]:
         mode="live" if raw.get("mode") == "live" else "upload", demo=raw.get("demo") is True,
         variants=_variants(raw.get("variants", []), problems),
         dishes=_dishes(raw.get("dishes", []), ingredients, steps, problems),
+        credits={"cook": None, "recorded_on": None, "translated_by": None, "edited_by": [],
+                 "source": "live" if raw.get("mode") == "live" else "video", "edits": 0, "confirmed": 0},
     ), problems
 
 

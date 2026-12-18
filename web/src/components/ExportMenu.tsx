@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { download, ingredientLine, toJsonLd, toText } from '../lib/export'
 import type { Recipe } from '../types'
+import { creditLine } from '../lib/credits'
+import { cookAlongUrl, qrMatrix, qrSvgPath } from '../lib/qr'
+import { CardPreview } from './CardPreview'
 import { remember } from './recent'
 import './ExportMenu.css'
 
@@ -11,10 +14,12 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 
 export function ExportMenu({ id, recipe: r }: { id: string; recipe: Recipe }) {
   const [done, setDone] = useState('')
+  const [card, setCard] = useState(false)
   useEffect(() => remember({ id, title: r.title }), [id, r.title])
 
   const text = toText(r)
   const copy = () => navigator.clipboard.writeText(text).then(() => setDone('Copied'), () => setDone('Could not copy'))
+  const qr = qrSvgPath(qrMatrix(cookAlongUrl(id)))
   const share = () => navigator.share({ title: r.title, text }).catch(() => {})
 
   return (
@@ -24,6 +29,9 @@ export function ExportMenu({ id, recipe: r }: { id: string; recipe: Recipe }) {
         <button className="link-btn" onClick={() =>
           download(`${slug(r.title)}.recipe.json`, JSON.stringify(toJsonLd(r), null, 2), 'application/ld+json')}>
           Recipe app file <small>schema.org JSON-LD: Mealie, Tandoor and others</small></button>
+        <button className="link-btn" aria-expanded={card} onClick={() => setCard(!card)}>
+          Share as card (WhatsApp) <small>a picture with a QR to cook along</small></button>
+        {card && <CardPreview id={id} recipe={r} />}
         <button className="link-btn" onClick={copy}>Copy as text <small>Markdown, for notes or WhatsApp</small></button>
         {'share' in navigator && <button className="link-btn" onClick={share}>Share… <small>your phone's share sheet</small></button>}
         <button className="link-btn" onClick={() => window.print()}>Print <small>one clean page</small></button>
@@ -32,7 +40,14 @@ export function ExportMenu({ id, recipe: r }: { id: string; recipe: Recipe }) {
       {createPortal(
         <article className="print-sheet">
           <h1>{r.title}</h1>
-          <p>Serves {r.servings}. Cooked by eye by Paati, written down by Andaaz. “Estimated” amounts are worked out from her by-eye phrases.</p>
+          <figure className="print-qr">
+            <svg viewBox={`0 0 ${qr.size} ${qr.size}`} shapeRendering="crispEdges" role="img" aria-label="QR code: cook along">
+              <rect width={qr.size} height={qr.size} fill="#fff" /><path d={qr.d} fill="#000" />
+            </svg>
+            <figcaption>Scan to cook along with Paati's video</figcaption>
+          </figure>
+          <p>Serves {r.servings}. Written down by Andaaz. “Estimated” amounts are worked out from the by-eye phrases.</p>
+          <p className="print-credit">{creditLine(r)}</p>
           <h2>Ingredients</h2>
           <ul>{r.ingredients.map((i) => <li key={i.id}>{ingredientLine(i)}</li>)}</ul>
           <h2>Steps</h2>

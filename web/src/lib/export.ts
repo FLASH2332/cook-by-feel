@@ -1,6 +1,7 @@
 // Recipe and plan export: schema.org Recipe JSON-LD, plain text, iCalendar (RFC 5545), grocery search links,
 // and a merged shopping list for several plans. Pure functions except `download`.
 import { household, metric } from '../components/format'
+import { cookOf, creditsOf } from './credits'
 import type { Ingredient, Plan, Recipe, ShoppingItem, Step } from '../types'
 
 // Mirrors backend andaaz/timeline.py step_minutes: stated/seen duration, else whistles × 3 + 10, else 5.
@@ -26,15 +27,26 @@ export function ingredientLine(i: Ingredient): string {
 
 const cueText = (s: Step) => s.cues.map((c) => c.text_en).join('; ')
 
+// Credits as schema.org: author, datePublished, translator (the model) and contributor (the family, when they edited).
+const creditsLd = (r: Recipe) => {
+  const c = creditsOf(r)
+  return {
+    author: { '@type': 'Person', name: cookOf(r) },
+    ...(c.recorded_on ? { datePublished: c.recorded_on } : {}),
+    ...(c.translated_by ? { translator: { '@type': 'Organization', name: c.translated_by } } : {}),
+    ...(c.edits ? { contributor: { '@type': 'Person', name: 'the family (edited)' } } : {}),
+  }
+}
+
 export function toJsonLd(r: Recipe) {
   const total = r.steps.reduce((n, s) => n + stepMinutes(s), 0)
   return {
     '@context': 'https://schema.org',
     '@type': 'Recipe',
     name: r.title,
-    description: 'Cooked by eye by Paati; amounts and steps written down by Andaaz from her video. '
-      + 'Amounts marked “estimated” are ranges worked out from her by-eye phrases.',
-    author: { '@type': 'Person', name: 'Paati' },
+    description: `Cooked by eye by ${cookOf(r)}; amounts and steps written down by Andaaz from the video. `
+      + 'Amounts marked “estimated” are ranges worked out from the by-eye phrases.',
+    ...creditsLd(r),
     recipeYield: `${r.servings} servings`,
     totalTime: isoDuration(total),
     inLanguage: 'en',

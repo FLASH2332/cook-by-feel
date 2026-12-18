@@ -36,6 +36,7 @@ export default function Upload() {
   const nav = useNavigate()
   const [key, setKey] = useState(appKey.get())
   const [consent, setConsent] = useState(false)
+  const [cook, setCook] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [state, setState] = useState<RecipeState | null>(null)
@@ -65,7 +66,7 @@ export default function Upload() {
       if (problem) return setError(problem)
       if (!api.demo) appKey.set(key)
       setState({ status: 'UPLOADING', stage: 'Uploading the video', progress: { done: 0, total: 1 }, recipe: null, videoUrl: null })
-      const r = await api.createRecipe(file, consent)
+      const r = await api.createRecipe(file, consent, cook.trim() || undefined)
       setParams({ id: r.id })
     } catch (e) {
       setError((e as Error).message)
@@ -87,6 +88,11 @@ export default function Upload() {
             placeholder="The key you were given for Andaaz" />
         </label>
       )}
+
+      <label className="field">
+        <span>Who is cooking? <small className="muted">(shown as the recipe's credit)</small></span>
+        <input value={cook} maxLength={40} onChange={(e) => setCook(e.target.value)} placeholder="Paati" />
+      </label>
 
       <label className="consent">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />

@@ -4,7 +4,7 @@ import json
 import os
 import uuid
 
-from andaaz import limits
+from andaaz import credits, limits
 
 EXTENSIONS = (".mp4", ".mov")
 
@@ -39,7 +39,10 @@ def _create(event: dict, store) -> dict:
         return _error(400, f"Videos can be up to {limits.max_upload_mb()} MB")
     rid = uuid.uuid4().hex
     # The client's filename never becomes part of the key; only its extension does.
-    return _reply(201, {"id": rid, "uploadUrl": store.create(rid, f"source{extension}")})
+    url = store.create(rid, f"source{extension}")
+    if cook := credits.cook_name(body.get("cookName")):
+        store.update(rid, cook_name=cook)
+    return _reply(201, {"id": rid, "uploadUrl": url})
 
 
 def _process(rid: str, item: dict, store) -> dict:
