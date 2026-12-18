@@ -1,4 +1,5 @@
-import { HashRouter, Link, Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { HashRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { api } from './api'
 import Ask from './pages/Ask'
 import Cook from './pages/Cook'
@@ -11,11 +12,33 @@ import Planner from './pages/Planner'
 import Recipe from './pages/Recipe'
 import Together from './pages/Together'
 import Upload from './pages/Upload'
+import { registerTool } from './lib/uiTools'
+
+const PAGES: Record<string, string> = { home: '/', upload: '/upload', live: '/live', family: '/family', planner: '/planner',
+  pantry: '/pantry', recipe: '/recipe/:id', plan: '/recipe/:id/plan', cook: '/recipe/:id/cook', together: '/recipe/:id/together' }
+
+/** The app shell's tool: go to a page (the recipe pages are the current recipe's). */
+function NavTools() {
+  const navigate = useNavigate(), { pathname } = useLocation()
+  const id = pathname.match(/^\/recipe\/([^/]+)/)?.[1]
+  useEffect(() => registerTool({
+    name: 'navigate', description: 'Open another page of the app. recipe, plan, cook and together are for the current recipe.',
+    inputSchema: { type: 'object', properties: { page: { type: 'string', enum: Object.keys(PAGES) } }, required: ['page'] },
+    execute: (a) => {
+      const path = PAGES[a.page as string]
+      if (path.includes(':id') && !id) throw new Error('No recipe is open.')
+      navigate(path.replace(':id', id ?? ''))
+      return `Opened ${a.page}.`
+    },
+  }), [navigate, id])
+  return null
+}
 
 // Hash routes so any static host (Amplify, S3) serves deep links without rewrites.
 export default function App() {
   return (
     <HashRouter>
+      <NavTools />
       {api.demo && <div className="demo-banner">Demo data: no video is processed, answers are canned.</div>}
       <nav className="top-nav"><Link to="/">Andaaz</Link><Link to="/family">What I've learned</Link></nav>
       <Routes>

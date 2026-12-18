@@ -1,5 +1,6 @@
 // Hands-free cook-along: an ingredients step, then one step per screen; named timers that carry across steps,
-// steps read aloud on arrival, Paati's clip per step, feedback any time. Implements CookController for the sous-chef.
+// steps read aloud on arrival, Paati's clip per step, feedback any time. Implements CookController and registers
+// what it can do as UI tools (lib/cookTools.ts) for the sous-chef, the fast path and WebMCP.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
@@ -17,11 +18,13 @@ import { clock as videoClock } from '../components/format'
 import { forDish } from '../lib/dishes'
 import type { CookAction, Panel } from '../lib/cookActions'
 import { CookControllerContext, type CookControllerApi } from '../lib/cookController'
+import { cookTools } from '../lib/cookTools'
+import { registerTools } from '../lib/uiTools'
 import { cookReducer, cookState, decodePlan, freshSession, loadSession, orderSteps, replan, stepTimerName, timing, type CookPlan } from '../lib/cookState'
 import { LANG_NAMES, t, textIn, useLang } from '../lib/i18n'
 import { beep, speak, useWakeLock } from '../lib/speech'
 import { timerLeft } from '../lib/timers'
-import type { ChatAnswer, Ingredient, Lang, Recipe, Step } from '../types'
+import type { ChatAnswer, Ingredient, Lang, Recipe, Reference, Step } from '../types'
 
 const CHECK_KINDS = ['look', 'smell', 'sound', 'touch']
 const ALOUD_KEY = 'andaaz-read-aloud'
@@ -53,6 +56,10 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
   const [aloud, setAloud] = useState(() => localStorage.getItem(ALOUD_KEY) !== 'off')
   const [panel, setPanel] = useState<Panel>('none')
   const [alerts, setAlerts] = useState<Alert[]>([])
+  const [pics, setPics] = useState<{ q: string; refs: Reference[] } | null>(null)
+  // The session as of the last action, before React re-renders: tools read their result back from it at once.
+  const sessionRef = useRef(session)
+  useEffect(() => { sessionRef.current = session }, [session])
   const player = useRef<HTMLAudioElement | null>(null)
   const speech = useRef(0) // bumped on every read/silence so a late Polly URL can't talk over the next step
   const clip = useRef<ClipHandle | null>(null)
@@ -133,7 +140,8 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
     if (a.type === 'goto_step' || a.type === 'timer' || a.type === 'ask_paati_note') {
       if (a.type === 'timer' && a.op === 'start' && 'Notification' in window && Notification.permission === 'default') void Notification.requestPermission()
       if (a.type === 'goto_step') { setCheckin(null); window.scrollTo(0, 0) }
-      setSession((s) => cookReducer(s, a, steps, Date.now()))
+      sessionRef.current = cookReducer(sessionRef.current, a, steps, Date.now())
+      setSession(sessionRef.current)
     }
     else if (a.type === 'read_step') void readAloud()
     else if (a.type === 'stop_speaking') silence()
@@ -143,10 +151,10 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
     }
     else if (a.type === 'video') { if (a.op === 'pause') clip.current?.pause(); else clip.current?.play() }
     else if (a.type === 'set_language') setLang(a.lang)
-    else if (a.type === 'say') { speak(a.text, lang); pushAlert('info', a.text) }
+    else if (a.type === 'say') speak(a.text, lang) // shown in the sous-chef's conversation, not as a banner too
     else if (a.type === 'alert') { if (a.level !== 'info') speak(a.text, lang); pushAlert(a.level, a.text) }
     else if (a.type === 'feedback') setPanel('feedback')
-    else if (a.type === 'replan') { if (plan) setPlan(replan(plan, steps, session, Date.now())); pushAlert('info', a.reason) }
+    else if (a.type === 'replan') { if (plan) setPlan(replan(plan, steps, sessionRef.current, Date.now())); pushAlert('info', a.reason) }
   }
   const go = (to: number) => run({ type: 'goto_step', to })
   function next() {
@@ -154,16 +162,33 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
     else go(i + 1)
   }
 
-  // The sous-chef's handle: always reads the latest render.
-  const latest = useRef({ run, state: () => cookState(id, lang, session, steps, plan, Date.now(), (s) => textIn(s, lang), ''), plan })
-  useEffect(() => {
-    latest.current = { run, plan, state: () => cookState(id, lang, session, steps, plan, Date.now(), (s) => textIn(s, lang),
-      `${t(lang, 'gather')}: ${view?.ingredients.map((x) => x.name).join(', ')}`) }
-  })
+  async function pictures(name: string) {
+    const refs = view?.references?.[name.toLowerCase()] ?? await api.references(name, 'ingredient')
+    setPics({ q: name, refs })
+    return refs.length ? `Showing ${Math.min(3, refs.length)} pictures of ${name}.` : `No pictures of ${name} found.`
+  }
+  async function ask(question: string) {
+    const r = await api.chat(id, question, step?.id ?? null, lang)
+    return [r.answer, ...r.safety].join(' ')
+  }
+  function playVideo(from: number) {
+    const at = steps.find((x) => x.step.start_s <= from && from < x.step.end_s)
+    if (!at || !clip.current) return 'No video on this screen, or that time is outside the steps.'
+    clip.current.playRange(from, at.step.end_s)
+    return `Playing Paati's video from ${videoClock(from)} (step ${steps.indexOf(at) + 1}).`
+  }
+
+  // The sous-chef's handle: always reads the latest render (and the session as of the last action).
+  const snapshot = () => ({ ...cookState(id, lang, sessionRef.current, steps, plan, Date.now(), (s) => textIn(s, lang),
+    `${t(lang, 'gather')}: ${view?.ingredients.map((x) => x.name).join(', ')}`), read_aloud: aloud && lang !== 'ta' })
+  const latest = useRef({ run, state: snapshot, plan, steps, pictures, ask, playVideo })
+  useEffect(() => { latest.current = { run, plan, state: snapshot, steps, pictures, ask, playVideo } })
   const controller = useMemo<CookControllerApi>(() => ({
     state: () => latest.current.state(), run: (a) => latest.current.run(a), plan: () => latest.current.plan, setPlan,
+    steps: () => latest.current.steps.map((x) => x.step), playVideo: (s) => latest.current.playVideo(s),
+    pictures: (q) => latest.current.pictures(q), ask: (q) => latest.current.ask(q),
   }), [])
-
+  useEffect(() => (started ? registerTools(cookTools(controller)) : undefined), [started, controller])
 
   if (error) return <main className="cook"><p className="error">{error}</p><Link to={`/recipe/${id}`}>Back to the recipe</Link></main>
   if (!view) return <main className="cook"><p>Loading the recipe…</p></main>
@@ -333,6 +358,11 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
           </div>
         </main>
 
+        {pics && <Sheet title={pics.q} onClose={() => setPics(null)} lang={lang}>
+          <div className="cook-pics">{pics.refs.slice(0, 3).map((r) => (
+            <figure key={r.url}><img src={r.thumb} alt={r.title} loading="lazy" /><figcaption>{r.author} · {r.license}</figcaption></figure>))}
+          </div>
+        </Sheet>}
         {panel === 'feedback' && <Sheet title={t(lang, 'feedbackBtn')} onClose={close} lang={lang}><CookFeedback recipe={view} /></Sheet>}
         {panel === 'timers' && <Sheet title={t(lang, 'newTimer')} onClose={close} lang={lang}>
           <NewTimer lang={lang} minutes={step?.duration_min ?? 5} start={(name, minutes) => { run({ type: 'timer', op: 'start', name, minutes, step_id: step?.id }); close() }} />

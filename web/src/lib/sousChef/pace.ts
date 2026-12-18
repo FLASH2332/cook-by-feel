@@ -124,7 +124,7 @@ export function conflict(a: CookAction, s: CookState, steps: PaceStep[], lang: L
   if (a.type === 'goto_step') {
     const to = targetIndex(a.to, s), current = s.step_index
     if (to > current + 1) return ['hold', message('skip_steps', lang, { first: current + 1, last: to - 1 })]
-    const mine = s.timers.find((t) => t.step_id === s.step_id && t.running && !t.done && t.remaining_s > SOON_S)
+    const mine = s.timers.find((t) => t.step_id && t.step_id === s.step_id && t.running && !t.done && t.remaining_s > SOON_S)
     if (to > current && mine)
       return passive(byId(s.step_id)) ? ['info', message('keep_running', lang, { name: mine.name })]
         : ['hold', message('leave_active', lang, { name: mine.name })]
@@ -132,12 +132,10 @@ export function conflict(a: CookAction, s: CookState, steps: PaceStep[], lang: L
   return null
 }
 
-/** [actions to run, actions held for a yes]. Warnings and notes run first as alerts; a finished timer the cook
- *  walked away from is mentioned before anything else. */
+/** [actions to run, actions held for a yes]. Warnings and notes run first as alerts. A finished timer the cook walked
+ *  away from is not repeated here: the agent's ticker raises it once per change of state. */
 export function guard(actions: CookAction[], s: CookState, steps: PaceStep[], lang: Lang): [CookAction[], CookAction[]] {
-  const notes: CookAction[] = facts(s, steps).unattended.map((name) =>
-    ({ type: 'alert', level: 'urgent', text: message('unattended', lang, { name }) }))
-  const run: CookAction[] = [], held: CookAction[] = []
+  const notes: CookAction[] = [], run: CookAction[] = [], held: CookAction[] = []
   for (const a of actions) {
     const v = conflict(a, s, steps, lang)
     if (v?.[0] === 'hold') { held.push(a); notes.push({ type: 'alert', level: 'warn', text: v[1] }); continue }

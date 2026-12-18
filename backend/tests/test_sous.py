@@ -354,3 +354,8 @@ def test_loop_with_the_fake_model_over_openai_compat(store, monkeypatch):
     out = call(store, "POST /recipes/{id}/assist", {**ask, "messages": [*said("Guests at 7"), out["message"], results]},
                {"id": "r1"})[1]
     assert out["text"] == "Done." and out["calls"] == []
+
+
+def test_a_kitchen_timer_started_on_the_ingredients_list_does_not_hold_next():
+    s = state(step_index=0, step_id=None, timers=[timer("rice", None, 280)])
+    assert pace.conflict({"type": "goto_step", "to": "next"}, s, STEPS, "en") is None

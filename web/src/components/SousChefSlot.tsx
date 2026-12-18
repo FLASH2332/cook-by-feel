@@ -1,13 +1,13 @@
 // The sous-chef inside Cook: mic toggle (always listening), push-to-talk, typing, what it heard and said, alerts,
-// and "do it anyway?" when time held something back. The agent itself is lib/sousChef/agent.ts.
+// and "do it anyway?" when time held something back. The agent itself is lib/sousChef/agent.ts; its own tools
+// (alert, set_deadline) are registered here, next to Cook's.
 import { useContext, useEffect, useReducer, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { CookControllerContext } from '../lib/cookController'
-import { forDish } from '../lib/dishes'
 import { SousChef } from '../lib/sousChef/agent'
 import { Recognition, listenOnce, useListening } from '../lib/sousChef/listen'
-import type { PaceStep } from '../lib/sousChef/pace'
+import { registerTools } from '../lib/uiTools'
 import type { Lang } from '../types'
 import './SousChef.css'
 
@@ -36,19 +36,15 @@ export function SousChefSlot() {
   const [mic, setMic] = useState(false)
   const [talking, setTalking] = useState<null | (() => void)>(null)
   const [typed, setTyped] = useState('')
-  const steps = useRef<PaceStep[]>([])
   const ctl = useRef(controller)
   useEffect(() => { ctl.current = controller })
   const [a] = useState(() => new SousChef({
-    controller: () => ctl.current!, steps: () => steps.current, dish, onChange: render,
+    controller: () => ctl.current!, dish, onChange: render,
     assist: (req) => api.assist(req.state.recipe_id, req),
   }))
-  const recipeId = controller?.state().recipe_id
   const lang = controller?.state().lang ?? 'en'
 
-  useEffect(() => {
-    if (recipeId) void api.getRecipe(recipeId).then((r) => { if (r.recipe) steps.current = forDish(r.recipe, dish).steps })
-  }, [recipeId, dish])
+  useEffect(() => registerTools(a.tools()), [a])
   useEffect(() => {
     if (!controller) return
     const h = setInterval(() => a.tick(), 1000)

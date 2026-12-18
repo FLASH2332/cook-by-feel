@@ -305,3 +305,8 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
   .cook-layout .cook-dock { padding-left: 352px; }
   .cook-layout .cook-top { justify-content: flex-start; }
 }
+
+/* Reference pictures the sous-chef shows (show_pictures) */
+.cook-pics { display: grid; gap: .75rem; }
+.cook-pics img { width: 100%; border-radius: 8px; }
+.cook-pics figcaption { font-size: .75rem; color: var(--muted, #666); }

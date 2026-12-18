@@ -52,3 +52,18 @@ it('asks to continue or start over when there is saved progress', async () => {
   fireEvent.click(screen.getByText('Start cooking'))
   expect(got.c!.state().step_index).toBe(0)
 })
+
+it('registers its UI tools while cooking; a tool reads its result back at once', async () => {
+  const { callTool, listTools } = await import('../lib/uiTools')
+  await open()
+  expect(listTools().map((x) => x.name)).toEqual(expect.arrayContaining(['next_step', 'timer_start', 'show_panel', 'ask_recipe']))
+  let r!: Awaited<ReturnType<typeof callTool>>
+  await act(async () => { r = await callTool('next_step') })
+  expect(r.text).toMatch(/^On step 1 of 7: /)
+  await act(async () => { r = await callTool('timer_start', { name: 'dal', minutes: 10 }) })
+  expect(r.text).toBe('Timer "dal" running, 10:00 left of 10:00.')
+  await act(async () => { r = await callTool('show_panel', { panel: 'ingredients' }) })
+  expect(document.querySelector('.cook-side.is-open')).toBeTruthy()
+  cleanup()
+  expect(listTools().some((x) => x.name === 'next_step')).toBe(false)
+})

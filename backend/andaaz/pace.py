@@ -133,7 +133,7 @@ def conflict(action: dict, state: dict, steps: list[dict], lang: str) -> tuple[s
         to, current = target_index(action["to"], state), state["step_index"]
         if to > current + 1:
             return "hold", message("skip_steps", lang, first=current + 1, last=to - 1)
-        mine = next((t for t in state["timers"] if t["step_id"] == state["step_id"] and t["running"]
+        mine = next((t for t in state["timers"] if t["step_id"] and t["step_id"] == state["step_id"] and t["running"]
                      and not t["done"] and t["remaining_s"] > SOON_S), None)
         if to > current and mine:
             if passive(by_id.get(state["step_id"])):

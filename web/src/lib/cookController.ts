@@ -1,11 +1,17 @@
-// How the sous-chef reaches the cook-along: Cook.tsx provides this context; the agent reads state() and calls run().
+// How the sous-chef reaches the cook-along: Cook.tsx provides this context. Its tools (lib/cookTools.ts) are built
+// on it; the agent reads state() and steps().
 import { createContext, useContext } from 'react'
 import type { CookController } from './cookActions'
 import type { CookPlan } from './cookState'
+import type { Step } from '../types'
 
 export interface CookControllerApi extends CookController {
   plan(): CookPlan | null
   setPlan(plan: CookPlan | null): void // a cooking sequence + serve time; fills dish, serve_at, projected_finish, behind_s
+  steps(): Step[]                      // in cooking order (step 1 = steps()[0])
+  playVideo(from_s: number): string    // Paati's video from this time to the end of that step; what happened
+  pictures(name: string): Promise<string> // show reference pictures of an ingredient or utensil
+  ask(question: string): Promise<string>  // answer from the recipe, Paati's words and the video (POST /chat)
 }
 
 export const CookControllerContext = createContext<CookControllerApi | null>(null)
