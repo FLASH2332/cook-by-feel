@@ -8,6 +8,8 @@ import time
 import urllib.error
 import urllib.request
 
+from handlers.openai_compat import result_text
+
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 RETRY_WAITS_S = (5, 15, 40)
 
@@ -16,9 +18,16 @@ class ThrottlingException(Exception):
     """Named like Bedrock's, so the state machine's Retry rules match it."""
 
 
-def _part(block: dict) -> dict:
+def _part(block: dict, names: dict) -> dict:
     if "text" in block:
         return {"text": block["text"]}
+    if "toolUse" in block:   # sent back exactly as Gemini gave it: Gemini 3 rejects a call without its signature
+        use = block["toolUse"]
+        return {"functionCall": {"name": use["name"], "args": use["input"]},
+                **({"thoughtSignature": use["signature"]} if use.get("signature") else {})}
+    if "toolResult" in block:
+        result = block["toolResult"]
+        return {"functionResponse": {"name": names[result["toolUseId"]], "response": {"result": result_text(block)}}}
     kind = "image" if "image" in block else "video"   # Bedrock image/video blocks → inline data
     media = block[kind]
     return {"inline_data": {"mime_type": f"{kind}/{media['format']}",
@@ -45,20 +54,36 @@ class GeminiClient:
                     raise ThrottlingException(f"Gemini returned {e.code} after {len(RETRY_WAITS_S)} retries") from None
                 self.sleep(wait)
 
-    def converse(self, modelId: str, messages: list[dict], inferenceConfig: dict) -> dict:
-        reply = self._post(modelId, {
-            "contents": [{"role": "user", "parts": [_part(b) for b in messages[0]["content"]]}],
+    def converse(self, modelId: str, messages: list[dict], inferenceConfig: dict, system: list[dict] | None = None,
+                 toolConfig: dict | None = None) -> dict:
+        names = {b["toolUse"]["toolUseId"]: b["toolUse"]["name"] for m in messages for b in m["content"] if "toolUse" in b}
+        body = {
+            "contents": [{"role": "model" if m["role"] == "assistant" else "user",
+                          "parts": [_part(b, names) for b in m["content"] if b.get("text") != ""]} for m in messages],
             "generationConfig": {"temperature": inferenceConfig["temperature"],
                                  # Thinking tokens count against this limit, so leave room for them.
-                                 "maxOutputTokens": inferenceConfig["maxTokens"] * 4,
-                                 "responseMimeType": "application/json"},
-        })
+                                 "maxOutputTokens": inferenceConfig["maxTokens"] * 4},
+        }
+        if system:
+            body["systemInstruction"] = {"parts": [{"text": b["text"]} for b in system]}
+        if toolConfig:
+            body["tools"] = [{"functionDeclarations": [
+                {"name": t["toolSpec"]["name"], "description": t["toolSpec"]["description"],
+                 "parameters": t["toolSpec"]["inputSchema"]["json"]} for t in toolConfig["tools"]]}]
+        else:   # every other Andaaz prompt answers in JSON
+            body["generationConfig"]["responseMimeType"] = "application/json"
+        reply = self._post(modelId, body)
         candidates = reply.get("candidates") or []
         if not candidates:
             reason = (reply.get("promptFeedback") or {}).get("blockReason", "unknown reason")
             raise ValueError(f"Gemini gave no answer ({reason})")
         parts = (candidates[0].get("content") or {}).get("parts") or []
-        text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+        content = [{"text": "".join(p.get("text", "") for p in parts if not p.get("thought"))}]
+        calls = [p for p in parts if "functionCall" in p]
+        content += [{"toolUse": {"toolUseId": p["functionCall"].get("id") or f"call_{len(messages)}_{n}", "name": p["functionCall"]["name"],
+                                 "input": p["functionCall"].get("args") or {},
+                                 **({"signature": p["thoughtSignature"]} if p.get("thoughtSignature") else {})}}
+                    for n, p in enumerate(calls)]
         truncated = candidates[0].get("finishReason") == "MAX_TOKENS"
-        return {"stopReason": "max_tokens" if truncated else "end_turn",
-                "output": {"message": {"content": [{"text": text}]}}}
+        stop = "tool_use" if calls else "max_tokens" if truncated else "end_turn"
+        return {"stopReason": stop, "output": {"message": {"role": "assistant", "content": content}}}

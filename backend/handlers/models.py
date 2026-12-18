@@ -1,7 +1,8 @@
 """The model client every handler uses: Gemini by default, Bedrock when LLM_PROVIDER=bedrock, any
 OpenAI-compatible API (OpenAI, OpenRouter, Groq, Ollama, ...) when LLM_PROVIDER=openai.
 
-All expose boto3's bedrock-runtime `converse(modelId, messages, inferenceConfig)` shape.
+All expose boto3's bedrock-runtime `converse(modelId, messages, inferenceConfig[, system, toolConfig])` shape:
+Bedrock Converse messages, content blocks and tool calls (toolUse / toolResult) are the one internal format.
 With MODEL_CACHE=on, answers are kept in S3 and replayed, so a repeat run makes no model calls.
 """
 import collections
@@ -23,8 +24,9 @@ def _plain(value):
     return value
 
 
-def cache_key(modelId: str, messages: list, inferenceConfig: dict) -> str:
-    request = json.dumps(_plain([modelId, messages, inferenceConfig]), sort_keys=True, ensure_ascii=False)
+def cache_key(modelId: str, messages: list, inferenceConfig: dict, extra: dict | None = None) -> str:
+    request = json.dumps(_plain([modelId, messages, inferenceConfig, *([extra] if extra else [])]), sort_keys=True,
+                         ensure_ascii=False)
     return f"cache/model/{hashlib.sha256(request.encode()).hexdigest()}.json"
 
 
@@ -74,11 +76,11 @@ class CachedClient:
     def __init__(self, inner, store):
         self.inner, self.store = inner, store
 
-    def converse(self, modelId: str, messages: list, inferenceConfig: dict) -> dict:
-        key = cache_key(modelId, messages, inferenceConfig)
+    def converse(self, modelId: str, messages: list, inferenceConfig: dict, **extra) -> dict:
+        key = cache_key(modelId, messages, inferenceConfig, extra)
         if self.store.head(key):
             return self.store.get_json(key)
-        response = self.inner.converse(modelId=modelId, messages=messages, inferenceConfig=inferenceConfig)
+        response = self.inner.converse(modelId=modelId, messages=messages, inferenceConfig=inferenceConfig, **extra)
         self.store.put_json(key, {"stopReason": response["stopReason"], "output": response["output"]})
         return response
 

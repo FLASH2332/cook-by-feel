@@ -62,11 +62,14 @@ describe('conflict', () => {
   })
 })
 
-it('guard holds, runs and warns about an unattended timer first', () => {
+it('guard holds and runs, without repeating a finished timer on every command', () => {
   const s = state({ timers: [done('dal', 's1'), timer('jaggery', 's2', 200)] })
   const [run, held] = guard([{ type: 'show', panel: 'ingredients' }, { type: 'goto_step', to: 'next' }], s, STEPS, 'ta')
   expect(held).toEqual([{ type: 'goto_step', to: 'next' }])
-  expect(run.map((a) => a.type)).toEqual(['alert', 'alert', 'show'])
-  expect(run[0]).toMatchObject({ level: 'urgent', text: expect.stringMatching(/^dal டைமர்/) })
-  expect(run[1]).toMatchObject({ level: 'warn' })
+  expect(run.map((a) => a.type)).toEqual(['alert', 'show'])
+  expect(run[0]).toMatchObject({ level: 'warn' })
+})
+
+it('a kitchen timer started on the ingredients list does not hold next', () => {
+  expect(conflict({ type: 'goto_step', to: 'next' }, state({ step_index: 0, step_id: null, timers: [timer('rice', null, 280)] }), STEPS, 'en')).toBeNull()
 })

@@ -7,6 +7,8 @@ TS twin: web/src/lib/sousChef/pace.ts (instant checks for locally matched comman
 import re
 from datetime import datetime, timedelta
 
+from andaaz import sous
+
 SOON_S = 60                       # a timer this close to zero gets a heads-up
 OVERRUN_RATIO, OVERRUN_MIN_S = 1.5, 120  # check in when 50% and at least 2 min over the expected time
 DEFAULT_STEP_S = 120              # a step with no known duration, for the finish projection
@@ -131,7 +133,7 @@ def conflict(action: dict, state: dict, steps: list[dict], lang: str) -> tuple[s
         to, current = target_index(action["to"], state), state["step_index"]
         if to > current + 1:
             return "hold", message("skip_steps", lang, first=current + 1, last=to - 1)
-        mine = next((t for t in state["timers"] if t["step_id"] == state["step_id"] and t["running"]
+        mine = next((t for t in state["timers"] if t["step_id"] and t["step_id"] == state["step_id"] and t["running"]
                      and not t["done"] and t["remaining_s"] > SOON_S), None)
         if to > current and mine:
             if passive(by_id.get(state["step_id"])):
@@ -141,11 +143,9 @@ def conflict(action: dict, state: dict, steps: list[dict], lang: str) -> tuple[s
 
 
 def guard(actions: list[dict], state: dict, steps: list[dict], lang: str) -> tuple[list[dict], list[dict]]:
-    """(actions to run, actions held for a yes). Warnings and notes run first, as alerts; a finished timer the
-    cook has walked away from is mentioned before anything else."""
-    run, held = [], []
-    notes = [{"type": "alert", "level": "urgent", "text": message("unattended", lang, name=name)}
-             for name in facts(state, steps)["unattended"]]
+    """(actions to run, actions held for a yes). Warnings and notes run first, as alerts. A finished timer the cook
+    walked away from is not repeated here: the client's ticker raises it once per change of state."""
+    run, held, notes = [], [], []
     for action in actions:
         verdict = conflict(action, state, steps, lang)
         if verdict and verdict[0] == "hold":
@@ -156,3 +156,23 @@ def guard(actions: list[dict], state: dict, steps: list[dict], lang: str) -> tup
             notes.append({"type": "alert", "level": "info", "text": verdict[1]})
         run.append(action)
     return notes + run, held
+
+
+def tool_action(name: str, args: dict, steps: list[dict]) -> dict | None:
+    """The CookAction a UI tool call stands for, when time has a say in it: timers and moving between steps.
+    Tool names are web/src/lib/cookTools.ts's; `step` arguments count from 1 in cooking order."""
+    if name.startswith("timer_"):
+        action = {"type": "timer", "op": name[6:], **{k: args[k] for k in ("name", "minutes") if k in args}}
+        if type(args.get("step")) is int and 0 < args["step"] <= len(steps):
+            action["step_id"] = steps[args["step"] - 1]["id"]
+        return action
+    return {"next_step": {"type": "goto_step", "to": "next"}, "previous_step": {"type": "goto_step", "to": "back"},
+            "goto_step": {"type": "goto_step", "to": args.get("step")}}.get(name)
+
+
+def tool_conflict(name: str, args: dict, state: dict, steps: list[dict], lang: str) -> tuple[str, str] | None:
+    """The time guard as a policy on tool calls, by tool name: ("hold", why), ("info", note) or None.
+    Arguments outside the contract are left to the client's schema check."""
+    raw = tool_action(name, args, steps)
+    checked = raw and sous.action(raw, state["step_count"], {s["id"] for s in steps})
+    return conflict(checked, state, steps, lang) if checked else None

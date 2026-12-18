@@ -72,46 +72,56 @@ def answer(prompt: str) -> dict:
         return {"items": [{"name": "moong dal", "local_name": "pasi paruppu", "confidence": "sure"},
                           {"name": "jaggery", "local_name": None, "confidence": "likely"},
                           {"name": "rice", "local_name": None, "confidence": "sure"}]}
-    if prompt.startswith("You are a sous-chef"):
-        return sous_chef(prompt)
     if prompt.startswith("A family has a recipe"):
         return {"variations": [{"title": "Pongal without ghee", "why": "uses what is there", "uses": ["rice", "jaggery"]}]}
     return {}
 
 
-def sous_chef(prompt: str) -> dict:
-    """Cook-along replies by keyword; a deadline like "guests at 7" becomes deadline_at (today, their offset)."""
-    said = json.loads(re.search(r"^They said: (.*)$", prompt, re.M).group(1)).lower()
-    local_now = re.search(r"same UTC offset as their local time \((.*?)\)", prompt).group(1)
+def sous_chef(system: str, messages: list[dict]) -> dict:
+    """One step of the sous-chef loop (chat-completions shape, native tool calls), by keyword. After tool results
+    it just confirms; a deadline like "guests at 7" becomes set_deadline (today, their offset)."""
+    if messages[-1]["role"] == "tool":
+        held = any("held" in m["content"] for m in messages if m["role"] == "tool")
+        return {"role": "assistant", "content": "" if held else "Done."}
+    last = messages[-1]["content"]
+    said = (last if isinstance(last, str) else " ".join(p["text"] for p in last if p["type"] == "text")).lower()
+    said = said.rsplit("\n", 1)[-1]   # the client may put a note on what happened since, before the words
+    local_now = re.search(r"Their local time now: (\S+?)\.?$", system, re.M).group(1)
     at = re.search(r"\b(?:at|by)\s+(\d{1,2})(?::(\d\d))?\s*(am|pm)?", said)
+
+    def calls(*named):
+        return {"role": "assistant", "content": None, "tool_calls": [
+            {"id": f"call_{n}", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
+            for n, (name, args) in enumerate(named)]}
     if at:
         from datetime import datetime, timedelta
         now = datetime.fromisoformat(local_now.replace("Z", "+00:00"))
         hour = int(at.group(1)) % 12 + (12 if at.group(3) == "pm" or (not at.group(3) and int(at.group(1)) < 12) else 0)
         when = now.replace(hour=hour % 24, minute=int(at.group(2) or 0), second=0, microsecond=0)
         when += timedelta(days=1) if when <= now else timedelta()
-        return {"say": f"Noted: ready by {when:%H:%M}. I'll warn you if we fall behind.",
-                "actions": [{"type": "replan", "reason": "deadline"}], "deadline_at": when.isoformat()}
+        return calls(("set_deadline", {"at": when.isoformat()}), ("replan", {"reason": "deadline"}))
     if "burn" in said or "jal" in said or "smok" in said:
-        return {"say": "Turn the heat down now and keep stirring.",
-                "actions": [{"type": "alert", "level": "urgent", "text": "Heat down, stir"}], "deadline_at": None}
+        return {"role": "assistant", "content": "Turn the heat down now and keep stirring."}
     if "pause" in said or "stop the timer" in said:
-        return {"say": "Pausing the timer.", "actions": [{"type": "timer", "op": "pause"}], "deadline_at": None}
+        return calls(("timer_pause", {}))
     if "how much" in said or "kitna" in said or "evvalavu" in said:
-        return {"say": "Paati uses rendu katori of jaggery; it is in the ingredients.",
-                "actions": [{"type": "show", "panel": "ingredients"}], "deadline_at": None}
-    if "done" in said or "ready" in said or "ho gaya" in said:
-        return {"say": "Check it is thick and glossy, as Paati says. Then say next.", "actions": [], "deadline_at": None}
-    return {"say": "Take your time. I'm keeping an eye on the timers.", "actions": [], "deadline_at": None}
+        return calls(("show_panel", {"panel": "ingredients"}))
+    if "done with" in said or "finished" in said or "ho gaya" in said:
+        return calls(("next_step", {}), ("timer_start", {}))
+    return {"role": "assistant", "content": "Take your time. I'm keeping an eye on the timers."}
 
 
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["content-length"])))
-        texts = [p["text"] for p in body["messages"][0]["content"] if p.get("type") == "text"]
-        # The Andaaz prompt is the last text part (video frames come first).
-        reply = json.dumps(answer(texts[-1] if texts else ""), ensure_ascii=False)
-        out = json.dumps({"choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": reply}}]})
+        if body.get("tools"):
+            message = sous_chef(body["messages"][0]["content"], body["messages"][1:])
+        else:
+            texts = [p["text"] for p in body["messages"][-1]["content"] if p.get("type") == "text"]
+            # The Andaaz prompt is the last text part (video frames come first).
+            message = {"role": "assistant", "content": json.dumps(answer(texts[-1] if texts else ""), ensure_ascii=False)}
+        out = json.dumps({"choices": [{"finish_reason": "tool_calls" if message.get("tool_calls") else "stop",
+                                       "message": message}]})
         self.send_response(200)
         self.send_header("content-type", "application/json")
         self.end_headers()

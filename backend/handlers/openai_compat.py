@@ -86,11 +86,50 @@ class OpenAICompatClient:
                 after = (e.headers.get("retry-after") or "") if e.headers else ""
                 self.sleep(max(wait, float(after) if after.replace(".", "", 1).isdigit() else 0))
 
-    def converse(self, modelId: str, messages: list[dict], inferenceConfig: dict) -> dict:
-        content = [p for block in messages[0]["content"] for p in _parts(block)]
-        reply = self._post({**EXTRA_BODY, "model": modelId, "messages": [{"role": "user", "content": content}],
-                            "temperature": inferenceConfig["temperature"], "max_tokens": inferenceConfig["maxTokens"]})
-        choice = reply["choices"][0]
-        return {"stopReason": "max_tokens" if choice.get("finish_reason") == "length" else "end_turn",
-                # Reasoning models may still put their thinking in the content; it is not part of the answer.
-                "output": {"message": {"content": [{"text": THINK.sub("", choice["message"].get("content") or "")}]}}}
+    def converse(self, modelId: str, messages: list[dict], inferenceConfig: dict, system: list[dict] | None = None,
+                 toolConfig: dict | None = None) -> dict:
+        body = {**EXTRA_BODY, "model": modelId, "messages": chat_messages(messages, system),
+                "temperature": inferenceConfig["temperature"], "max_tokens": inferenceConfig["maxTokens"]}
+        if toolConfig:
+            body["tools"] = [{"type": "function", "function": {
+                "name": t["toolSpec"]["name"], "description": t["toolSpec"]["description"],
+                "parameters": t["toolSpec"]["inputSchema"]["json"]}} for t in toolConfig["tools"]]
+        try:
+            choice = self._post(body)["choices"][0]
+        except RuntimeError as e:   # a 4xx: say tools were in it, so the caller can try again with tools as text
+            raise RuntimeError(f"{e} (request had tools)" if toolConfig else str(e)) from None
+        message = choice["message"]
+        # Reasoning models may still put their thinking in the content; it is not part of the answer.
+        content = [{"text": THINK.sub("", message.get("content") or "")}]
+        calls = message.get("tool_calls") or []
+        content += [{"toolUse": {"toolUseId": c["id"], "name": c["function"]["name"],
+                                 "input": json.loads(c["function"]["arguments"] or "{}")}} for c in calls]
+        stop = "tool_use" if calls else "max_tokens" if choice.get("finish_reason") == "length" else "end_turn"
+        return {"stopReason": stop, "output": {"message": {"role": "assistant", "content": content}}}
+
+
+def result_text(block: dict) -> str:
+    """A Bedrock toolResult's content as one string."""
+    return "\n".join(c["text"] if "text" in c else json.dumps(c["json"], ensure_ascii=False)
+                     for c in block["toolResult"]["content"])
+
+
+def chat_messages(messages: list[dict], system: list[dict] | None = None) -> list[dict]:
+    """Bedrock Converse messages → chat-completions messages: toolUse blocks become the assistant's tool_calls,
+    toolResult blocks become role "tool" messages."""
+    out = [{"role": "system", "content": "\n".join(b["text"] for b in system)}] if system else []
+    for m in messages:
+        if m["role"] == "assistant":
+            text = "".join(b.get("text", "") for b in m["content"])
+            calls = [{"id": b["toolUse"]["toolUseId"], "type": "function",
+                      "function": {"name": b["toolUse"]["name"],
+                                   "arguments": json.dumps(b["toolUse"]["input"], ensure_ascii=False)}}
+                     for b in m["content"] if "toolUse" in b]
+            out.append({"role": "assistant", "content": text or None, **({"tool_calls": calls} if calls else {})})
+            continue
+        out += [{"role": "tool", "tool_call_id": b["toolResult"]["toolUseId"], "content": result_text(b)}
+                for b in m["content"] if "toolResult" in b]
+        parts = [p for b in m["content"] if "toolResult" not in b for p in _parts(b)]
+        if parts:
+            out.append({"role": "user", "content": parts})
+    return out

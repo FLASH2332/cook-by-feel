@@ -1,5 +1,5 @@
-// Contract between the sous-chef agent (lib/sousChef/*, backend POST /recipes/{id}/assist) and the
-// cook-along UI (pages/Cook.tsx). The agent only ever proposes CookActions; the UI validates and runs them.
+// Contract between the cook-along UI (pages/Cook.tsx) and what drives it: buttons, the fast path and the sous-chef's
+// tools (lib/cookTools.ts turns each tool call into a CookAction). The UI validates and runs them.
 import type { Lang } from '../types'
 
 export type Panel = 'ingredients' | 'swaps' | 'video' | 'timers' | 'feedback' | 'plan' | 'none'
@@ -46,11 +46,7 @@ export interface CookState {
   serve_at: string | null       // from a plan, if any
   projected_finish: string | null // code's estimate if the cook keeps this pace
   behind_s: number              // > 0: behind the plan
-}
-
-export interface AssistReply {
-  say: string | null            // short spoken reply
-  actions: CookAction[]
+  read_aloud?: boolean          // the app reads each step aloud on arrival
 }
 
 // The UI side: Cook.tsx implements this; the sous-chef calls it.
