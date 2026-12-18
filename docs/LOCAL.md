@@ -31,6 +31,21 @@ Speech: `uv run --group local --group media scripts/local.py` adds Whisper (`WHI
 default locally; the weights download once). Without `--group media`, speech is off (`SPEECH_PROVIDER=none`),
 which is fine for the fake model.
 
+### Example: NVIDIA's hosted Nemotron 3 Nano Omni + Whisper on an 8 GB NVIDIA GPU
+```
+LLM_PROVIDER=openai
+LLM_BASE_URL=https://integrate.api.nvidia.com/v1
+LLM_API_KEY=nvapi-...
+TEXT_MODEL_ID=nvidia/nemotron-3-nano-omni-30b-a3b-reasoning
+LLM_EXTRA_BODY={"chat_template_kwargs": {"enable_thinking": false}}
+SPEECH_PROVIDER=whisper
+WHISPER_MODEL=large-v3-turbo
+WHISPER_DEVICE=cuda
+```
+`LLM_EXTRA_BODY` is merged into every model request; any `<think>…</think>` text left in a reply is dropped.
+Whisper on the GPU needs CUDA 12 and cuDNN 9 (faster-whisper's requirement); `WHISPER_COMPUTE` overrides
+the default `int8_float16` (about 1 GB of GPU memory for large-v3-turbo).
+
 ## 3. Run
 ```
 uv run scripts/fake_model.py                 # only for the fake model, in its own terminal

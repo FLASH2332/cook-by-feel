@@ -62,3 +62,11 @@ def test_rate_limit_is_retried_then_raises_retryable_error():
     assert merge(client(FakeApi(429, answer('{"steps": []}'))), "m", [], [], 1.0)["duration_s"] == 1.0
     with pytest.raises(ThrottlingException):
         merge(client(FakeApi(429, 429, 429, 429)), "m", [], [], 1.0)
+
+
+def test_extra_body_is_sent_and_thinking_is_dropped(monkeypatch):
+    import handlers.openai_compat as oc
+    monkeypatch.setattr(oc, "EXTRA_BODY", {"chat_template_kwargs": {"enable_thinking": False}})
+    api = FakeApi(answer('<think>maybe {"x": 1}</think>{"title": "Pongal", "steps": []}'))
+    assert merge(client(api), "m", [], [], 1.0)["title"] == "Pongal"
+    assert json.loads(api.requests[0].data)["chat_template_kwargs"] == {"enable_thinking": False}

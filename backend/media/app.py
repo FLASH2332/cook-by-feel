@@ -63,8 +63,10 @@ def prepare(src: Path, out_dir: Path, max_s: float = MAX_DURATION_S) -> dict:
 @lru_cache(maxsize=1)
 def _whisper():
     from faster_whisper import WhisperModel
-    return WhisperModel(os.environ.get("WHISPER_MODEL", "large-v3-turbo"),
-                        device="cpu", compute_type="int8",
+    # WHISPER_DEVICE=cuda for an NVIDIA GPU (int8_float16 keeps it near 1 GB of GPU memory); Lambda is CPU.
+    device = os.environ.get("WHISPER_DEVICE", "cpu")
+    return WhisperModel(os.environ.get("WHISPER_MODEL", "large-v3-turbo"), device=device,
+                        compute_type=os.environ.get("WHISPER_COMPUTE", "int8_float16" if device == "cuda" else "int8"),
                         # Lambda has the weights baked in; local mode (WHISPER_DOWNLOAD=1) fetches them once.
                         local_files_only=os.environ.get("WHISPER_DOWNLOAD") != "1")
 
