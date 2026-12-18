@@ -29,6 +29,8 @@ export const pongal: Recipe = {
   duration_s: 240,
   mode: 'upload',
   demo: true,
+  credits: { cook: 'Paati', recorded_on: '2026-12-17', translated_by: 'AI (model), checked by code',
+    edited_by: [], source: 'seed', edits: 0, confirmed: 0 },
   notices: [],
   ingredients: [
     ing({ id: 'rice', name: 'raw rice', canonical: 'rice', local_names: ['pachai arisi'], category: 'staple',

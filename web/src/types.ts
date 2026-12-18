@@ -109,6 +109,7 @@ export interface Recipe {
   demo: boolean
   variants: Variant[]
   dishes?: Dish[]           // only when the video makes more than one dish; older recipes lack it
+  credits?: Credits         // older recipes lack it; see lib/credits.ts
 }
 
 export type Status = 'UPLOADING' | 'LIVE' | 'PROCESSING' | 'ASKING' | 'READY' | 'FAILED'
@@ -224,3 +225,14 @@ export interface UploadLimits { maxVideoMinutes: number; maxUploadMb: number }
 export interface Reference { title: string; thumb: string; url: string; license: string; author: string }
 // Filled by the pipeline when PREFETCH_REFERENCES=on: lowercase name -> pictures.
 export interface Recipe { references?: Record<string, Reference[]> }
+
+// Who made the recipe, set by code (backend andaaz/credits.py), never by the model.
+export interface Credits {
+  cook: string | null
+  recorded_on: string | null      // YYYY-MM-DD
+  translated_by: string | null
+  edited_by: string[]
+  source: 'video' | 'live' | 'seed'
+  edits: number                   // active edits of yours
+  confirmed: number               // amounts the cook confirmed when asked
+}

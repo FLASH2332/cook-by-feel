@@ -16,6 +16,7 @@ import { original, YoursContext } from '../components/personal'
 import { YoursBar } from '../components/Yours'
 import { CookFeedback } from '../components/Feedback'
 import { playSegment } from '../lib/clip'
+import { creditLine } from '../lib/credits'
 import type { Lang, RecipeState, Step } from '../types'
 import './Recipe.css'
 
@@ -76,6 +77,7 @@ export default function Recipe() {
       <header className="recipe-head">
         <h1>{state.recipe.title}</h1>
         <p className="muted">Serves {r.servings} as cooked in the video. {r.mode === 'live' ? 'Recorded live.' : 'From an uploaded video.'}</p>
+        <p className="muted credit-line">{creditLine(state.recipe)}</p>
       </header>
       <DishTabs recipe={state.recipe} value={dish} onChange={setDish} />
 
