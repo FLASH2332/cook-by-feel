@@ -1,6 +1,7 @@
-"""The model client every handler uses: Gemini by default, Bedrock when LLM_PROVIDER=bedrock.
+"""The model client every handler uses: Gemini by default, Bedrock when LLM_PROVIDER=bedrock, any
+OpenAI-compatible API (OpenAI, OpenRouter, Groq, Ollama, ...) when LLM_PROVIDER=openai.
 
-Both expose boto3's bedrock-runtime `converse(modelId, messages, inferenceConfig)` shape.
+All expose boto3's bedrock-runtime `converse(modelId, messages, inferenceConfig)` shape.
 With MODEL_CACHE=on, answers are kept in S3 and replayed, so a repeat run makes no model calls.
 """
 import hashlib
@@ -38,6 +39,9 @@ class CachedClient:
 
 
 def _client():
+    if os.environ.get("LLM_PROVIDER") == "openai":
+        from handlers.openai_compat import OpenAICompatClient
+        return OpenAICompatClient(os.environ["LLM_BASE_URL"], os.environ.get("LLM_API_KEY", ""))
     if os.environ.get("LLM_PROVIDER") == "gemini":
         from handlers.gemini import GeminiClient
         return GeminiClient(os.environ["GEMINI_API_KEY"])
