@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { household, metric } from '../components/format'
+import { CalendarLinks } from '../components/CalendarLinks'
 import { GroceryLinks } from '../components/GroceryLinks'
 import { addReminder, loadReminders, removeReminder, type Reminder } from '../components/reminders'
 import { download, planEvents, toIcs } from '../lib/export'
@@ -59,6 +60,7 @@ export default function Plan() {
   const remindedIds = new Set(reminders.map((r) => r.id))
   const now = Date.now()
   const firstStep = plan?.timeline.findIndex((t) => t.kind === 'step') ?? -1
+  const events = plan ? planEvents(plan, id) : []
 
   return (
     <main className="plan">
@@ -125,6 +127,7 @@ export default function Plan() {
                   <time dateTime={t.start_at}>{when(t.start_at)}</time>
                   <p>{t.kind === 'prep' && <span className="chip">ahead</span>} {t.label}</p>
                   {t.note && <p className="tl-note">{t.note}</p>}
+                  <CalendarLinks event={events[n]} />
                   {(t.kind === 'prep' || n === firstStep) && new Date(t.start_at).getTime() > now && (remindedIds.has(rid)
                     ? <span className="chip chip-leaf">reminder set</span>
                     : <button className="link-btn" onClick={() => remind(t)}>Remind me</button>)}
@@ -133,11 +136,12 @@ export default function Plan() {
             })}
           </ol>
           <div className="plan-actions">
-            <button className="btn" onClick={() => download(`${plan.recipe.title} plan.ics`, toIcs(planEvents(plan, id)), 'text/calendar')}>
+            <button className="btn" onClick={() => download(`${plan.recipe.title} plan.ics`, toIcs(events), 'text/calendar')}>
               Add to calendar</button>
             <Link to="/planner">Plan the whole week</Link>
           </div>
-          <p className="muted">The calendar file puts every step in your phone's calendar with a reminder, so it rings even when Andaaz is closed.</p>
+          <p className="muted">The calendar file puts every step in your phone's calendar with a reminder, so it rings even when Andaaz is closed.
+            “Add to Google / Outlook” opens one step in your own calendar, where you are already signed in. Changes you make there do not come back to Andaaz.</p>
         </section>
       </>)}
 

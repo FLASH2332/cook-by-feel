@@ -98,6 +98,27 @@ export const planEvents = (p: Plan, recipeId: string): CalEvent[] => p.timeline.
   description: [`${p.recipe.title} for ${p.recipe.servings}`, t.note].filter(Boolean).join('\n'),
 }))
 
+// --- "Add to Google Calendar" / Outlook links ----------------------------------------------
+// They open the event form in the user's own signed-in browser, so Andaaz needs no OAuth. One link per event;
+// nothing syncs back (a moved event in their calendar is not seen by Andaaz).
+
+const query = (params: Record<string, string>) =>
+  Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
+// Long links get cut by browsers and chat apps; the description is the part that can grow.
+const short = (s = '', max = 800) => (s.length > max ? `${s.slice(0, max - 1)}…` : s)
+
+// https://calendar.google.com/calendar/render?action=TEMPLATE&text=…&dates=START/END (UTC, YYYYMMDDTHHMMSSZ)
+export const googleCalendarUrl = (e: CalEvent) => 'https://calendar.google.com/calendar/render?' +
+  query({ action: 'TEMPLATE', text: e.title, dates: `${icsTime(e.start)}/${icsTime(e.end)}`, details: short(e.description) })
+
+// Outlook.com deeplink (personal accounts); work accounts use outlook.office.com with the same parameters.
+export const outlookCalendarUrl = (e: CalEvent, host = 'outlook.live.com') =>
+  `https://${host}/calendar/0/deeplink/compose?` + query({
+    path: '/calendar/action/compose', rru: 'addevent', subject: e.title,
+    startdt: new Date(e.start).toISOString().replace(/\.\d{3}/, ''), enddt: new Date(e.end).toISOString().replace(/\.\d{3}/, ''),
+    body: short(e.description),
+  })
+
 // --- Grocery search (links only, no ordering) --------------------------------------------
 
 // URL patterns seen in public code; the sites could not be reached from the build machine to verify.
