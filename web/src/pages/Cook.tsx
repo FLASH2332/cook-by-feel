@@ -8,6 +8,9 @@ import { CookIngredients, IngredientRow } from '../components/CookIngredients'
 import CookTimers from '../components/CookTimers'
 import CookWhistle from '../components/CookWhistle'
 import { SousChefSlot } from '../components/SousChefSlot'
+import TogetherNow from '../components/TogetherNow'
+import { isTogetherPlan } from '../lib/planParam'
+import { cookProgress } from '../lib/togetherRun'
 import { SafeSwaps } from '../components/Swaps'
 import { CookFeedback } from '../components/Feedback'
 import { clock as videoClock } from '../components/format'
@@ -242,6 +245,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
         {cur.dish && <span className="chip cook-dish">{cur.dish}</span>}</p>
       {cur.plan && <p className="cook-plan-line">{hhmm(cur.plan.planned_start)}{cur.plan.helper ? ` · ${cur.plan.helper}` : ''}
         {' · '}{tm.behind_s > 60 ? <b className="is-behind">{Math.round(tm.behind_s / 60)} min {t(lang, 'behind')}</b> : t(lang, 'onTrack')}</p>}
+      {isTogetherPlan(plan) && <TogetherNow plan={plan} now={new Date(now)} progress={cookProgress(plan, id, steps.slice(0, i - 1).map((x) => x.step.id), cur.step.id, session.stepAt, new Date(now))} />}
       {videoUrl
         ? <ClipPlayer key={`clip-${step.id}`} src={videoUrl} start={step.start_s} end={step.end_s} poster={step.imageUrl} ref={clip}
             label={`${t(lang, 'watchPaati')} · ${videoClock(step.start_s)}`} />

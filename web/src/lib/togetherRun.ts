@@ -7,7 +7,7 @@
 // (d) within the kitchen's burners and cookers and (e) when its helper's hands are free. Parts of a split step
 // (put it on the cooker → whistles → pressure drop → mash) stay back to back. Pure: Cook calls it every tick.
 import type { Equipment, Resource } from '../types'
-import type { CookPlan, PlanStep } from './planParam'
+import type { PlanStep, TogetherCookPlan as CookPlan } from './planParam'
 import { EQUIPMENT, fits } from './together'
 
 export interface Progress {
@@ -34,6 +34,7 @@ export interface Replan {
 export const DRIFT_MIN = 5         // a part this far past its planned end (or start) counts as drift
 export const GRACE_MIN = 2         // an overrunning hands-on part is assumed to need this much longer
 const KEEP_WARM_MIN = 15
+export const ON_PLAN_MIN = 60
 const OPTIONAL = /garnish|cashew|decorat|sprinkle|coriander|curry leaves|pour over/i
 const MIN = 60000
 const t = (iso: string) => new Date(iso).getTime()
@@ -70,6 +71,7 @@ export function replan(plan: CookPlan, progress: Progress, nowDate: Date, clock:
 
   // 1. done parts, and units already under way: the rest of them follows on, passive parts run on their own
   const anchored = new Set<PlanStep[]>()
+  const dishEnd = new Map<string, number>()      // a started hands-on part can't really be under way before its dish's previous part ends
   for (const u of units) {
     let chain: number | null = null
     for (const s of u) {
@@ -78,14 +80,16 @@ export function replan(plan: CookPlan, progress: Progress, nowDate: Date, clock:
         put(s, end - s.minutes * MIN, end, 'done'); chain = end; continue
       }
       if (s.id in progress.started) {
-        const start = t(progress.started[s.id]), due = start + s.minutes * MIN
-        put(s, start, s.passive ? due : Math.max(due, now + (due <= now ? GRACE_MIN * MIN : 0)), 'running')
+        const start = s.passive || s.kind === 'prep' ? t(progress.started[s.id]) : Math.max(t(progress.started[s.id]), dishEnd.get(s.dish_id) ?? 0)
+        const due = start + s.minutes * MIN
+        put(s, start, s.passive ? due : Math.max(due, now + (due <= now ? GRACE_MIN * MIN : 0)), start <= now ? 'running' : 'later')
       } else if (chain === null) break
       else if (s.passive) put(s, chain, chain + s.minutes * MIN, 'running')        // the cooker is on: it whistles anyway
       else { const start = Math.max(chain, now); put(s, start, start + s.minutes * MIN, start <= now ? 'now' : 'later') }
       chain = out.get(s.id)!.end
     }
     if (chain !== null) anchored.add(u)
+    if (chain !== null && u[0].kind !== 'prep') dishEnd.set(u[0].dish_id, Math.max(dishEnd.get(u[0].dish_id) ?? 0, chain))
   }
 
   // 2. the rest, in plan order, as early as allowed
@@ -176,5 +180,26 @@ export function onPlan(plan: CookPlan, now: Date): Progress {
     if (end <= now.getTime()) p.done[s.id] = new Date(end).toISOString()
     else if (start <= now.getTime()) p.started[s.id] = s.planned_start
   }
+  return p
+}
+
+// Progress from the cook-along: this recipe's steps before the current one are done (their hands-on parts:
+// passive parts after them run on their own from then), the current step started when the cook arrived on
+// it (`stepAt`). Cook keeps no per-step times: the step just left ended at `stepAt`, unless it was planned
+// more than ON_PLAN_MIN before that (a soak put on last night): then it is taken as done on plan. Other recipes' items are assumed on plan (their helpers aren't on this phone).
+export function cookProgress(plan: CookPlan, recipeId: string, doneSteps: string[], current: string | null, stepAt: number,
+  now: Date): Progress {
+  const others = onPlan({ ...plan, sequence: plan.sequence.filter((s) => s.recipe_id !== recipeId) }, now)
+  const p: Progress = { done: { ...others.done }, started: { ...others.started } }
+  const mine = plan.sequence.filter((s) => s.recipe_id === recipeId && s.kind !== 'prep')
+  const last = doneSteps.at(-1)
+  const planEnd = (s: PlanStep) => t(s.planned_start) + s.minutes * MIN
+  for (const s of mine) {
+    const step = s.split_of ?? s.step_id
+    if (doneSteps.includes(step) && !s.passive)
+      p.done[s.id] = new Date(step === last && stepAt - planEnd(s) < ON_PLAN_MIN * MIN ? Math.min(stepAt, now.getTime()) : planEnd(s)).toISOString()
+  }
+  const first = mine.find((s) => (s.split_of ?? s.step_id) === current)
+  if (first) p.started[first.id] = new Date(stepAt).toISOString()
   return p
 }

@@ -1,33 +1,23 @@
-// The "cook together" plan handed to the cook-along: /recipe/:id/cook?plan=<base64url JSON>.
-// It carries the merged sequence (steps of several dishes and recipes, waiting steps split into parts),
-// enough for the Cook page to show the right step and for togetherRun.replan to re-schedule live.
-import type { CrewMember, Equipment, Resource, TogetherItem, TogetherPlan, TogetherTimer } from '../types'
+// The "cook together" plan handed to the cook-along: /recipe/:id/cook?plan=<base64url JSON>, encoded with
+// cookState's encodePlan/decodePlan. It carries the merged sequence (steps of several dishes and recipes,
+// waiting steps split into parts, prep ahead): enough for Cook to order its steps and for
+// togetherRun.replan to re-schedule live.
+import type { TogetherPlan } from '../types'
+import { encodePlan, type CookPlan, type PlanItem } from './cookState'
 
-export interface PlanStep {
-  id: string                  // unique item id (`${dish_id}:${step_id}:${part}`), the key for progress
-  step_id: string             // the recipe's step (or prep-ahead item) id
-  recipe_id: string
-  dish_id: string
-  dish: string
-  label: string               // "<dish>: <what this part does>"
-  helper?: string
-  planned_start: string       // ISO
-  minutes: number
-  passive: boolean
-  kind: TogetherItem['kind']
-  resource?: Resource[]
-  timer?: TogetherTimer
-  split_of?: string
-  safety?: boolean
-  for_step?: string           // prep: ready `lead_min` before this step
-  lead_min?: number
-}
-export interface CookPlan { sequence: PlanStep[]; serve_at: string; equipment?: Equipment; crew?: CrewMember[] }
+export { decodePlan, encodePlan, type CookPlan } from './cookState'
+
+// A sequence entry of a cook-together plan: the optional PlanItem fields it always has.
+export type PlanStep = PlanItem & Required<Pick<PlanItem, 'id' | 'recipe_id' | 'dish_id' | 'label' | 'minutes' | 'kind'>>
+export type TogetherCookPlan = Omit<CookPlan, 'sequence'> & { sequence: PlanStep[] }
+
+export const isTogetherPlan = (p: CookPlan | null): p is TogetherCookPlan =>
+  !!p?.sequence.length && p.sequence.every((s) => s.id && s.minutes !== undefined && s.dish_id)
 
 // dish ids are `${recipe_id}:${dish}` (handlers/together_routes.py)
 const recipeOf = (dishId: string) => dishId.slice(0, dishId.lastIndexOf(':'))
 
-export function toCookPlan(plan: Omit<TogetherPlan, 'notices'>): CookPlan {
+export function toCookPlan(plan: Omit<TogetherPlan, 'notices'>): TogetherCookPlan {
   return {
     serve_at: plan.serve_at, equipment: plan.equipment, crew: plan.crew,
     sequence: plan.timeline.map((p) => ({
@@ -40,17 +30,7 @@ export function toCookPlan(plan: Omit<TogetherPlan, 'notices'>): CookPlan {
   }
 }
 
-export function encodePlan(plan: CookPlan): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(plan))
-  return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-}
-
-export function decodePlan(param: string): CookPlan {
-  const bin = atob(param.replace(/-/g, '+').replace(/_/g, '/'))
-  return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))))
-}
-
-// The cook-along link for a plan; the recipe in the path is the first dish's recipe.
+// The cook-along link for a plan; the recipe in the path is the first cooking item's recipe.
 export const cookLink = (plan: TogetherPlan) => {
   const cp = toCookPlan(plan)
   return `/recipe/${cp.sequence.find((s) => s.kind !== 'prep')?.recipe_id ?? ''}/cook?plan=${encodePlan(cp)}`

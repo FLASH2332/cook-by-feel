@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { step as full } from '../demo/pongal'
 import type { Step } from '../types'
-import { decodePlan, encodePlan, toCookPlan, type CookPlan } from './planParam'
+import { decodePlan, encodePlan, toCookPlan, type TogetherCookPlan as CookPlan } from './planParam'
 import { schedule } from './together'
-import { replan, type Progress } from './togetherRun'
+import { cookProgress, replan, type Progress } from './togetherRun'
+import { orderSteps } from './cookState'
 
 const MIN = 60000
 const step = (s: Partial<Step> & Pick<Step, 'id' | 'text_en'>) => full({ start_s: 0, end_s: 1, ...s })
@@ -107,5 +108,34 @@ describe('replan while cooking together', () => {
     const r = replan(withPrep, { done: {}, started: { [prep.id]: new Date(start + 20 * MIN).toISOString() } }, new Date(start + 21 * MIN), clock)
     const first = r.items.find((s) => s.kind === 'start')!
     expect(first.start).toBe(start + 50 * MIN)
+  })
+})
+
+describe('inside the cook-along', () => {
+  it("Cook lists this recipe's steps once each; the passive parts run on from when the cook moved on", () => {
+    const r1 = { id: 'r1', steps: dal.steps } as unknown as Parameters<typeof orderSteps>[0]
+    expect(orderSteps(r1, plan, null).map((x) => [x.step.id, x.plan?.kind])).toEqual([['d1', 'start'], ['d2', 'step']])
+    // dal put on the cooker 3 min late; the cook moved on to "temper" 3 min after that
+    const [on, whistles] = ids('r1:dal')
+    const dalOn = new Date(plan.sequence.find((s) => s.id === on)!.planned_start).getTime()
+    const p = cookProgress(plan, 'r1', ['d1'], 'd2', dalOn + 5 * MIN, new Date(dalOn + 6 * MIN))
+    expect(p.done).toMatchObject({ [on]: new Date(dalOn + 5 * MIN).toISOString(), ...Object.fromEntries(ids('r2:rice').slice(0, 3).map((id) => [id, expect.any(String)])) })
+    expect(p.started[ids('r1:dal')[3]]).toBe(new Date(dalOn + 5 * MIN).toISOString())
+    const r = replan(plan, p, new Date(dalOn + 6 * MIN), clock)
+    expect(item(r, whistles)).toMatchObject({ status: 'running', start: dalOn + 5 * MIN })
+    expect(r.dishes.find((d) => d.dish === 'Dal')!.late_min).toBe(3)
+  })
+})
+
+describe('a soak put on the evening before', () => {
+  it('is taken as done on plan when the cook-along is opened in the morning', () => {
+    const urad = { id: 'r1:vadai', title: 'Vadai', steps: [step({ id: 'm1', text_en: 'Soak the urad dal.', duration_min: 600 }),
+      step({ id: 'm2', text_en: 'Grind the batter.', duration_min: 15 })] }
+    const p = toCookPlan(schedule([urad], SERVE, [{ name: 'Meena' }]))
+    const grind = p.sequence.find((s) => s.step_id === 'm2')!
+    const at6 = new Date(grind.planned_start).getTime()
+    const r = replan(p, cookProgress(p, 'r1', ['m1'], 'm2', at6, new Date(at6)), new Date(at6), clock)
+    expect(r.late_min).toBe(0)
+    expect(r.now.map((s) => s.label)).toEqual(['Vadai: grind the batter'])
   })
 })

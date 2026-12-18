@@ -2,7 +2,7 @@
 // cooking on its own with how long to go, what comes next, and the live replan (projected finish, how late,
 // suggestions). Pure view over togetherRun.replan; Cook.tsx mounts it with the ?plan= sequence and progress.
 import { useEffect, useState } from 'react'
-import type { CookPlan } from '../lib/planParam'
+import type { TogetherCookPlan as CookPlan } from '../lib/planParam'
 import { replan, type Progress, type Replan } from '../lib/togetherRun'
 import './TogetherNow.css'
 
