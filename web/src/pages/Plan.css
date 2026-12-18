@@ -37,3 +37,8 @@
 .grocery li { display: grid; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .grocery li span { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .grocery a { color: var(--jaggery); font-weight: 600; min-height: 32px; display: inline-flex; align-items: center; }
+/* Add to Google / Outlook, per event */
+.cal-links { font-size: 0.88rem; color: var(--muted); }
+.cal-links a { display: inline-block; min-height: 32px; line-height: 32px; }
+.cal-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 4px; }
+.cal-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }

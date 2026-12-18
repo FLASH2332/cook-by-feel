@@ -1,7 +1,7 @@
 // One client for the whole app. With no VITE_API_URL it runs against demo/mock.ts (labelled demo mode).
 import type {
   Adjustment, Appliance, Aspect, AskView, ChatAnswer, EditChange, FamilyMeasure, Festival, Lang, LibraryItem, LiveState,
-  PantryResult, Plan, RecipeState, TogetherPlan, TogetherRequest,
+  PantryResult, Plan, RecipeState, Reference, TogetherPlan, TogetherRequest, UploadLimits,
 } from './types'
 import { mockApi } from './demo/mock'
 import type { SousReply, SousRequest } from './lib/sousChef/types'
@@ -39,6 +39,9 @@ export interface Api {
   updateLearned(adjId: string, change: { status?: 'proposed' | 'accepted' | 'rejected'; pct?: number }): Promise<void>
   // sous-chef: the cook-along agent (lib/sousChef)
   assist(id: string, req: SousRequest): Promise<SousReply>
+  // Upload limits (MAX_VIDEO_MINUTES, MAX_UPLOAD_MB on the server) and pictures of ingredients and utensils.
+  config(): Promise<UploadLimits>
+  references(q: string, kind: 'ingredient' | 'utensil'): Promise<Reference[]>
 }
 
 const BASE = import.meta.env.VITE_API_URL as string | undefined
@@ -118,6 +121,8 @@ const httpApi: Api = {
   learned: () => call('GET', '/family/learned'),
   updateLearned: (adjId, change) => call('PATCH', `/family/learned/${adjId}`, change),
   assist: (id, req) => call('POST', `/recipes/${id}/assist`, req),
+  config: () => call('GET', '/config'),
+  references: (q, kind) => call('GET', `/references?q=${encodeURIComponent(q)}&kind=${kind}`),
 }
 
 export const api: Api = BASE ? httpApi : mockApi

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { pongal } from '../demo/pongal'
 import {
-  groceryLinks, groceryQuery, icsEscape, icsFold, ingredientLine, isoDuration, mergeShopping, planEvents, toIcs, toJsonLd,
+  googleCalendarUrl, groceryLinks, groceryQuery, icsEscape, icsFold, ingredientLine, isoDuration, mergeShopping,
+  outlookCalendarUrl, planEvents, toIcs, toJsonLd,
   toText,
 } from './export'
 
@@ -110,5 +111,32 @@ describe('planEvents', () => {
     expect(planEvents(plan, 'r1')).toEqual([{ uid: 'r1-2027-01-15T11:00:00+05:30-0@andaaz',
       start: '2027-01-15T11:00:00+05:30', end: '2027-01-15T11:40:00+05:30', title: 'Sakkarai pongal: Cook rice',
       description: 'Sakkarai pongal for 18\n5 whistles ≈ 40 min in an open pot (estimate)' }])
+  })
+})
+
+describe('calendar links', () => {
+  const e = { uid: 'u', start: '2027-01-15T04:00:00.000Z', end: '2027-01-15T04:30:00.000Z',
+    title: 'Pongal: soak the rice & dal', description: 'For 18\nUse the brass pot' }
+
+  it('builds a Google Calendar event form link in UTC', () => {
+    const u = new URL(googleCalendarUrl(e))
+    expect(u.origin + u.pathname).toBe('https://calendar.google.com/calendar/render')
+    expect(Object.fromEntries(u.searchParams)).toEqual({ action: 'TEMPLATE', text: 'Pongal: soak the rice & dal',
+      dates: '20270115T040000Z/20270115T043000Z', details: 'For 18\nUse the brass pot' })
+  })
+
+  it('builds an Outlook compose link', () => {
+    const u = new URL(outlookCalendarUrl(e))
+    expect(u.origin + u.pathname).toBe('https://outlook.live.com/calendar/0/deeplink/compose')
+    expect(Object.fromEntries(u.searchParams)).toEqual({ path: '/calendar/action/compose', rru: 'addevent',
+      subject: 'Pongal: soak the rice & dal', startdt: '2027-01-15T04:00:00Z', enddt: '2027-01-15T04:30:00Z',
+      body: 'For 18\nUse the brass pot' })
+    expect(outlookCalendarUrl(e, 'outlook.office.com')).toMatch(/^https:\/\/outlook\.office\.com\//)
+  })
+
+  it('keeps links short', () => {
+    const long = googleCalendarUrl({ ...e, description: 'x'.repeat(5000) })
+    expect(long.length).toBeLessThan(1100)
+    expect(new URL(long).searchParams.get('details')).toMatch(/…$/)
   })
 })

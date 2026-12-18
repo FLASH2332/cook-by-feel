@@ -4,6 +4,7 @@
     uv run --group local --group media scripts/local.py   # same, with Whisper for speech
 
 Then, in web/:  VITE_API_URL=http://localhost:8000 npm run dev
+For a phone (camera needs HTTPS): PUBLIC_URL=/ here and VITE_API_URL=/api there, behind a tunnel; see docs/LOCAL.md.
 
 The real handlers and Store run unchanged. Only the AWS layer is swapped:
   S3, DynamoDB   moto, in memory; saved to .local/ on Ctrl+C and loaded on the next start
@@ -30,7 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 STATE = ROOT / ".local"
 PORT = int(os.environ.get("PORT", "8000"))
-BASE = f"http://localhost:{PORT}"
+BASE = f"http://localhost:{PORT}"   # where presigned /files/ URLs point; PUBLIC_URL overrides (see _settings)
 
 
 def _settings() -> None:
@@ -41,6 +42,9 @@ def _settings() -> None:
                 k, v = line.split("=", 1)
                 env[k.strip()] = v.strip().strip('"')
     env.update(os.environ)   # the shell wins over .env
+    global BASE
+    # PUBLIC_URL=/ gives same-origin "/files/..." URLs, for the web app's dev proxy (phone over an HTTPS tunnel).
+    BASE = env.get("PUBLIC_URL", BASE).rstrip("/")
     try:
         import faster_whisper  # noqa: F401
         speech = "whisper"
@@ -51,6 +55,8 @@ def _settings() -> None:
     os.environ.update({
         "AWS_REGION": "us-east-1", "AWS_DEFAULT_REGION": "us-east-1", "AWS_ACCESS_KEY_ID": "local",
         "AWS_SECRET_ACCESS_KEY": "local", "BUCKET": "andaaz-local", "TABLE": "andaaz-local",
+        # No aws-chunked checksums: moto reads them a few bytes at a time (a 2 GB upload took many minutes).
+        "AWS_REQUEST_CHECKSUM_CALCULATION": "when_required",
         "STATE_MACHINE_ARN": "local", "LIVE_WORKER": "live-segment", "ANSWER_WORKER": "ask-task",
         "APP_KEY": env.get("ANDAAZ_APP_KEY", "local-dev-key-0000"),
         "LLM_PROVIDER": provider, "GEMINI_API_KEY": env.get("GEMINI_API_KEY", ""),
@@ -64,6 +70,10 @@ def _settings() -> None:
         "MODEL_CACHE": env.get("MODEL_CACHE", "on"), "LLM_RPM": env.get("LLM_RPM", ""),
         "PIPELINE_CONCURRENCY": env.get("PIPELINE_CONCURRENCY", "2"),
         "ASK_TIMEOUT_S": env.get("ASK_TIMEOUT_S", "86400"),
+        "MAX_VIDEO_MINUTES": env.get("MAX_VIDEO_MINUTES", "30"), "MAX_UPLOAD_MB": env.get("MAX_UPLOAD_MB", "2048"),
+        "PREFETCH_REFERENCES": env.get("PREFETCH_REFERENCES", "off"),
+        "MERGE_MAX_TOKENS": env.get("MERGE_MAX_TOKENS", "8000"),
+        "MERGE_RETRY_MAX_TOKENS": env.get("MERGE_RETRY_MAX_TOKENS", "16000"),
     })
 
 
@@ -112,6 +122,11 @@ def _patch_store():
     def init(self):
         real_init(self)
         self.sfn = LocalSfn()
+        # One GET per download: moto reads the whole object for every ranged part, so a 2 GB video in 8 MB
+        # parts would read hundreds of GB.
+        from boto3.s3.transfer import TransferConfig
+        download = self.s3.download_file
+        self.s3.download_file = lambda *args, **kw: download(*args, Config=TransferConfig(multipart_threshold=1 << 40), **kw)
         self.s3.generate_presigned_url = lambda op, Params, ExpiresIn: \
             f"{BASE}/files/{urllib.parse.quote(Params['Key'])}"
 
@@ -151,7 +166,7 @@ def run_pipeline(payload: dict) -> None:
             state = pipeline.prepare(payload, None)
 
             def chunk(c):
-                event = {"id": rid, "chunk": c}
+                event = pipeline.cut({"id": rid, "chunk": c}, None)
                 with ThreadPoolExecutor(2) as both:
                     heard = both.submit(_retried, pipeline.transcribe, event)
                     seen = both.submit(_retried, pipeline.watch, event)
@@ -159,6 +174,7 @@ def run_pipeline(payload: dict) -> None:
 
             with ThreadPoolExecutor(int(os.environ["PIPELINE_CONCURRENCY"])) as pool:
                 state["results"] = list(pool.map(chunk, state["chunks"]))
+            pipeline.join(state, None)
         state = _retried(pipeline.merge, state)
         try:
             illustrate.handler({"id": rid}, None)
@@ -279,17 +295,18 @@ class Handler(BaseHTTPRequestHandler):
             s3.put_object(Bucket=bucket, Key=key, Body=self._body(),
                           ContentType=self.headers.get("content-type", "application/octet-stream"))
             return self._send(200, b"")
+        wanted = self.headers.get("range", "")
+        if wanted.startswith("bytes="):   # video seeking needs range requests
+            # A browser asks for "bytes=N-" (to the end); 8 MB at a time keeps a long video out of memory.
+            start, _, end = wanted[6:].partition("-")
+            wanted = f"bytes={start}-{end or int(start or 0) + 8 * 1024 * 1024 - 1}"
         try:
-            got = s3.get_object(Bucket=bucket, Key=key)
+            got = s3.get_object(Bucket=bucket, Key=key, **({"Range": wanted} if wanted else {}))
         except s3.exceptions.NoSuchKey:
             return self._send(404, b"")
         data, kind = got["Body"].read(), got.get("ContentType", "application/octet-stream")
-        wanted = self.headers.get("range", "")
-        if wanted.startswith("bytes="):   # video seeking needs range requests
-            start, _, end = wanted[6:].partition("-")
-            start, end = int(start or 0), min(int(end) if end else len(data) - 1, len(data) - 1)
-            return self._send(206, data[start:end + 1], kind, {"content-range": f"bytes {start}-{end}/{len(data)}",
-                                                               "accept-ranges": "bytes"})
+        if got.get("ContentRange"):
+            return self._send(206, data, kind, {"content-range": got["ContentRange"], "accept-ranges": "bytes"})
         self._send(200, data, kind, {"accept-ranges": "bytes"})
 
     def _api(self, method: str):
@@ -342,7 +359,7 @@ def main() -> None:
             lambda rid, item, store, event: api._reply(200, {"url": None})
         Handler.routes = _routes()
         server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
-        print(f"Andaaz local API on {BASE}  (model: {os.environ['LLM_PROVIDER']} "
+        print(f"Andaaz local API on http://localhost:{PORT}, files at {BASE or '(same origin)'}/files/  (model: {os.environ['LLM_PROVIDER']} "
               f"{os.environ['VIDEO_MODEL_ID'] or '(set VIDEO_MODEL_ID)'}, speech: {os.environ['SPEECH_PROVIDER']}, "
               f"app key: {'local-dev-key-0000' if os.environ['APP_KEY'] == 'local-dev-key-0000' else 'from .env'})",
               flush=True)

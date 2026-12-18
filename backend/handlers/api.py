@@ -4,7 +4,8 @@ import json
 import os
 import uuid
 
-MAX_BYTES = 500 * 1024 * 1024
+from andaaz import limits
+
 EXTENSIONS = (".mp4", ".mov")
 
 
@@ -34,8 +35,8 @@ def _create(event: dict, store) -> dict:
     extension = os.path.splitext(filename)[1].lower() if isinstance(filename, str) else ""
     if extension not in EXTENSIONS:
         return _error(400, "Upload an .mp4 or .mov video")
-    if type(size) is not int or not 0 < size <= MAX_BYTES:
-        return _error(400, "Videos can be up to 500 MB")
+    if type(size) is not int or not 0 < size <= limits.max_upload_mb() * 1024 * 1024:
+        return _error(400, f"Videos can be up to {limits.max_upload_mb()} MB")
     rid = uuid.uuid4().hex
     # The client's filename never becomes part of the key; only its extension does.
     return _reply(201, {"id": rid, "uploadUrl": store.create(rid, f"source{extension}")})
@@ -45,8 +46,8 @@ def _process(rid: str, item: dict, store) -> dict:
     uploaded = store.head(item["upload_key"])
     if not uploaded:
         return _error(409, "The video has not finished uploading")
-    if uploaded["size"] > MAX_BYTES:
-        return _error(400, "Videos can be up to 500 MB")
+    if uploaded["size"] > limits.max_upload_mb() * 1024 * 1024:
+        return _error(400, f"Videos can be up to {limits.max_upload_mb()} MB")
     if not store.claim(rid):
         return _error(409, "This video is already being processed")
     if not store.reuse_cached(rid, uploaded["etag"]):
@@ -72,6 +73,7 @@ RECIPE_ROUTES = {
 # Routes that don't need a recipe: routeKey -> fn(event, store).
 OTHER_ROUTES = {
     "POST /recipes": lambda event, store: _create(event, store),
+    "GET /config": lambda event, store: _reply(200, limits.config()),   # upload limits for the web app
 }
 # Mutating routes that authenticate with something other than the app key (e.g. Paati's question token).
 KEYLESS_POSTS: set[str] = set()
@@ -122,3 +124,6 @@ RECIPE_ROUTES.update(edits_routes.RECIPE); OTHER_ROUTES.update(edits_routes.OTHE
 # sous-chef: POST /recipes/{id}/assist, the cook-along agent
 from handlers import sous_routes  # noqa: E402
 RECIPE_ROUTES.update(sous_routes.RECIPE)
+# references: pictures of ingredients and utensils from Wikimedia Commons
+from handlers import refs_routes  # noqa: E402
+OTHER_ROUTES.update(refs_routes.OTHER)

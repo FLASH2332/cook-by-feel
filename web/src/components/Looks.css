@@ -1,0 +1,7 @@
+.looks form { display: flex; gap: 8px; margin: 10px 0; }
+.looks form input { flex: 1; min-width: 0; }
+.looks-result { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.looks-result > p { grid-column: 1 / -1; margin: 0; }
+.looks-result figure { margin: 0; }
+.looks-result img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--paper, #f3e6cf); }
+.looks-result figcaption { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }

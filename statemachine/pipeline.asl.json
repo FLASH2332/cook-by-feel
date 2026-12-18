@@ -83,8 +83,25 @@
         "ProcessorConfig": {
           "Mode": "INLINE"
         },
-        "StartAt": "ListenAndWatch",
+        "StartAt": "Cut",
         "States": {
+          "Cut": {
+            "Comment": "Re-encode this chunk's source part: playback piece, small model video, speech audio",
+            "Type": "Task",
+            "Resource": "${CutArn}",
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "Lambda.TooManyRequestsException",
+                  "Lambda.ServiceException"
+                ],
+                "IntervalSeconds": 5,
+                "MaxAttempts": 5,
+                "BackoffRate": 2
+              }
+            ],
+            "Next": "ListenAndWatch"
+          },
           "ListenAndWatch": {
             "Type": "Parallel",
             "End": true,
@@ -139,6 +156,33 @@
         }
       },
       "ResultPath": "$.results",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "MarkFailed"
+        }
+      ],
+      "Next": "JoinPlayback"
+    },
+    "JoinPlayback": {
+      "Comment": "The chunks' playback pieces as one playback.mp4, without re-encoding",
+      "Type": "Task",
+      "Resource": "${JoinArn}",
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.TooManyRequestsException",
+            "Lambda.ServiceException"
+          ],
+          "IntervalSeconds": 5,
+          "MaxAttempts": 5,
+          "BackoffRate": 2
+        }
+      ],
       "Catch": [
         {
           "ErrorEquals": [

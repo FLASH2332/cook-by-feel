@@ -218,3 +218,9 @@ export interface TogetherItem {
 }
 export interface TogetherPlan { serve_at: string; equipment: Equipment; crew: CrewMember[]; warnings: string[] }
 export interface TogetherRequest { equipment?: Partial<Equipment> }
+
+// Upload limits from GET /config, and pictures from GET /references (Wikimedia Commons, with attribution).
+export interface UploadLimits { maxVideoMinutes: number; maxUploadMb: number }
+export interface Reference { title: string; thumb: string; url: string; license: string; author: string }
+// Filled by the pipeline when PREFETCH_REFERENCES=on: lowercase name -> pictures.
+export interface Recipe { references?: Record<string, Reference[]> }

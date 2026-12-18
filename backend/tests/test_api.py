@@ -73,7 +73,7 @@ def test_create_returns_id_and_upload_url(store):
     assert status == 201 and body["uploadUrl"].endswith(body["id"])
 
 
-@pytest.mark.parametrize("patch", [{"consent": False}, {"consent": None}, {"size": 600 * 1024 * 1024},
+@pytest.mark.parametrize("patch", [{"consent": False}, {"consent": None}, {"size": 2049 * 1024 * 1024},
                                    {"size": "big"}, {"filename": "notes.txt"}])
 def test_bad_upload_requests_are_refused(store, patch):
     assert call(store, "POST /recipes", {**GOOD, **patch})[0] == 400
@@ -106,8 +106,18 @@ def test_process_before_the_upload_finished(store):
 
 
 def test_process_checks_the_real_size(store):
-    rid = created(store, size=600 * 1024 * 1024)
+    rid = created(store, size=2049 * 1024 * 1024)
     assert call(store, "POST /recipes/{id}/process", rid=rid)[0] == 400
+
+
+def test_limits_come_from_the_environment(store, monkeypatch):
+    assert call(store, "GET /config", key=None) == (200, {"maxVideoMinutes": 30.0, "maxUploadMb": 2048})
+    assert call(store, "POST /recipes", {**GOOD, "size": 1500 * 1024 * 1024})[0] == 201
+    monkeypatch.setenv("MAX_UPLOAD_MB", "1000")
+    monkeypatch.setenv("MAX_VIDEO_MINUTES", "10")
+    assert call(store, "GET /config", key=None)[1] == {"maxVideoMinutes": 10.0, "maxUploadMb": 1000}
+    status, body = call(store, "POST /recipes", {**GOOD, "size": 1500 * 1024 * 1024})
+    assert status == 400 and "1000 MB" in body["error"]
 
 
 def test_same_video_is_not_processed_twice(store):

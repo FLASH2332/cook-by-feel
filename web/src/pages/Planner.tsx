@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import { CalendarLinks } from '../components/CalendarLinks'
 import { loadRecent, type Recent } from '../components/recent'
 import { download, mergeShopping, planEvents, toIcs } from '../lib/export'
 import type { Festival, Plan } from '../types'
@@ -105,6 +106,21 @@ export default function Planner() {
             toIcs(plans.flatMap((p) => planEvents(p.plan, `${p.entry.id}-${p.date}`))), 'text/calendar')}>Add the week to calendar</button>
           {plans.map((p) => <Link key={`${p.entry.id}-${p.date}`} to={`/recipe/${p.entry.id}/plan`}>{p.entry.title}, {label(p.date)}</Link>)}
         </div>
+        <section>
+          <h2>Add one step at a time</h2>
+          <p className="muted">Opens the step in your Google or Outlook calendar, where you are already signed in.</p>
+          {plans.map((p) => (
+            <details key={`${p.entry.id}-${p.date}`}>
+              <summary>{p.entry.title}, {label(p.date)}</summary>
+              <ul className="cal-list">
+                {planEvents(p.plan, `${p.entry.id}-${p.date}`).map((e) => (
+                  <li key={e.uid}><span>{new Date(e.start).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })} {e.title}</span>
+                    <CalendarLinks event={e} /></li>
+                ))}
+              </ul>
+            </details>
+          ))}
+        </section>
       </>)}
     </main>
   )
