@@ -64,7 +64,9 @@ def prepare(src: Path, out_dir: Path, max_s: float = MAX_DURATION_S) -> dict:
 def _whisper():
     from faster_whisper import WhisperModel
     return WhisperModel(os.environ.get("WHISPER_MODEL", "large-v3-turbo"),
-                        device="cpu", compute_type="int8", local_files_only=True)
+                        device="cpu", compute_type="int8",
+                        # Lambda has the weights baked in; local mode (WHISPER_DOWNLOAD=1) fetches them once.
+                        local_files_only=os.environ.get("WHISPER_DOWNLOAD") != "1")
 
 
 def _is_silent(audio: Path) -> bool:

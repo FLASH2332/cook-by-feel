@@ -99,3 +99,10 @@ Built on five parallel branches (interrupted once by a usage limit and resumed),
 - Recipe library, pantry from a photo, step pictures cut from the video.
 - **Tests:** 294 backend (pytest), 47 web (vitest); `cfn-lint` clean; every page smoke-tested in demo mode with no console errors.
 - **Not verified:** nothing new is deployed; no real-model or end-to-end runs.
+
+## Local testing (Dec 18, branch `local_testing`)
+- Any OpenAI-compatible model API as the provider (`LlmProvider=openai`): OpenAI, OpenRouter, Groq, Together, DeepSeek, Ollama, LM Studio. Video goes as timed frames.
+- Local mode (`scripts/local.py`): the real backend on your computer with moto for S3/DynamoDB and the state machine run in-process; Whisper or no speech; browser voice instead of Polly. Guide: `docs/LOCAL.md`.
+- `scripts/fake_model.py` (canned answers, no key) and `scripts/local_smoke.py` (drives every flow). Verified here: 26/26 flows pass with the fake model, and every web page loads against the local API with no errors.
+- `SPEECH_PROVIDER=none`, and Whisper for Paati's recorded answers (was Transcribe only).
+- **Not verified:** a real OpenAI-compatible server, Ollama, and local Whisper (not reachable from this session).

@@ -68,6 +68,8 @@ def prepare(event, context):
 
 
 def _listen(store, rid: str, chunk: dict) -> list[dict]:
+    if os.environ.get("SPEECH_PROVIDER") == "none":   # local testing without a speech model
+        return []
     if os.environ.get("SPEECH_PROVIDER") == "whisper":
         from media.app import transcribe as run
         with tempfile.TemporaryDirectory() as tmp:

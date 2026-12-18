@@ -229,3 +229,4 @@ __pycache__/
 demo-media/
 CLAUDE.md
 .claude/worktrees/
+.local/

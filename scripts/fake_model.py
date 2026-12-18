@@ -1,0 +1,98 @@
+"""A fake OpenAI-compatible model server with canned sakkarai pongal answers, for trying local mode with no API key.
+
+    uv run scripts/fake_model.py          # http://localhost:8001/v1
+    # .env: LLM_PROVIDER=openai, LLM_BASE_URL=http://localhost:8001/v1, TEXT_MODEL_ID=fake
+
+It recognises each Andaaz prompt by its opening words and answers in the right JSON shape. The answers are
+the same for every video: this tests the plumbing and the UI, not the model.
+"""
+import json
+import re
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+STEP = {"text_hi": "", "text_ta": ""}
+RECIPE = {
+    "title": "Sakkarai pongal (fake model)", "servings": 4,
+    "ingredients": [
+        {"id": "rice", "name": "raw rice", "local_names": ["pachai arisi"], "category": "staple",
+         "amount": {"phrase": "1 cup", "phrase_key": "exact", "min": 1, "max": 1, "unit": "cup", "source": "speech"},
+         "role": "body of the dish",
+         "substitutes": [{"name": "broken rice", "why": "cooks softer", "ratio_note": "same amount",
+                          "changes": "creamier", "for_allergy": False}]},
+        {"id": "dal", "name": "moong dal", "local_names": ["pasi paruppu"], "category": "staple",
+         "amount": {"phrase": "oru kai", "phrase_key": "handful", "source": "video", "frame_s": 4},
+         "role": "creaminess and protein"},
+        {"id": "jaggery", "name": "jaggery", "local_names": ["vellam"], "category": "sweetener",
+         "amount": {"phrase": "rendu katori", "phrase_key": "katori", "count": 2, "source": "speech"},
+         "role": "sweetness"},
+        {"id": "ghee", "name": "ghee", "local_names": ["nei"], "category": "fat",
+         "amount": {"phrase": "konjam", "phrase_key": "a_little", "source": "speech"}, "role": "aroma",
+         "substitutes": [{"name": "coconut oil", "why": "for a milk allergy", "ratio_note": "same amount",
+                          "changes": "coconut flavour", "for_allergy": True}]},
+        {"id": "salt", "name": "salt", "local_names": ["uppu"], "category": "salt",
+         "amount": {"phrase": "konjam", "phrase_key": "to_taste", "source": "speech"},
+         "role": "balances the sweetness"},
+        {"id": "water", "name": "water", "local_names": ["thanni"], "category": "liquid",
+         "amount": {"phrase": "4 cup", "phrase_key": "exact", "min": 4, "max": 4, "unit": "cup", "source": "speech"}},
+    ],
+    "utensils": [{"id": "u1", "name": "pressure cooker", "frame_s": 3}],
+    "steps": [
+        {"id": "s1", **STEP, "text_en": "Wash the rice and dal, add water and pressure cook.", "start_s": 0, "end_s": 4,
+         "ingredient_ids": ["rice", "dal", "water"],
+         "cues": [{"kind": "whistle", "text_en": "3 whistles", "text_hi": "", "text_ta": "", "count": 3}]},
+        {"id": "s2", **STEP, "text_en": "Melt the jaggery and add it with a pinch of salt.", "start_s": 4, "end_s": 7,
+         "ingredient_ids": ["jaggery", "salt"], "duration_min": 5, "duration_source": "video",
+         "cues": [{"kind": "look", "text_en": "Thick and glossy", "text_hi": "", "text_ta": "", "count": None}]},
+        {"id": "s3", **STEP, "text_en": "Pour ghee on top and serve warm.", "start_s": 7, "end_s": 9,
+         "ingredient_ids": ["ghee"]},
+    ],
+    "prep_ahead": [], "variants": [{"name": "Less sweet", "why": "for children", "changes": ["less jaggery"]}],
+}
+
+
+def answer(prompt: str) -> dict:
+    if prompt.startswith("This is a") and "-second clip" in prompt:
+        length = float(re.search(r"This is a (\d+)-second", prompt).group(1))
+        return {"observations": [{"start_s": 0, "end_s": min(3, length), "frame_s": 1, "what": "pours rice into a cooker",
+                                  "text_seen": ["PONNI RAW RICE"], "sounds": [], "utensils": ["pressure cooker"]}]}
+    if prompt.startswith("You are writing a recipe"):
+        return RECIPE
+    if prompt.startswith("You help someone cook"):
+        return {"answer": "Stir until it is thick and glossy, as she does in the video.",
+                "citations": [{"start_s": 4, "end_s": 7}]}
+    if prompt.startswith("A grandmother is cooking"):
+        return {"questions": [{"kind": "amount", "ingredient": "ghee", "urgency": "high",
+                               "text_en": "How much ghee is konjam?", "text_hi": "थोड़ा घी कितना?",
+                               "text_ta": "கொஞ்சம் நெய் என்றால் எவ்வளவு?"}]}
+    if prompt.startswith("A grandmother answered"):
+        numbers = re.findall(r"\d+(?:\.\d+)?", prompt.split("Her answer:", 1)[1].split("\n", 1)[0])
+        return {"understood": bool(numbers), "min": float(numbers[0]) if numbers else None,
+                "max": float(numbers[0]) if numbers else None, "unit": "tbsp", "count": None}
+    if prompt.startswith("This is a photo of an Indian kitchen"):
+        return {"items": [{"name": "moong dal", "local_name": "pasi paruppu", "confidence": "sure"},
+                          {"name": "jaggery", "local_name": None, "confidence": "likely"},
+                          {"name": "rice", "local_name": None, "confidence": "sure"}]}
+    if prompt.startswith("A family has a recipe"):
+        return {"variations": [{"title": "Pongal without ghee", "why": "uses what is there", "uses": ["rice", "jaggery"]}]}
+    return {}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+        texts = [p["text"] for p in body["messages"][0]["content"] if p.get("type") == "text"]
+        # The Andaaz prompt is the last text part (video frames come first).
+        reply = json.dumps(answer(texts[-1] if texts else ""), ensure_ascii=False)
+        out = json.dumps({"choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": reply}}]})
+        self.send_response(200)
+        self.send_header("content-type", "application/json")
+        self.end_headers()
+        self.wfile.write(out.encode())
+
+    def log_message(self, fmt, *args):
+        pass
+
+
+if __name__ == "__main__":
+    print("Fake model on http://localhost:8001/v1", flush=True)
+    ThreadingHTTPServer(("0.0.0.0", 8001), Handler).serve_forever()
