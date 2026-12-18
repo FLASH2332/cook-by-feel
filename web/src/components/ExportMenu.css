@@ -1,0 +1,18 @@
+.export-menu { position: relative; }
+.export-menu > summary { list-style: none; cursor: pointer; }
+.export-menu > summary::-webkit-details-marker { display: none; }
+.export-items { display: grid; gap: 4px; margin-top: 8px; padding: 10px 14px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius); }
+.export-items .link-btn { text-decoration: none; font-weight: 650; font-size: 1rem; text-align: left; display: grid; min-height: var(--tap); align-content: center; }
+.export-items small { display: inline-block; color: var(--muted); font-weight: 400; }
+.print-sheet { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  body > *:not(.print-sheet) { display: none !important; }
+  .print-sheet { display: block; color: #000; font-size: 10.5pt; line-height: 1.35; }
+  .print-sheet h1 { font-size: 18pt; margin: 0 0 4px; }
+  .print-sheet h2 { font-size: 12pt; margin: 12px 0 4px; }
+  .print-sheet ul, .print-sheet ol { margin: 0; padding-left: 18px; }
+  .print-sheet li { margin: 2px 0; break-inside: avoid; }
+  .print-sheet em { color: #444; }
+}

@@ -139,9 +139,11 @@ export interface AskView {
 export interface Festival { id: string; name: string; date: string; defaultServings: number; dishes: string[] }
 
 export interface ShoppingItem { name: string; amount: string; metric: string | null; ingredient_ids: string[] }
-export interface TimelineItem { step_id: string | null; label: string; start_at: string; end_at: string; kind: 'prep' | 'step' }
-export interface Plan { recipe: Recipe; shopping: ShoppingItem[]; timeline: TimelineItem[] }
+export interface TimelineItem { step_id: string | null; label: string; start_at: string; end_at: string; kind: 'prep' | 'step'; note?: string | null }
+export interface Plan { recipe: Recipe; shopping: ShoppingItem[]; timeline: TimelineItem[]; appliance?: Appliance }
 
 export interface ChatAnswer { answer: string; citations: { start_s: number; end_s: number }[]; safety: string[] }
 
 export interface FamilyMeasure { name: string; ml: number; status: 'proposed' | 'accepted' | 'rejected'; source: string }
+
+export type Appliance = 'pressure_cooker' | 'open_pot' | 'electric_cooker' | 'instant_pot'
