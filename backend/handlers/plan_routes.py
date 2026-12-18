@@ -3,6 +3,7 @@ import json
 from datetime import datetime
 
 from andaaz import festivals
+from andaaz.appliance import APPLIANCES, convert
 from andaaz.scaling import scale, shopping_list
 from andaaz.timeline import backward, upcoming
 from handlers.api import _error, _reply
@@ -38,10 +39,15 @@ def _plan(rid, item, store, event) -> dict:
         serve_at = serve_at.replace(tzinfo=festivals.IST)
     if serve_at <= now:
         return _error(400, "Serving time must be in the future")
+    appliance = body.get("appliance") or "pressure_cooker"
+    if appliance not in APPLIANCES:
+        return _error(400, f"appliance must be one of {', '.join(APPLIANCES)}")
     from handlers.assist_routes import recipe_with_family
-    recipe = scale(recipe_with_family(item, store), servings)
-    return _reply(200, {"recipe": recipe, "shopping": shopping_list(recipe),
-                        "timeline": upcoming(backward(recipe, serve_at), now)})
+    recipe, notes = convert(scale(recipe_with_family(item, store), servings), appliance)
+    timeline = [{**t, "note": notes.get(t["step_id"]) if t["kind"] == "step" else None}
+                for t in upcoming(backward(recipe, serve_at), now)]
+    return _reply(200, {"recipe": recipe, "shopping": shopping_list(recipe), "timeline": timeline,
+                        "appliance": appliance})
 
 
 RECIPE = {"POST /recipes/{id}/plan": _plan}

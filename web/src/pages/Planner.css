@@ -1,0 +1,11 @@
+.week-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0; }
+.week { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
+.week li { padding: 10px 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); display: grid; gap: 8px; }
+.week li.is-festival { background: var(--turmeric-wash); border-color: var(--turmeric); }
+.week li.is-sunday { background: var(--leaf-wash); }
+.week header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.week .entry { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+.week .entry input { width: 4.5em; }
+.week select { width: 100%; }
+.week-nav .btn { white-space: nowrap; padding: 8px 14px; min-width: 0; }
+.week-nav b { text-align: center; }

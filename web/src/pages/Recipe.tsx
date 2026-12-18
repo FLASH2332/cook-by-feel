@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { AskBox } from '../components/AskBox'
+import { ExportMenu } from '../components/ExportMenu'
 import { byEye, clock, savedLang, saveLang } from '../components/format'
 import { Ingredients } from '../components/Ingredients'
 import { Questions } from '../components/Questions'
@@ -78,6 +79,7 @@ export default function Recipe() {
       <nav className="recipe-actions">
         <Link className="btn" to={`/recipe/${id}/cook`}>Cook along</Link>
         <Link className="btn btn-quiet" to={`/recipe/${id}/plan`}>Plan for a festival</Link>
+        <ExportMenu id={id} recipe={r} />
       </nav>
 
       {r.notices.map((n) => <p key={n} className="note">{n}</p>)}

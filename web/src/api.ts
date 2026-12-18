@@ -1,6 +1,6 @@
 // One client for the whole app. With no VITE_API_URL it runs against demo/mock.ts (labelled demo mode).
 import type {
-  AskView, ChatAnswer, FamilyMeasure, Festival, Lang, LiveState, Plan, RecipeState,
+  Appliance, AskView, ChatAnswer, FamilyMeasure, Festival, Lang, LiveState, Plan, RecipeState,
 } from './types'
 import { mockApi } from './demo/mock'
 
@@ -19,7 +19,7 @@ export interface Api {
   getAsk(token: string): Promise<AskView>
   answerAsk(token: string, answer: { text?: string; audio?: Blob }): Promise<void>
   festivals(): Promise<Festival[]>
-  plan(id: string, servings: number, serveAt: string, festivalId?: string): Promise<Plan>
+  plan(id: string, servings: number, serveAt: string, festivalId?: string, appliance?: Appliance): Promise<Plan>
   chat(id: string, text: string, stepId: string | null, lang: Lang): Promise<ChatAnswer>
   stepAudio(id: string, stepId: string, lang: 'hi' | 'en'): Promise<string | null>
   family(): Promise<FamilyMeasure[]>
@@ -87,7 +87,8 @@ const httpApi: Api = {
   getAsk: (token) => call('GET', `/ask/${token}`),
   answerAsk: (token, answer) => withAudio(`/ask/${token}`, answer),
   festivals: () => call('GET', '/festivals'),
-  plan: (id, servings, serveAt, festivalId) => call('POST', `/recipes/${id}/plan`, { servings, serveAt, festivalId }),
+  plan: (id, servings, serveAt, festivalId, appliance) =>
+    call('POST', `/recipes/${id}/plan`, { servings, serveAt, festivalId, appliance }),
   chat: (id, text, stepId, lang) => call('POST', `/recipes/${id}/chat`, { text, stepId, lang }),
   stepAudio: async (id, stepId, lang) =>
     (await call<{ url: string }>('GET', `/recipes/${id}/steps/${stepId}/audio?lang=${lang}`)).url,

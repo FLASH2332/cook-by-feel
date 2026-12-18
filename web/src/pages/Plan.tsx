@@ -2,9 +2,15 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { household, metric } from '../components/format'
+import { GroceryLinks } from '../components/GroceryLinks'
 import { addReminder, loadReminders, removeReminder, type Reminder } from '../components/reminders'
-import type { Festival, Plan as PlanT, TimelineItem } from '../types'
+import { download, planEvents, toIcs } from '../lib/export'
+import type { Appliance, Festival, Plan as PlanT, TimelineItem } from '../types'
 import './Plan.css'
+
+const APPLIANCES: [Appliance, string][] = [
+  ['pressure_cooker', 'Pressure cooker'], ['open_pot', 'Open pot'], ['electric_cooker', 'Electric rice cooker'], ['instant_pot', 'Instant Pot'],
+]
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
@@ -19,6 +25,7 @@ export default function Plan() {
   const [error, setError] = useState<string | null>(null)
   const [reminders, setReminders] = useState<Reminder[]>(loadReminders)
   const [copied, setCopied] = useState(false)
+  const [appliance, setAppliance] = useState<Appliance>('pressure_cooker')
 
   useEffect(() => {
     api.festivals().then((fs) => {
@@ -33,7 +40,7 @@ export default function Plan() {
   async function make(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
-    try { setPlan(await api.plan(id, servings, new Date(`${date}T${time}`).toISOString(), festival || undefined)) }
+    try { setPlan(await api.plan(id, servings, new Date(`${date}T${time}`).toISOString(), festival || undefined, appliance)) }
     catch (err) { setError((err as Error).message) }
   }
 
@@ -76,6 +83,14 @@ export default function Plan() {
         </div>
         <label><span>Serve on</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
         <label><span>at</span><input type="time" value={time} onChange={(e) => setTime(e.target.value)} required /></label>
+        <div className="pf-wide">
+          <span>Cooking in</span>
+          <div className="appliances" role="group" aria-label="Cooking in">
+            {APPLIANCES.map(([a, label]) => (
+              <button key={a} type="button" aria-pressed={appliance === a} onClick={() => setAppliance(a)}>{label}</button>
+            ))}
+          </div>
+        </div>
         <button className="btn pf-wide">Make the plan</button>
       </form>
       {error && <p className="error" role="alert">{error}</p>}
@@ -97,6 +112,7 @@ export default function Plan() {
           <h2>Shopping list</h2>
           <pre className="shopping">{listText}</pre>
           <button className="btn btn-quiet" onClick={share}>{copied ? 'Copied' : 'Share the list'}</button>
+          <GroceryLinks items={plan.shopping} ingredients={plan.recipe.ingredients} />
         </section>
 
         <section>
@@ -108,6 +124,7 @@ export default function Plan() {
                 <li key={rid} className={`tl-${t.kind}`}>
                   <time dateTime={t.start_at}>{when(t.start_at)}</time>
                   <p>{t.kind === 'prep' && <span className="chip">ahead</span>} {t.label}</p>
+                  {t.note && <p className="tl-note">{t.note}</p>}
                   {(t.kind === 'prep' || n === firstStep) && new Date(t.start_at).getTime() > now && (remindedIds.has(rid)
                     ? <span className="chip chip-leaf">reminder set</span>
                     : <button className="link-btn" onClick={() => remind(t)}>Remind me</button>)}
@@ -115,6 +132,12 @@ export default function Plan() {
               )
             })}
           </ol>
+          <div className="plan-actions">
+            <button className="btn" onClick={() => download(`${plan.recipe.title} plan.ics`, toIcs(planEvents(plan, id)), 'text/calendar')}>
+              Add to calendar</button>
+            <Link to="/planner">Plan the whole week</Link>
+          </div>
+          <p className="muted">The calendar file puts every step in your phone's calendar with a reminder, so it rings even when Andaaz is closed.</p>
         </section>
       </>)}
 

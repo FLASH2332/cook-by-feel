@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 import pytest
 
 from andaaz import festivals
-from andaaz.appliance import equivalents
+from andaaz.appliance import convert, equivalents
 from andaaz.scaling import scale, shopping_list
 from andaaz.timeline import backward, upcoming
 from handlers.api import handler
@@ -115,8 +115,47 @@ def test_festivals_in_next_year():
 
 
 def test_appliance_equivalents():
-    assert equivalents("Toor dal") == {"whistles": 4, "open_pot_min": 40, "electric_min": 45}
+    assert equivalents("Toor dal") == {"whistles": 4, "open_pot_min": 50, "electric_min": 45, "instant_pot_min": 32}
     assert equivalents("chana", 3)["open_pot_min"] == 45 and equivalents("paneer") is None
+    assert equivalents("rajma")["electric_min"] is None
+
+
+WHISTLE5 = {"kind": "whistle", "text_en": "5 whistles", "text_hi": "", "text_ta": "", "count": 5}
+DAL = ing("i9", "thuvaram paruppu", "staple", amount(), canonical="toor dal")
+
+
+def whistle_recipe(title="Dal", cues=(WHISTLE5,), ids=("i1", "i9")):
+    s = {**step("s1", cues=list(cues)), "ingredient_ids": list(ids)}
+    return {**recipe([RICE, DAL], [s, step("s2", 5)]), "title": title}
+
+
+def test_convert_uses_slowest_ingredient_and_scales_whistles():
+    out, notes = convert(whistle_recipe(), "open_pot")
+    s1 = out["steps"][0]
+    assert s1["duration_min"] == 62  # toor dal 50 min for 4 whistles, she used 5
+    assert notes == {"s1": "5 whistles ≈ 62 min in an open pot (estimate)"}
+    assert s1["cues"][0]["kind"] == "time" and s1["cues"][0]["text_en"] == notes["s1"]
+    assert whistle_recipe()["steps"][0]["duration_min"] is None  # input untouched
+
+
+def test_convert_dish_in_title_and_instant_pot():
+    out, notes = convert(whistle_recipe("Sakkarai Pongal"), "instant_pot")
+    assert out["steps"][0]["duration_min"] == 32
+    assert notes["s1"].startswith("5 whistles ≈ 32 min in an Instant Pot (estimate): 12 min high pressure")
+
+
+def test_convert_unknown_food_and_unadvised_appliance_are_rough():
+    out, notes = convert(whistle_recipe(ids=()), "open_pot")
+    assert out["steps"][0]["duration_min"] == 45 and "rough estimate" in notes["s1"]
+    rajma = {**whistle_recipe(ids=("i9",)), "ingredients": [{**DAL, "canonical": "rajma"}]}
+    out, notes = convert(rajma, "electric_cooker")
+    assert out["steps"][0]["duration_min"] == 45 and "rice cooker may not" in notes["s1"] and "boil hard" in notes["s1"]
+
+
+def test_convert_pressure_cooker_and_no_whistles_unchanged():
+    r = whistle_recipe()
+    assert convert(r, "pressure_cooker") == (r, {})
+    assert convert(whistle_recipe(cues=()), "open_pot")[1] == {}
 
 
 # --- routes ---------------------------------------------------------------------------
@@ -157,6 +196,15 @@ def test_plan_route():
     assert body["timeline"][-1]["end_at"] == LATER
 
 
+def test_plan_with_appliance():
+    item = {**READY, "recipe": whistle_recipe()}
+    status, body = call("POST /recipes/{id}/plan", {"servings": 4, "serveAt": LATER, "appliance": "open_pot"}, item)
+    assert status == 200 and body["appliance"] == "open_pot"
+    first = body["timeline"][0]
+    assert first["note"].startswith("5 whistles ≈ 62 min") and body["timeline"][1]["note"] is None
+    assert call("POST /recipes/{id}/plan", {"servings": 4, "serveAt": LATER}, item)[1]["timeline"][0]["note"] is None
+
+
 def test_plan_from_festival_defaults():
     status, body = call("POST /recipes/{id}/plan", {"festivalId": "sunday-lunch"}, READY)
     assert status == 200 and body["recipe"]["servings"] == 6
@@ -166,7 +214,8 @@ def test_plan_from_festival_defaults():
 @pytest.mark.parametrize("body", [
     {"servings": 0, "serveAt": LATER}, {"servings": 501, "serveAt": LATER}, {"servings": "4", "serveAt": LATER},
     {"servings": 4, "serveAt": "2020-01-01T12:30:00+05:30"}, {"servings": 4, "serveAt": "tomorrow"},
-    {"servings": 4}, {"servings": 4, "serveAt": LATER, "festivalId": "nope"}])
+    {"servings": 4}, {"servings": 4, "serveAt": LATER, "festivalId": "nope"},
+    {"servings": 4, "serveAt": LATER, "appliance": "microwave"}])
 def test_plan_rejects_bad_requests(body):
     assert call("POST /recipes/{id}/plan", body, READY)[0] == 400
 
