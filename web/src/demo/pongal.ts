@@ -19,7 +19,7 @@ const sub = (s: Partial<Substitute> & Pick<Substitute, 'name' | 'why'>): Substit
 
 const step = (s: Partial<Step> & Pick<Step, 'id' | 'text_en' | 'start_s' | 'end_s'>): Step => ({
   text_hi: '', text_ta: '', quote: null, ingredient_ids: [], duration_min: null, duration_source: null,
-  cues: [], flags: [], safety: [], ...s,
+  cues: [], flags: [], safety: [], imageUrl: `/demo/steps/${s.id}.jpg`, ...s,
 })
 
 export const pongal: Recipe = {

@@ -141,6 +141,7 @@ def merge(event, context):
     open_ = [q["id"] for q in recipe["questions"] if q["status"] == "open"]
     store.update(rid, recipe=recipe, status="ASKING" if open_ else "READY",
                  stage="Waiting for Paati's answers" if open_ else "")
+    store.list_recipe(rid, recipe)   # library entry: title, servings, ingredient names
     if event.get("etag"):
         store.remember(event["etag"], rid)
     return {"id": rid, "open": open_}

@@ -202,3 +202,48 @@ def parse_answer(client, model_id: str, question: dict, answer_text: str) -> dic
     prompt = PARSE_ANSWER_PROMPT.format(question=question["text_en"], answer=answer_text, units=", ".join(UNITS))
     text, truncated = _converse(client, model_id, [{"text": prompt}], max_tokens=300)
     return amount_from_reply({} if truncated else _json(text), answer_text)
+
+
+# Pantry from a photo: the model lists what it sees and suggests variations; andaaz.pantry decides.
+PANTRY_PROMPT = """This is a photo of an Indian kitchen shelf, pantry or fridge.
+List every food ingredient you can see. For each give:
+- "name": the ingredient in plain English (e.g. "moong dal", "jaggery", "ghee").
+- "local_name": the name printed on its packet or jar in Tamil, Hindi or English if you can read it, else null.
+- "confidence": "sure" if clearly visible or labelled, "likely" if it probably is, "unsure" if you are guessing.
+Do not list utensils or non-food items. Do not estimate quantities.
+Answer with JSON only:
+{"items": [{"name": "moong dal", "local_name": "pasi paruppu", "confidence": "sure"}]}"""
+
+VARIATIONS_PROMPT = """A family has a recipe written from their grandmother's cooking video, and a pantry photo.
+
+Recipe (JSON):
+{recipe}
+
+In the pantry now: {pantry}
+Missing from the pantry: {missing}
+
+Suggest up to 3 variations of this recipe that can be cooked now. Use only ingredients that are in the pantry
+or in the recipe; salt and water are always available. For each: a short title, one sentence on why it works
+or what changes ("why"), and the list of ingredients it uses ("uses", plain English names).
+Do not give amounts or times. If nothing sensible can be made, give [].
+Answer with JSON only:
+{{"variations": [{{"title": "", "why": "", "uses": ["rice"]}}]}}"""
+
+
+def pantry_items(client, model_id: str, jpeg: bytes) -> list[dict]:
+    text, truncated = _converse(client, model_id, [
+        {"image": {"format": "jpeg", "source": {"bytes": jpeg}}},
+        {"text": PANTRY_PROMPT},
+    ], max_tokens=1500)
+    if truncated:
+        raise ValueError("The pantry list was cut off by the model's output limit")
+    return [i for i in _json(text).get("items", []) if isinstance(i, dict)]
+
+
+def pantry_variations(client, model_id: str, recipe: dict, pantry: list[str], missing: list[str]) -> list[dict]:
+    brief = {"title": recipe["title"], "ingredients": [i["name"] for i in recipe["ingredients"]],
+             "steps": [s["text_en"] for s in recipe["steps"]]}
+    prompt = VARIATIONS_PROMPT.format(recipe=json.dumps(brief, ensure_ascii=False),
+                                      pantry=", ".join(pantry), missing=", ".join(missing) or "nothing")
+    text, truncated = _converse(client, model_id, [{"text": prompt}], max_tokens=800)
+    return [] if truncated else [v for v in _json(text).get("variations", []) if isinstance(v, dict)][:3]

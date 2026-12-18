@@ -46,3 +46,12 @@ def test_video_over_the_length_limit_is_refused(tmp_path):
     ffmpeg("-f", "lavfi", "-i", "testsrc=size=64x64:rate=1:duration=5", "-c:v", "libx264", src)
     with pytest.raises(ValueError, match="longer than"):
         prepare(src, tmp_path / "out", max_s=3)
+
+
+def test_step_thumbnail_is_480_wide_and_none_past_the_end(tmp_path):
+    from media.app import thumbnail
+    src = tmp_path / "v.mp4"
+    ffmpeg("-f", "lavfi", "-i", "testsrc=size=1280x720:rate=10:duration=3", "-pix_fmt", "yuv420p", src)
+    assert thumbnail(src, 1.5, tmp_path / "s1.jpg")
+    assert video_stream(tmp_path / "s1.jpg")["width"] == 480
+    assert not thumbnail(src, 30, tmp_path / "s2.jpg")

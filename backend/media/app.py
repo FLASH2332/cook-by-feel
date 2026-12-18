@@ -95,3 +95,9 @@ def concat(parts: list[Path], dst: Path) -> None:
     listing = dst.with_suffix(".txt")
     listing.write_text("".join(f"file '{p}'\n" for p in parts))
     _ffmpeg("-f", "concat", "-safe", "0", "-i", listing, "-c", "copy", "-movflags", "+faststart", dst)
+
+
+def thumbnail(src: Path, at_s: float, dst: Path, width: int = 480) -> bool:
+    """One JPEG frame at at_s (fast input seek), `width` px wide. False if ffmpeg wrote nothing (past the end)."""
+    _ffmpeg("-ss", at_s, "-i", src, "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "4", dst)
+    return dst.exists()

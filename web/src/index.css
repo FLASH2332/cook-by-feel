@@ -232,3 +232,9 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 .timer.is-up .timer-label { color: #fff; }
 .cook-end h1 { font-size: 36px; margin: 32px 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+
+/* Illustrated steps (stretch): a real frame from Paati's video. */
+.step-img, .cook-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover;
+  border-radius: 10px; background: var(--line); }
+.step-img { max-width: 320px; }
+.cook-img { max-height: 32vh; margin: 0 0 12px; }

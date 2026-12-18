@@ -170,6 +170,7 @@ export default function Cook() {
         {steps.map((s, n) => <li key={s.id} className={n < i ? 'done' : n === i ? 'now' : ''} />)}
       </ol>
       <p className="cook-num">{t(lang, 'step')} {i + 1} <span>{t(lang, 'of')} {steps.length}</span></p>
+      {step.imageUrl && <img className="cook-img" src={step.imageUrl} alt="" width={480} height={270} />}
       <h1 className="cook-text" lang={lang}>{textIn(step, lang)}</h1>
       {lang === 'ta' && <p className="cook-note">{t(lang, 'noTamilVoice')}</p>}
 

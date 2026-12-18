@@ -73,6 +73,8 @@ export interface Step {
   cues: Cue[]
   flags: string[]
   safety: string[]
+  image_key?: string | null   // S3 key of a real video frame (backend only)
+  imageUrl?: string           // presigned URL for that frame, added by GET /recipes/{id}
 }
 
 export interface Question {
@@ -147,3 +149,11 @@ export interface ChatAnswer { answer: string; citations: { start_s: number; end_
 export interface FamilyMeasure { name: string; ml: number; status: 'proposed' | 'accepted' | 'rejected'; source: string }
 
 export type Appliance = 'pressure_cooker' | 'open_pot' | 'electric_cooker' | 'instant_pot'
+// Recipe library and pantry from a photo (stretch).
+export interface LibraryItem {
+  id: string; title: string | null; status: Status; servings: number | null; created_at: string; demo: boolean
+}
+export interface PantryItem { name: string; local_name: string | null; canonical: string; confidence: 'sure' | 'likely' | 'unsure' }
+export interface PantryMatch { recipeId: string; title: string; coverage: number; missing: string[] }
+export interface PantryVariation { title: string; why: string; uses: string[]; flagged: boolean; outside: string[] }
+export interface PantryResult { found: PantryItem[]; matches: PantryMatch[]; variations: PantryVariation[] }

@@ -3,6 +3,7 @@ import type { Api } from '../api'
 import { household, metric } from '../components/format'
 import type { Appliance, FamilyMeasure, LiveState, Plan, Question, RecipeState, TimelineItem } from '../types'
 import { pongal } from './pongal'
+import { demoPantry } from './pantry'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const started = new Map<string, number>()
@@ -118,4 +119,9 @@ export const mockApi: Api = {
   async family() { return family.map((m) => ({ ...m })) },
   async proposeFamily(name, ml) { family.push({ name, ml, status: 'proposed', source: 'added by you' }) },
   async updateFamily(name, change) { Object.assign(family.find((m) => m.name === name)!, change) },
+  async recipes() {
+    return [{ id: pongal.id, title: pongal.title, status: 'READY', servings: pongal.servings,
+      created_at: '2026-12-14T09:30:00+05:30', demo: true }]
+  },
+  async pantry() { await wait(1200); return demoPantry },
 }

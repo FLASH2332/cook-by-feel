@@ -19,9 +19,10 @@ class ThrottlingException(Exception):
 def _part(block: dict) -> dict:
     if "text" in block:
         return {"text": block["text"]}
-    video = block["video"]
-    return {"inline_data": {"mime_type": f"video/{video['format']}",
-                            "data": base64.b64encode(video["source"]["bytes"]).decode()}}
+    kind = "image" if "image" in block else "video"   # Bedrock image/video blocks → inline data
+    media = block[kind]
+    return {"inline_data": {"mime_type": f"{kind}/{media['format']}",
+                            "data": base64.b64encode(media["source"]["bytes"]).decode()}}
 
 
 class GeminiClient:

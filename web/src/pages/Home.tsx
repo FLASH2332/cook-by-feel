@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import { Library } from '../components/Library'
 import './Home.css'
 
 export default function Home() {
@@ -33,6 +34,7 @@ export default function Home() {
           No video handy? <Link to="/recipe/demo-pongal">Open the sakkarai pongal demo recipe</Link>.
         </p>
       )}
+      <Library />
     </main>
   )
 }
