@@ -120,13 +120,19 @@ def _is_silent(audio: Path) -> bool:
     return not samples or max(max(samples), -min(samples)) < SILENCE_PEAK
 
 
+def _prompt() -> str:
+    """Paati's words as Whisper's initial_prompt; WHISPER_PROMPT overrides it, an empty one turns it off."""
+    from andaaz import vocabulary
+    return os.environ.get("WHISPER_PROMPT", vocabulary.whisper_prompt())
+
+
 def transcribe(audio: Path | None, offset_s: float, model=None) -> list[dict]:
     """Speech in a 16 kHz mono wav as segments in whole-video time."""
     # Whisper invents text on silence, so don't ask it.
     if audio is None or _is_silent(audio):
         return []
     segments, _ = (model or _whisper()).transcribe(
-        str(audio), task="transcribe", multilingual=True, vad_filter=True)
+        str(audio), task="transcribe", multilingual=True, vad_filter=True, initial_prompt=_prompt() or None)
     return [{"start_s": round(s.start + offset_s, 2), "end_s": round(s.end + offset_s, 2),
              "text": s.text.strip()} for s in segments if s.text.strip()]
 

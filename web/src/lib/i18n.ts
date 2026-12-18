@@ -54,6 +54,8 @@ const L = {
   serveAt: ['Serve at', 'परोसने का समय', 'பரிமாறும் நேரம்'],
   behind: ['behind', 'पीछे', 'தாமதம்'],
   onTrack: ['On time', 'समय पर', 'நேரத்தில்'],
+  rescueTitle: ['Rescue the dish', 'खाना बचाइए', 'சமையலைக் காப்பாற்றுங்கள்'],
+  rescueSkipped: ['Left out for your allergy', 'एलर्जी के कारण छोड़ा', 'ஒவ்வாமையால் தவிர்க்கப்பட்டது'],
 } satisfies Record<string, [string, string, string]>
 
 export type Label = keyof typeof L

@@ -1,7 +1,7 @@
 // One client for the whole app. With no VITE_API_URL it runs against demo/mock.ts (labelled demo mode).
 import type {
   Adjustment, Appliance, Aspect, AskView, ChatAnswer, EditChange, FamilyMeasure, Festival, Lang, LibraryItem, LiveState,
-  PantryResult, Plan, RecipeState, Reference, TogetherPlan, TogetherRequest, UploadLimits,
+  PantryResult, Plan, RecipeState, Reference, RescueResult, TogetherPlan, TogetherRequest, UploadLimits,
 } from './types'
 import { mockApi } from './demo/mock'
 import type { SousReply, SousRequest } from './lib/sousChef/types'
@@ -42,6 +42,8 @@ export interface Api {
   // Upload limits (MAX_VIDEO_MINUTES, MAX_UPLOAD_MB on the server) and pictures of ingredients and utensils.
   config(): Promise<UploadLimits>
   references(q: string, kind: 'ingredient' | 'utensil'): Promise<Reference[]>
+  // Mistake rescue: "too salty, fix it"
+  rescue(id: string, problem: string, lang: Lang, stepId: string | null, allergic: boolean): Promise<RescueResult>
 }
 
 const BASE = import.meta.env.VITE_API_URL as string | undefined
@@ -123,6 +125,7 @@ const httpApi: Api = {
   assist: (id, req) => call('POST', `/recipes/${id}/assist`, req),
   config: () => call('GET', '/config'),
   references: (q, kind) => call('GET', `/references?q=${encodeURIComponent(q)}&kind=${kind}`),
+  rescue: (id, problem, lang, stepId, allergic) => call('POST', `/recipes/${id}/rescue`, { problem, lang, stepId, allergic }),
 }
 
 export const api: Api = BASE ? httpApi : mockApi

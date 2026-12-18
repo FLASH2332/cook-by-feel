@@ -224,3 +224,14 @@ export interface UploadLimits { maxVideoMinutes: number; maxUploadMb: number }
 export interface Reference { title: string; thumb: string; url: string; license: string; author: string }
 // Filled by the pipeline when PREFETCH_REFERENCES=on: lowercase name -> pictures.
 export interface Recipe { references?: Record<string, Reference[]> }
+
+// Mistake rescue (POST /recipes/{id}/rescue): checked options from a rule table, worded by the model.
+export interface RescueOption { id: string; text: string; why: string; caution: string; suits: string; needs_stove: boolean; minutes: number | null }
+export interface RescueResult {
+  problems: { id: string; label: string }[]
+  options: RescueOption[]
+  filtered: { id: string; do: string; why: string }[]   // left out because they use an allergen of this recipe
+  note: string          // taste and add little by little
+  disclosure: string    // a suggestion, not from Paati's video
+  safety: string[]
+}

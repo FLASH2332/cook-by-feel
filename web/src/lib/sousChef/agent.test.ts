@@ -22,7 +22,7 @@ function setup(s: Partial<CookState> = {}, replies: Partial<SousReply>[] = []) {
   let current = state(s), clock = 0
   const ran: CookAction[] = []
   const ui = { state: () => current, run: (a: CookAction) => { ran.push(a) }, steps: () => FULL_STEPS, plan: () => null,
-    setPlan() {}, playVideo: () => 'playing', pictures: async () => 'shown', ask: async (q: string) => `About ${q}: two katori.` } as CookControllerApi
+    setPlan() {}, playVideo: () => 'playing', pictures: async () => 'shown', ask: async (q: string) => `About ${q}: two katori.`, rescue: async () => 'fixes' } as CookControllerApi
   const requests: SousRequest[] = []
   const assist = vi.fn(async (req: SousRequest) => { requests.push(structuredClone(req)); return reply(replies.shift() ?? { text: 'OK.' }) })
   const agent = new SousChef({ controller: () => ui, assist, now: () => clock })

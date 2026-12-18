@@ -30,6 +30,13 @@ Parameters:
     Type: String
     Default: transcribe
     AllowedValues: [transcribe, whisper]
+  # vocabulary: Transcribe custom vocabulary (Paati's words); off = plain transcription
+  TranscribeVocabulary:
+    Type: String
+    Default: "on"
+    AllowedValues: ["on", "off"]
+    Description: Build and use Transcribe custom vocabularies for Tamil, Hindi and English kitchen words
+  # end vocabulary
   BedrockRegion:
     Type: String
     Default: us-east-1
@@ -297,6 +304,11 @@ Resources:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/recipes/{id}/assist"}
         # end sous-chef
+        # rescue: "too salty, fix it" (checked options from a rule table)
+        Rescue:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/recipes/{id}/rescue"}
+        # end rescue
         # references: pictures of ingredients and utensils (Wikimedia Commons), cached in S3
         References:
           Type: HttpApi
@@ -336,12 +348,13 @@ Resources:
       Environment:
         Variables:
           SPEECH_PROVIDER: !Ref SpeechProvider
+          TRANSCRIBE_VOCABULARY: !Ref TranscribeVocabulary  # vocabulary
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref Table}
         - S3CrudPolicy: {BucketName: !Ref MediaBucket}
         - Statement:
             - Effect: Allow
-              Action: [transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob]
+              Action: [transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob, transcribe:CreateVocabulary, transcribe:GetVocabulary, transcribe:ListVocabularies]  # vocabulary
               Resource: "*"
 
   WatchFunction:
@@ -430,6 +443,7 @@ Resources:
       Environment:
         Variables:
           SPEECH_PROVIDER: !Ref SpeechProvider
+          TRANSCRIBE_VOCABULARY: !Ref TranscribeVocabulary  # vocabulary
           LLM_PROVIDER: !Ref LlmProvider
           GEMINI_API_KEY: !Ref GeminiApiKey
           LLM_BASE_URL: !Ref LlmBaseUrl
@@ -447,7 +461,7 @@ Resources:
                 - !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${VideoModelId}"
                 - !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${TextModelId}"
             - Effect: Allow
-              Action: [transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob]
+              Action: [transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob, transcribe:CreateVocabulary, transcribe:GetVocabulary, transcribe:ListVocabularies]  # vocabulary
               Resource: "*"
 
   # Live cooking: joins the segments into one playback video when she finishes.
@@ -484,6 +498,7 @@ Resources:
           LLM_API_KEY: !Ref LlmApiKey
           BEDROCK_REGION: !Ref BedrockRegion
           TEXT_MODEL_ID: !Ref TextModelId
+          TRANSCRIBE_VOCABULARY: !Ref TranscribeVocabulary  # vocabulary
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref Table}
         - S3CrudPolicy: {BucketName: !Ref MediaBucket}
@@ -494,7 +509,7 @@ Resources:
                 - !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${VideoModelId}"
                 - !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${TextModelId}"
             - Effect: Allow
-              Action: [transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob]
+              Action: [transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob, transcribe:CreateVocabulary, transcribe:GetVocabulary, transcribe:ListVocabularies]  # vocabulary
               Resource: "*"
 
   # long videos: Prepare only splits (stream copy); each Map item re-encodes its own part, then Join concatenates
