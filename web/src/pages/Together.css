@@ -55,3 +55,9 @@
 .tg-tasks p { margin: 0; }
 .tg-tasks.is-big li { padding: 14px 0; font-size: 1.15rem; }
 .tg-tasks.is-big time { font-size: 1.35rem; }
+.tg-start { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 12px 0 8px; }
+.tg-start .tg-summary { margin: 0; }
+.tg-warning { border-left: 4px solid var(--chilli); }
+.tg-tasks li.is-passive { color: var(--muted); }
+.tg-res { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.together .tn { margin-bottom: 16px; }

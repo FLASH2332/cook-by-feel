@@ -1,0 +1,1125 @@
+{
+ "input": {
+  "dishes": [
+   {
+    "id": "r1:sweet",
+    "title": "Sakkarai pongal",
+    "steps": [
+     {
+      "id": "s1",
+      "text_en": "Dry roast the moong dal until it smells nutty.",
+      "text_hi": "",
+      "text_ta": "",
+      "start_s": 0,
+      "end_s": 1,
+      "quote": null,
+      "ingredient_ids": [],
+      "duration_min": 3,
+      "duration_source": null,
+      "cues": [],
+      "flags": [],
+      "safety": []
+     },
+     {
+      "id": "s2",
+      "text_en": "Wash the rice and dal, add water and pressure cook.",
+      "text_hi": "",
+      "text_ta": "",
+      "start_s": 0,
+      "end_s": 1,
+      "quote": null,
+      "ingredient_ids": [],
+      "duration_min": null,
+      "duration_source": null,
+      "cues": [
+       {
+        "kind": "whistle",
+        "text_en": "5 whistles",
+        "text_hi": "",
+        "text_ta": "",
+        "count": 5
+       }
+      ],
+      "flags": [],
+      "safety": []
+     },
+     {
+      "id": "s3",
+      "text_en": "Let the pressure drop on its own, then mash well.",
+      "text_hi": "",
+      "text_ta": "",
+      "start_s": 0,
+      "end_s": 1,
+      "quote": null,
+      "ingredient_ids": [],
+      "duration_min": 10,
+      "duration_source": null,
+      "cues": [],
+      "flags": [],
+      "safety": []
+     },
+     {
+      "id": "s4",
+      "text_en": "Melt the jaggery in a little water and strain it.",
+      "text_hi": "",
+      "text_ta": "",
+      "start_s": 0,
+      "end_s": 1,
+      "quote": null,
+      "ingredient_ids": [],
+      "duration_min": 5,
+      "duration_source": null,
+      "cues": [],
+      "flags": [],
+      "safety": []
+     },
+     {
+      "id": "s5",
+      "text_en": "Add the jaggery syrup to the rice and stir on low heat.",
+      "text_hi": "",
+      "text_ta": "",
+      "start_s": 0,
+      "end_s": 1,
+      "quote": null,
+      "ingredient_ids": [],
+      "duration_min": 5,
+      "duration_source": null,
+      "cues": [],
+      "flags": [],
+      "safety": []
+     },
+     {
+      "id": "s6",
+      "text_en": "Fry cashews in ghee until golden and pour over.",
+      "text_hi": "",
+      "text_ta": "",
+      "start_s": 0,
+      "end_s": 1,
+      "quote": null,
+      "ingredient_ids": [],
+      "duration_min": 2,
+      "duration_source": null,
+      "cues": [],
+      "flags": [],
+      "safety": []
+     },
+     {
+      "id": "s7",
+      "text_en": "Add crushed cardamom, mix and serve warm.",
+      "text_hi": "",
+      "text_ta": "",
+      "start_s": 0,
+      "end_s": 1,
+      "quote": null,
+      "ingredient_ids": [],
+      "duration_min": 5,
+      "duration_source": null,
+      "cues": [],
+      "flags": [],
+      "safety": []
+     }
+    ],
+    "prep_ahead": [
+     {
+      "id": "p1",
+      "text_en": "Buy fresh jaggery and check it is not sticky.",
+      "lead_min": 1440,
+      "step_id": "s4"
+     }
+    ]
+   },
+   {
+    "id": "r1:ven",
+    "title": "Ven pongal",
+    "steps": [
+     {
+      "id": "v1",
+      "text_en": "Pressure cook rice and moong dal with water for ven pongal.",
+      "text_hi": "",
+      "text_ta": "",
+      "start_s": 0,
+      "end_s": 1,
+      "quote": null,
+      "ingredient_ids": [],
+      "duration_min": null,
+      "duration_source": null,
+      "cues": [
+       {
+        "kind": "whistle",
+        "text_en": "4 whistles",
+        "text_hi": "",
+        "text_ta": "",
+        "count": 4
+       }
+      ],
+      "flags": [],
+      "safety": []
+     },
+     {
+      "id": "v2",
+      "text_en": "Fry pepper and cumin in ghee and pour over the mashed pongal.",
+      "text_hi": "",
+      "text_ta": "",
+      "start_s": 0,
+      "end_s": 1,
+      "quote": null,
+      "ingredient_ids": [],
+      "duration_min": 4,
+      "duration_source": null,
+      "cues": [],
+      "flags": [],
+      "safety": []
+     }
+    ],
+    "prep_ahead": []
+   },
+   {
+    "id": "r2:vadai",
+    "title": "Medu vadai",
+    "steps": [
+     {
+      "id": "m1",
+      "text_en": "Soak the urad dal.",
+      "text_hi": "",
+      "text_ta": "",
+      "start_s": 0,
+      "end_s": 1,
+      "quote": null,
+      "ingredient_ids": [],
+      "duration_min": 480,
+      "duration_source": null,
+      "cues": [],
+      "flags": [],
+      "safety": []
+     },
+     {
+      "id": "m2",
+      "text_en": "Grind the urad dal to a fluffy batter with a little salt.",
+      "text_hi": "",
+      "text_ta": "",
+      "start_s": 0,
+      "end_s": 1,
+      "quote": null,
+      "ingredient_ids": [],
+      "duration_min": 15,
+      "duration_source": null,
+      "cues": [],
+      "flags": [],
+      "safety": []
+     },
+     {
+      "id": "m3",
+      "text_en": "Shape the vadai and fry in hot oil until golden.",
+      "text_hi": "",
+      "text_ta": "",
+      "start_s": 0,
+      "end_s": 1,
+      "quote": null,
+      "ingredient_ids": [],
+      "duration_min": 20,
+      "duration_source": null,
+      "cues": [],
+      "flags": [],
+      "safety": [
+       "Hot oil"
+      ]
+     }
+    ],
+    "prep_ahead": [
+     {
+      "id": "p2",
+      "text_en": "Chop the onions.",
+      "lead_min": 30,
+      "step_id": "m3"
+     }
+    ]
+   }
+  ],
+  "serve_at": "2027-01-15T08:30:00+05:30",
+  "crew": [
+   {
+    "name": "Meena",
+    "beginner": false
+   },
+   {
+    "name": "Kavya",
+    "beginner": true
+   }
+  ],
+  "equipment": {
+   "burners": 2,
+   "cookers": 1
+  },
+  "now": "2027-01-15T05:00:00+05:30"
+ },
+ "expected": {
+  "timeline": [
+   {
+    "id": "r1:sweet:p1:0",
+    "step_id": "p1",
+    "dish_id": "r1:sweet",
+    "dish": "Sakkarai pongal",
+    "label": "Sakkarai pongal: buy fresh jaggery and check it is not sticky (at least 24 h before)",
+    "what": "buy fresh jaggery and check it is not sticky (at least 24 h before)",
+    "helper": "Kavya",
+    "start_at": "2027-01-14T08:00:00+05:30",
+    "end_at": "2027-01-14T08:05:00+05:30",
+    "minutes": 5,
+    "passive": false,
+    "kind": "prep",
+    "split_of": null,
+    "resource": [],
+    "safety": false,
+    "timer": null,
+    "for_step": "s4",
+    "lead_min": 1440
+   },
+   {
+    "id": "r2:vadai:m1:0",
+    "step_id": "m1",
+    "dish_id": "r2:vadai",
+    "dish": "Medu vadai",
+    "label": "Medu vadai: put it to soak",
+    "what": "put it to soak",
+    "helper": "Meena",
+    "start_at": "2027-01-14T20:58:00+05:30",
+    "end_at": "2027-01-14T21:00:00+05:30",
+    "minutes": 2,
+    "passive": false,
+    "kind": "start",
+    "split_of": "m1",
+    "resource": [],
+    "safety": false,
+    "timer": null
+   },
+   {
+    "id": "r2:vadai:m1:1",
+    "step_id": "m1",
+    "dish_id": "r2:vadai",
+    "dish": "Medu vadai",
+    "label": "Medu vadai: soak (passive, ≈ 10 h 55 min, from the evening)",
+    "what": "soak (passive, ≈ 10 h 55 min, from the evening)",
+    "helper": "Meena",
+    "start_at": "2027-01-14T21:00:00+05:30",
+    "end_at": "2027-01-15T07:55:00+05:30",
+    "minutes": 655,
+    "passive": true,
+    "kind": "wait",
+    "split_of": "m1",
+    "resource": [],
+    "safety": false,
+    "timer": {
+     "name": "Medu vadai: soak",
+     "minutes": 655
+    }
+   },
+   {
+    "id": "r1:sweet:s1:0",
+    "step_id": "s1",
+    "dish_id": "r1:sweet",
+    "dish": "Sakkarai pongal",
+    "label": "Sakkarai pongal: dry roast the moong dal until it smells nutty",
+    "what": "dry roast the moong dal until it smells nutty",
+    "helper": "Kavya",
+    "start_at": "2027-01-15T07:21:00+05:30",
+    "end_at": "2027-01-15T07:24:00+05:30",
+    "minutes": 3,
+    "passive": false,
+    "kind": "step",
+    "split_of": null,
+    "resource": [
+     "burner"
+    ],
+    "safety": false,
+    "timer": null
+   },
+   {
+    "id": "r1:sweet:s2:0",
+    "step_id": "s2",
+    "dish_id": "r1:sweet",
+    "dish": "Sakkarai pongal",
+    "label": "Sakkarai pongal: put it on the cooker",
+    "what": "put it on the cooker",
+    "helper": "Kavya",
+    "start_at": "2027-01-15T07:24:00+05:30",
+    "end_at": "2027-01-15T07:26:00+05:30",
+    "minutes": 2,
+    "passive": false,
+    "kind": "start",
+    "split_of": "s2",
+    "resource": [
+     "cooker",
+     "burner"
+    ],
+    "safety": false,
+    "timer": null
+   },
+   {
+    "id": "r1:sweet:s2:1",
+    "step_id": "s2",
+    "dish_id": "r1:sweet",
+    "dish": "Sakkarai pongal",
+    "label": "Sakkarai pongal: pressure-cook (passive, 5 whistles ≈ 13 min), then turn off the heat",
+    "what": "pressure-cook (passive, 5 whistles ≈ 13 min), then turn off the heat",
+    "helper": "Kavya",
+    "start_at": "2027-01-15T07:26:00+05:30",
+    "end_at": "2027-01-15T07:39:00+05:30",
+    "minutes": 13,
+    "passive": true,
+    "kind": "wait",
+    "split_of": "s2",
+    "resource": [
+     "cooker",
+     "burner"
+    ],
+    "safety": false,
+    "timer": {
+     "name": "Sakkarai pongal: whistles",
+     "minutes": 13
+    }
+   },
+   {
+    "id": "r2:vadai:p2:0",
+    "step_id": "p2",
+    "dish_id": "r2:vadai",
+    "dish": "Medu vadai",
+    "label": "Medu vadai: chop the onions (at least 30 min before)",
+    "what": "chop the onions (at least 30 min before)",
+    "helper": "Meena",
+    "start_at": "2027-01-15T07:35:00+05:30",
+    "end_at": "2027-01-15T07:40:00+05:30",
+    "minutes": 5,
+    "passive": false,
+    "kind": "prep",
+    "split_of": null,
+    "resource": [],
+    "safety": false,
+    "timer": null,
+    "for_step": "m3",
+    "lead_min": 30
+   },
+   {
+    "id": "r1:sweet:s2:2",
+    "step_id": "s2",
+    "dish_id": "r1:sweet",
+    "dish": "Sakkarai pongal",
+    "label": "Sakkarai pongal: let the pressure drop (passive, 10 min)",
+    "what": "let the pressure drop (passive, 10 min)",
+    "helper": "Kavya",
+    "start_at": "2027-01-15T07:39:00+05:30",
+    "end_at": "2027-01-15T07:49:00+05:30",
+    "minutes": 10,
+    "passive": true,
+    "kind": "wait",
+    "split_of": "s2",
+    "resource": [
+     "cooker"
+    ],
+    "safety": false,
+    "timer": {
+     "name": "Sakkarai pongal: pressure drop",
+     "minutes": 10
+    }
+   },
+   {
+    "id": "r1:sweet:s3:0",
+    "step_id": "s3",
+    "dish_id": "r1:sweet",
+    "dish": "Sakkarai pongal",
+    "label": "Sakkarai pongal: let the pressure drop on its own (passive, 7 min)",
+    "what": "let the pressure drop on its own (passive, 7 min)",
+    "helper": "Kavya",
+    "start_at": "2027-01-15T07:49:00+05:30",
+    "end_at": "2027-01-15T07:56:00+05:30",
+    "minutes": 7,
+    "passive": true,
+    "kind": "wait",
+    "split_of": "s3",
+    "resource": [
+     "cooker"
+    ],
+    "safety": false,
+    "timer": {
+     "name": "Sakkarai pongal: pressure drop",
+     "minutes": 7
+    }
+   },
+   {
+    "id": "r2:vadai:m2:0",
+    "step_id": "m2",
+    "dish_id": "r2:vadai",
+    "dish": "Medu vadai",
+    "label": "Medu vadai: grind the urad dal to a fluffy batter with a little salt",
+    "what": "grind the urad dal to a fluffy batter with a little salt",
+    "helper": "Meena",
+    "start_at": "2027-01-15T07:55:00+05:30",
+    "end_at": "2027-01-15T08:10:00+05:30",
+    "minutes": 15,
+    "passive": false,
+    "kind": "step",
+    "split_of": null,
+    "resource": [],
+    "safety": false,
+    "timer": null
+   },
+   {
+    "id": "r1:sweet:s3:1",
+    "step_id": "s3",
+    "dish_id": "r1:sweet",
+    "dish": "Sakkarai pongal",
+    "label": "Sakkarai pongal: mash well",
+    "what": "mash well",
+    "helper": "Kavya",
+    "start_at": "2027-01-15T07:56:00+05:30",
+    "end_at": "2027-01-15T07:59:00+05:30",
+    "minutes": 3,
+    "passive": false,
+    "kind": "finish",
+    "split_of": "s3",
+    "resource": [],
+    "safety": false,
+    "timer": null
+   },
+   {
+    "id": "r1:ven:v1:0",
+    "step_id": "v1",
+    "dish_id": "r1:ven",
+    "dish": "Ven pongal",
+    "label": "Ven pongal: put it on the cooker",
+    "what": "put it on the cooker",
+    "helper": "Kavya",
+    "start_at": "2027-01-15T07:59:00+05:30",
+    "end_at": "2027-01-15T08:01:00+05:30",
+    "minutes": 2,
+    "passive": false,
+    "kind": "start",
+    "split_of": "v1",
+    "resource": [
+     "cooker",
+     "burner"
+    ],
+    "safety": false,
+    "timer": null
+   },
+   {
+    "id": "r1:ven:v1:1",
+    "step_id": "v1",
+    "dish_id": "r1:ven",
+    "dish": "Ven pongal",
+    "label": "Ven pongal: pressure-cook (passive, 4 whistles ≈ 10 min), then turn off the heat",
+    "what": "pressure-cook (passive, 4 whistles ≈ 10 min), then turn off the heat",
+    "helper": "Kavya",
+    "start_at": "2027-01-15T08:01:00+05:30",
+    "end_at": "2027-01-15T08:11:00+05:30",
+    "minutes": 10,
+    "passive": true,
+    "kind": "wait",
+    "split_of": "v1",
+    "resource": [
+     "cooker",
+     "burner"
+    ],
+    "safety": false,
+    "timer": {
+     "name": "Ven pongal: whistles",
+     "minutes": 10
+    }
+   },
+   {
+    "id": "r1:sweet:s4:0",
+    "step_id": "s4",
+    "dish_id": "r1:sweet",
+    "dish": "Sakkarai pongal",
+    "label": "Sakkarai pongal: melt the jaggery in a little water and strain it",
+    "what": "melt the jaggery in a little water and strain it",
+    "helper": "Kavya",
+    "start_at": "2027-01-15T08:05:00+05:30",
+    "end_at": "2027-01-15T08:10:00+05:30",
+    "minutes": 5,
+    "passive": false,
+    "kind": "step",
+    "split_of": null,
+    "resource": [
+     "burner"
+    ],
+    "safety": false,
+    "timer": null
+   },
+   {
+    "id": "r2:vadai:m3:0",
+    "step_id": "m3",
+    "dish_id": "r2:vadai",
+    "dish": "Medu vadai",
+    "label": "Medu vadai: shape the vadai and fry in hot oil until golden",
+    "what": "shape the vadai and fry in hot oil until golden",
+    "helper": "Meena",
+    "start_at": "2027-01-15T08:10:00+05:30",
+    "end_at": "2027-01-15T08:30:00+05:30",
+    "minutes": 20,
+    "passive": false,
+    "kind": "step",
+    "split_of": null,
+    "resource": [
+     "burner"
+    ],
+    "safety": true,
+    "timer": null
+   },
+   {
+    "id": "r1:ven:v1:2",
+    "step_id": "v1",
+    "dish_id": "r1:ven",
+    "dish": "Ven pongal",
+    "label": "Ven pongal: let the pressure drop (passive, 10 min)",
+    "what": "let the pressure drop (passive, 10 min)",
+    "helper": "Kavya",
+    "start_at": "2027-01-15T08:11:00+05:30",
+    "end_at": "2027-01-15T08:21:00+05:30",
+    "minutes": 10,
+    "passive": true,
+    "kind": "wait",
+    "split_of": "v1",
+    "resource": [
+     "cooker"
+    ],
+    "safety": false,
+    "timer": {
+     "name": "Ven pongal: pressure drop",
+     "minutes": 10
+    }
+   },
+   {
+    "id": "r1:sweet:s5:0",
+    "step_id": "s5",
+    "dish_id": "r1:sweet",
+    "dish": "Sakkarai pongal",
+    "label": "Sakkarai pongal: add the jaggery syrup to the rice and stir on low heat",
+    "what": "add the jaggery syrup to the rice and stir on low heat",
+    "helper": "Kavya",
+    "start_at": "2027-01-15T08:14:00+05:30",
+    "end_at": "2027-01-15T08:19:00+05:30",
+    "minutes": 5,
+    "passive": false,
+    "kind": "step",
+    "split_of": null,
+    "resource": [
+     "burner"
+    ],
+    "safety": false,
+    "timer": null
+   },
+   {
+    "id": "r1:sweet:s6:0",
+    "step_id": "s6",
+    "dish_id": "r1:sweet",
+    "dish": "Sakkarai pongal",
+    "label": "Sakkarai pongal: fry cashews in ghee until golden and pour over",
+    "what": "fry cashews in ghee until golden and pour over",
+    "helper": "Kavya",
+    "start_at": "2027-01-15T08:19:00+05:30",
+    "end_at": "2027-01-15T08:21:00+05:30",
+    "minutes": 2,
+    "passive": false,
+    "kind": "step",
+    "split_of": null,
+    "resource": [
+     "burner"
+    ],
+    "safety": false,
+    "timer": null
+   },
+   {
+    "id": "r1:ven:v2:0",
+    "step_id": "v2",
+    "dish_id": "r1:ven",
+    "dish": "Ven pongal",
+    "label": "Ven pongal: fry pepper and cumin in ghee and pour over the mashed pongal",
+    "what": "fry pepper and cumin in ghee and pour over the mashed pongal",
+    "helper": "Kavya",
+    "start_at": "2027-01-15T08:21:00+05:30",
+    "end_at": "2027-01-15T08:25:00+05:30",
+    "minutes": 4,
+    "passive": false,
+    "kind": "step",
+    "split_of": null,
+    "resource": [
+     "burner"
+    ],
+    "safety": false,
+    "timer": null
+   },
+   {
+    "id": "r1:sweet:s7:0",
+    "step_id": "s7",
+    "dish_id": "r1:sweet",
+    "dish": "Sakkarai pongal",
+    "label": "Sakkarai pongal: add crushed cardamom, mix and serve warm",
+    "what": "add crushed cardamom, mix and serve warm",
+    "helper": "Kavya",
+    "start_at": "2027-01-15T08:25:00+05:30",
+    "end_at": "2027-01-15T08:30:00+05:30",
+    "minutes": 5,
+    "passive": false,
+    "kind": "step",
+    "split_of": null,
+    "resource": [],
+    "safety": false,
+    "timer": null
+   }
+  ],
+  "perHelper": {
+   "Meena": [
+    {
+     "id": "r2:vadai:m1:0",
+     "step_id": "m1",
+     "dish_id": "r2:vadai",
+     "dish": "Medu vadai",
+     "label": "Medu vadai: put it to soak",
+     "what": "put it to soak",
+     "helper": "Meena",
+     "start_at": "2027-01-14T20:58:00+05:30",
+     "end_at": "2027-01-14T21:00:00+05:30",
+     "minutes": 2,
+     "passive": false,
+     "kind": "start",
+     "split_of": "m1",
+     "resource": [],
+     "safety": false,
+     "timer": null
+    },
+    {
+     "id": "r2:vadai:m1:1",
+     "step_id": "m1",
+     "dish_id": "r2:vadai",
+     "dish": "Medu vadai",
+     "label": "Medu vadai: soak (passive, ≈ 10 h 55 min, from the evening)",
+     "what": "soak (passive, ≈ 10 h 55 min, from the evening)",
+     "helper": "Meena",
+     "start_at": "2027-01-14T21:00:00+05:30",
+     "end_at": "2027-01-15T07:55:00+05:30",
+     "minutes": 655,
+     "passive": true,
+     "kind": "wait",
+     "split_of": "m1",
+     "resource": [],
+     "safety": false,
+     "timer": {
+      "name": "Medu vadai: soak",
+      "minutes": 655
+     }
+    },
+    {
+     "id": "r2:vadai:p2:0",
+     "step_id": "p2",
+     "dish_id": "r2:vadai",
+     "dish": "Medu vadai",
+     "label": "Medu vadai: chop the onions (at least 30 min before)",
+     "what": "chop the onions (at least 30 min before)",
+     "helper": "Meena",
+     "start_at": "2027-01-15T07:35:00+05:30",
+     "end_at": "2027-01-15T07:40:00+05:30",
+     "minutes": 5,
+     "passive": false,
+     "kind": "prep",
+     "split_of": null,
+     "resource": [],
+     "safety": false,
+     "timer": null,
+     "for_step": "m3",
+     "lead_min": 30
+    },
+    {
+     "id": "r2:vadai:m2:0",
+     "step_id": "m2",
+     "dish_id": "r2:vadai",
+     "dish": "Medu vadai",
+     "label": "Medu vadai: grind the urad dal to a fluffy batter with a little salt",
+     "what": "grind the urad dal to a fluffy batter with a little salt",
+     "helper": "Meena",
+     "start_at": "2027-01-15T07:55:00+05:30",
+     "end_at": "2027-01-15T08:10:00+05:30",
+     "minutes": 15,
+     "passive": false,
+     "kind": "step",
+     "split_of": null,
+     "resource": [],
+     "safety": false,
+     "timer": null
+    },
+    {
+     "id": "r2:vadai:m3:0",
+     "step_id": "m3",
+     "dish_id": "r2:vadai",
+     "dish": "Medu vadai",
+     "label": "Medu vadai: shape the vadai and fry in hot oil until golden",
+     "what": "shape the vadai and fry in hot oil until golden",
+     "helper": "Meena",
+     "start_at": "2027-01-15T08:10:00+05:30",
+     "end_at": "2027-01-15T08:30:00+05:30",
+     "minutes": 20,
+     "passive": false,
+     "kind": "step",
+     "split_of": null,
+     "resource": [
+      "burner"
+     ],
+     "safety": true,
+     "timer": null
+    }
+   ],
+   "Kavya": [
+    {
+     "id": "r1:sweet:p1:0",
+     "step_id": "p1",
+     "dish_id": "r1:sweet",
+     "dish": "Sakkarai pongal",
+     "label": "Sakkarai pongal: buy fresh jaggery and check it is not sticky (at least 24 h before)",
+     "what": "buy fresh jaggery and check it is not sticky (at least 24 h before)",
+     "helper": "Kavya",
+     "start_at": "2027-01-14T08:00:00+05:30",
+     "end_at": "2027-01-14T08:05:00+05:30",
+     "minutes": 5,
+     "passive": false,
+     "kind": "prep",
+     "split_of": null,
+     "resource": [],
+     "safety": false,
+     "timer": null,
+     "for_step": "s4",
+     "lead_min": 1440
+    },
+    {
+     "id": "r1:sweet:s1:0",
+     "step_id": "s1",
+     "dish_id": "r1:sweet",
+     "dish": "Sakkarai pongal",
+     "label": "Sakkarai pongal: dry roast the moong dal until it smells nutty",
+     "what": "dry roast the moong dal until it smells nutty",
+     "helper": "Kavya",
+     "start_at": "2027-01-15T07:21:00+05:30",
+     "end_at": "2027-01-15T07:24:00+05:30",
+     "minutes": 3,
+     "passive": false,
+     "kind": "step",
+     "split_of": null,
+     "resource": [
+      "burner"
+     ],
+     "safety": false,
+     "timer": null
+    },
+    {
+     "id": "r1:sweet:s2:0",
+     "step_id": "s2",
+     "dish_id": "r1:sweet",
+     "dish": "Sakkarai pongal",
+     "label": "Sakkarai pongal: put it on the cooker",
+     "what": "put it on the cooker",
+     "helper": "Kavya",
+     "start_at": "2027-01-15T07:24:00+05:30",
+     "end_at": "2027-01-15T07:26:00+05:30",
+     "minutes": 2,
+     "passive": false,
+     "kind": "start",
+     "split_of": "s2",
+     "resource": [
+      "cooker",
+      "burner"
+     ],
+     "safety": false,
+     "timer": null
+    },
+    {
+     "id": "r1:sweet:s2:1",
+     "step_id": "s2",
+     "dish_id": "r1:sweet",
+     "dish": "Sakkarai pongal",
+     "label": "Sakkarai pongal: pressure-cook (passive, 5 whistles ≈ 13 min), then turn off the heat",
+     "what": "pressure-cook (passive, 5 whistles ≈ 13 min), then turn off the heat",
+     "helper": "Kavya",
+     "start_at": "2027-01-15T07:26:00+05:30",
+     "end_at": "2027-01-15T07:39:00+05:30",
+     "minutes": 13,
+     "passive": true,
+     "kind": "wait",
+     "split_of": "s2",
+     "resource": [
+      "cooker",
+      "burner"
+     ],
+     "safety": false,
+     "timer": {
+      "name": "Sakkarai pongal: whistles",
+      "minutes": 13
+     }
+    },
+    {
+     "id": "r1:sweet:s2:2",
+     "step_id": "s2",
+     "dish_id": "r1:sweet",
+     "dish": "Sakkarai pongal",
+     "label": "Sakkarai pongal: let the pressure drop (passive, 10 min)",
+     "what": "let the pressure drop (passive, 10 min)",
+     "helper": "Kavya",
+     "start_at": "2027-01-15T07:39:00+05:30",
+     "end_at": "2027-01-15T07:49:00+05:30",
+     "minutes": 10,
+     "passive": true,
+     "kind": "wait",
+     "split_of": "s2",
+     "resource": [
+      "cooker"
+     ],
+     "safety": false,
+     "timer": {
+      "name": "Sakkarai pongal: pressure drop",
+      "minutes": 10
+     }
+    },
+    {
+     "id": "r1:sweet:s3:0",
+     "step_id": "s3",
+     "dish_id": "r1:sweet",
+     "dish": "Sakkarai pongal",
+     "label": "Sakkarai pongal: let the pressure drop on its own (passive, 7 min)",
+     "what": "let the pressure drop on its own (passive, 7 min)",
+     "helper": "Kavya",
+     "start_at": "2027-01-15T07:49:00+05:30",
+     "end_at": "2027-01-15T07:56:00+05:30",
+     "minutes": 7,
+     "passive": true,
+     "kind": "wait",
+     "split_of": "s3",
+     "resource": [
+      "cooker"
+     ],
+     "safety": false,
+     "timer": {
+      "name": "Sakkarai pongal: pressure drop",
+      "minutes": 7
+     }
+    },
+    {
+     "id": "r1:sweet:s3:1",
+     "step_id": "s3",
+     "dish_id": "r1:sweet",
+     "dish": "Sakkarai pongal",
+     "label": "Sakkarai pongal: mash well",
+     "what": "mash well",
+     "helper": "Kavya",
+     "start_at": "2027-01-15T07:56:00+05:30",
+     "end_at": "2027-01-15T07:59:00+05:30",
+     "minutes": 3,
+     "passive": false,
+     "kind": "finish",
+     "split_of": "s3",
+     "resource": [],
+     "safety": false,
+     "timer": null
+    },
+    {
+     "id": "r1:ven:v1:0",
+     "step_id": "v1",
+     "dish_id": "r1:ven",
+     "dish": "Ven pongal",
+     "label": "Ven pongal: put it on the cooker",
+     "what": "put it on the cooker",
+     "helper": "Kavya",
+     "start_at": "2027-01-15T07:59:00+05:30",
+     "end_at": "2027-01-15T08:01:00+05:30",
+     "minutes": 2,
+     "passive": false,
+     "kind": "start",
+     "split_of": "v1",
+     "resource": [
+      "cooker",
+      "burner"
+     ],
+     "safety": false,
+     "timer": null
+    },
+    {
+     "id": "r1:ven:v1:1",
+     "step_id": "v1",
+     "dish_id": "r1:ven",
+     "dish": "Ven pongal",
+     "label": "Ven pongal: pressure-cook (passive, 4 whistles ≈ 10 min), then turn off the heat",
+     "what": "pressure-cook (passive, 4 whistles ≈ 10 min), then turn off the heat",
+     "helper": "Kavya",
+     "start_at": "2027-01-15T08:01:00+05:30",
+     "end_at": "2027-01-15T08:11:00+05:30",
+     "minutes": 10,
+     "passive": true,
+     "kind": "wait",
+     "split_of": "v1",
+     "resource": [
+      "cooker",
+      "burner"
+     ],
+     "safety": false,
+     "timer": {
+      "name": "Ven pongal: whistles",
+      "minutes": 10
+     }
+    },
+    {
+     "id": "r1:sweet:s4:0",
+     "step_id": "s4",
+     "dish_id": "r1:sweet",
+     "dish": "Sakkarai pongal",
+     "label": "Sakkarai pongal: melt the jaggery in a little water and strain it",
+     "what": "melt the jaggery in a little water and strain it",
+     "helper": "Kavya",
+     "start_at": "2027-01-15T08:05:00+05:30",
+     "end_at": "2027-01-15T08:10:00+05:30",
+     "minutes": 5,
+     "passive": false,
+     "kind": "step",
+     "split_of": null,
+     "resource": [
+      "burner"
+     ],
+     "safety": false,
+     "timer": null
+    },
+    {
+     "id": "r1:ven:v1:2",
+     "step_id": "v1",
+     "dish_id": "r1:ven",
+     "dish": "Ven pongal",
+     "label": "Ven pongal: let the pressure drop (passive, 10 min)",
+     "what": "let the pressure drop (passive, 10 min)",
+     "helper": "Kavya",
+     "start_at": "2027-01-15T08:11:00+05:30",
+     "end_at": "2027-01-15T08:21:00+05:30",
+     "minutes": 10,
+     "passive": true,
+     "kind": "wait",
+     "split_of": "v1",
+     "resource": [
+      "cooker"
+     ],
+     "safety": false,
+     "timer": {
+      "name": "Ven pongal: pressure drop",
+      "minutes": 10
+     }
+    },
+    {
+     "id": "r1:sweet:s5:0",
+     "step_id": "s5",
+     "dish_id": "r1:sweet",
+     "dish": "Sakkarai pongal",
+     "label": "Sakkarai pongal: add the jaggery syrup to the rice and stir on low heat",
+     "what": "add the jaggery syrup to the rice and stir on low heat",
+     "helper": "Kavya",
+     "start_at": "2027-01-15T08:14:00+05:30",
+     "end_at": "2027-01-15T08:19:00+05:30",
+     "minutes": 5,
+     "passive": false,
+     "kind": "step",
+     "split_of": null,
+     "resource": [
+      "burner"
+     ],
+     "safety": false,
+     "timer": null
+    },
+    {
+     "id": "r1:sweet:s6:0",
+     "step_id": "s6",
+     "dish_id": "r1:sweet",
+     "dish": "Sakkarai pongal",
+     "label": "Sakkarai pongal: fry cashews in ghee until golden and pour over",
+     "what": "fry cashews in ghee until golden and pour over",
+     "helper": "Kavya",
+     "start_at": "2027-01-15T08:19:00+05:30",
+     "end_at": "2027-01-15T08:21:00+05:30",
+     "minutes": 2,
+     "passive": false,
+     "kind": "step",
+     "split_of": null,
+     "resource": [
+      "burner"
+     ],
+     "safety": false,
+     "timer": null
+    },
+    {
+     "id": "r1:ven:v2:0",
+     "step_id": "v2",
+     "dish_id": "r1:ven",
+     "dish": "Ven pongal",
+     "label": "Ven pongal: fry pepper and cumin in ghee and pour over the mashed pongal",
+     "what": "fry pepper and cumin in ghee and pour over the mashed pongal",
+     "helper": "Kavya",
+     "start_at": "2027-01-15T08:21:00+05:30",
+     "end_at": "2027-01-15T08:25:00+05:30",
+     "minutes": 4,
+     "passive": false,
+     "kind": "step",
+     "split_of": null,
+     "resource": [
+      "burner"
+     ],
+     "safety": false,
+     "timer": null
+    },
+    {
+     "id": "r1:sweet:s7:0",
+     "step_id": "s7",
+     "dish_id": "r1:sweet",
+     "dish": "Sakkarai pongal",
+     "label": "Sakkarai pongal: add crushed cardamom, mix and serve warm",
+     "what": "add crushed cardamom, mix and serve warm",
+     "helper": "Kavya",
+     "start_at": "2027-01-15T08:25:00+05:30",
+     "end_at": "2027-01-15T08:30:00+05:30",
+     "minutes": 5,
+     "passive": false,
+     "kind": "step",
+     "split_of": null,
+     "resource": [],
+     "safety": false,
+     "timer": null
+    }
+   ]
+  },
+  "dishes": [
+   {
+    "id": "r1:sweet",
+    "title": "Sakkarai pongal",
+    "ready_at": "2027-01-15T08:30:00+05:30"
+   },
+   {
+    "id": "r1:ven",
+    "title": "Ven pongal",
+    "ready_at": "2027-01-15T08:25:00+05:30"
+   },
+   {
+    "id": "r2:vadai",
+    "title": "Medu vadai",
+    "ready_at": "2027-01-15T08:30:00+05:30"
+   }
+  ],
+  "start_at": "2027-01-14T20:58:00+05:30",
+  "serve_at": "2027-01-15T08:30:00+05:30",
+  "equipment": {
+   "burners": 2,
+   "cookers": 1
+  },
+  "crew": [
+   {
+    "name": "Meena",
+    "beginner": false
+   },
+   {
+    "name": "Kavya",
+    "beginner": true
+   }
+  ],
+  "warnings": [
+   "The plan starts at 08:00, 21 h ago (3 steps already due): start now and follow the live plan, or move the serving time."
+  ]
+ }
+}

@@ -1,13 +1,22 @@
 // Cook together: several dishes on one timeline for a crew, with a lane per helper and per-helper links.
 // The form lives in the URL, so "?helper=Name" links recompute the same plan on the helper's phone.
 import { useEffect, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
+import TogetherNow from '../components/TogetherNow'
+import { cookLink, toCookPlan } from '../lib/planParam'
+import { onPlan } from '../lib/togetherRun'
 import type { CrewMember, TogetherItem, TogetherPlan } from '../types'
 import './Together.css'
 
 const MIN = 60000
 const hm = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString()
+// Done well before the cooking itself: prep-ahead items and long soaks put on the evening before. Listed
+// apart, so the lanes show the cooking day at a readable scale.
+const ahead = (plan: TogetherPlan, p: TogetherItem) => p.kind === 'prep' || (!!p.split_of && plan.timeline.some((q) =>
+  q.dish_id === p.dish_id && q.split_of === p.split_of && q.passive && q.minutes >= 180))
+const day = (iso: string) => `${new Date(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}, `
 
 export default function Together() {
   const { id = '' } = useParams()
@@ -22,6 +31,10 @@ export default function Together() {
   const [time, setTime] = useState(params.get('serve')?.slice(11, 16) ?? '08:00')
   const [people, setPeople] = useState(params.get('people') ?? '')
   const [withIds, setWithIds] = useState(params.getAll('with'))
+  const [burners, setBurners] = useState(params.get('burners') ?? '2')
+  const [cookers, setCookers] = useState(params.get('cookers') ?? '1')
+  const navigate = useNavigate()
+  const [nowMs] = useState(() => Date.now())
   const [other, setOther] = useState('')
   const [plan, setPlan] = useState<TogetherPlan | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -41,6 +54,7 @@ export default function Together() {
       serveAt: new Date(q.get('serve')!).toISOString(),
       crew: q.getAll('crew').map((name) => ({ name, beginner: beginners.includes(name) })),
       recipeIds: q.getAll('with'), servings: Number(q.get('people')) || undefined,
+      equipment: { burners: Number(q.get('burners')) || 2, cookers: Number(q.get('cookers')) || 1 },
     }).then((p) => { setPlan(p); setError(null) }).catch((e: Error) => { setPlan(null); setError(e.message) })
   }, [id, key])
 
@@ -50,6 +64,8 @@ export default function Together() {
     for (const h of crew) { q.append('crew', h.name.trim()); if (h.beginner) q.append('new', h.name.trim()) }
     for (const w of withIds) q.append('with', w)
     if (people) q.set('people', people)
+    q.set('burners', burners)
+    q.set('cookers', cookers)
     setParams(q)
   }
   const edit = (n: number, change: Partial<CrewMember>) => setCrew(crew.map((h, k) => (k === n ? { ...h, ...change } : h)))
@@ -85,6 +101,8 @@ export default function Together() {
   }
 
   const order = plan?.dishes.map((d) => d.id) ?? []
+  const prep = plan?.timeline.filter((p) => ahead(plan, p)) ?? []
+  const live = plan && new Date(plan.start_at).getTime() <= nowMs && nowMs < new Date(plan.serve_at).getTime()
   return (
     <main className="together">
       <p><Link to={`/recipe/${id}`}>Back to the recipe</Link></p>
@@ -109,6 +127,8 @@ export default function Together() {
         </fieldset>
         <label><span>Serve on</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
         <label><span>at</span><input type="time" value={time} onChange={(e) => setTime(e.target.value)} required /></label>
+        <label><span>Burners</span><input type="number" min={1} max={10} value={burners} onChange={(e) => setBurners(e.target.value)} required /></label>
+        <label><span>Pressure cookers</span><input type="number" min={1} max={10} value={cookers} onChange={(e) => setCookers(e.target.value)} required /></label>
         <label><span>People</span><input type="number" min={1} max={500} value={people} placeholder="as in video" onChange={(e) => setPeople(e.target.value)} /></label>
         <div className="tg-wide tg-other">
           <span>Also cook another recipe</span>
@@ -122,10 +142,22 @@ export default function Together() {
 
       {plan && (<>
         {plan.notices.map((n) => <p key={n} className="note">{n}</p>)}
-        <p className="tg-summary">Start at <b>{hm(plan.start_at)}</b>.</p>
+        {plan.warnings.map((n) => <p key={n} className="note tg-warning">{n}</p>)}
+        <div className="tg-start">
+          <p className="tg-summary">Start at <b>{sameDay(plan.start_at, plan.serve_at) ? '' : day(plan.start_at)}{hm(plan.start_at)}</b>.</p>
+          <button className="btn" onClick={() => navigate(cookLink(plan))}>Start cooking together</button>
+        </div>
+        {live && (<>
+          <h2>Right now, if you're on plan</h2>
+          <TogetherNow plan={toCookPlan(plan)} progress={onPlan(toCookPlan(plan), new Date(nowMs))} now={new Date(nowMs)} />
+        </>)}
         <ul className="tg-dishes">
           {plan.dishes.map((d, n) => <li key={d.id} className={`dish-c${n % 4}`}>{d.title} <b>ready {hm(d.ready_at)}</b></li>)}
         </ul>
+        {prep.length > 0 && (<>
+          <h2>Ahead of time</h2>
+          <Tasks items={prep} dishes={order} />
+        </>)}
         <Lanes plan={plan} order={order} />
         <h2>Each person's tasks</h2>
         {Object.entries(plan.perHelper).map(([name, items]) => (
@@ -144,8 +176,9 @@ export default function Together() {
 
 // One vertical lane per helper; time runs down. Waiting steps are hatched strips beside the hands-on blocks.
 function Lanes({ plan, order }: { plan: TogetherPlan; order: string[] }) {
-  const t0 = new Date(plan.start_at).getTime()
+  const t0 = Math.min(...plan.timeline.filter((p) => !ahead(plan, p)).map((p) => new Date(p.start_at).getTime()))
   const end = Math.max(...plan.timeline.map((p) => new Date(p.end_at).getTime()))
+  const cooking = (name: string) => plan.perHelper[name].filter((p) => p.kind !== 'prep' && new Date(p.end_at).getTime() > t0)
   const PX = Math.min(5, Math.max(2, 560 / ((end - t0) / MIN))) // per minute: lanes about one screen tall
   const hours: number[] = []
   for (let h = Math.ceil(t0 / 3600000) * 3600000; h <= end; h += 3600000) hours.push(h)
@@ -158,10 +191,10 @@ function Lanes({ plan, order }: { plan: TogetherPlan; order: string[] }) {
         {hours.map((h) => <div key={h} className="tg-hour" style={{ top: y(h) }}><span>{hm(new Date(h).toISOString())}</span></div>)}
         {names.map((n) => (
           <div key={n} className="tg-lane" aria-label={`${n}'s lane`}>
-            {plan.perHelper[n].map((p) => (
-              <div key={`${p.dish_id}${p.step_id}`} className={`tg-block dish-c${order.indexOf(p.dish_id) % 4}${p.passive ? ' is-passive' : ''}`}
-                style={{ top: y(p.start_at), height: Math.max(p.minutes * PX, 18) }} title={`${hm(p.start_at)} ${p.dish}: ${p.label}`}>
-                {!p.passive && p.minutes * PX >= 30 && <span>{p.label}</span>}
+            {cooking(n).map((p) => (
+              <div key={p.id} className={`tg-block dish-c${order.indexOf(p.dish_id) % 4}${p.passive ? ' is-passive' : ''}`}
+                style={{ top: Math.max(0, y(p.start_at)), height: Math.max(y(p.end_at) - Math.max(0, y(p.start_at)), 18) }} title={`${hm(p.start_at)} ${p.label}`}>
+                {!p.passive && p.minutes * PX >= 30 && <span>{p.what}</span>}
               </div>
             ))}
           </div>
@@ -175,10 +208,12 @@ function Tasks({ items, dishes, big }: { items: TogetherItem[]; dishes: string[]
   return (
     <ol className={`tg-tasks${big ? ' is-big' : ''}`}>
       {items.map((p) => (
-        <li key={`${p.dish_id}${p.step_id}`}>
-          <time dateTime={p.start_at}>{hm(p.start_at)}–{hm(p.end_at)}</time>
+        <li key={p.id} className={p.passive ? 'is-passive' : ''}>
+          <time dateTime={p.start_at}>{sameDay(p.start_at, items.at(-1)!.end_at) ? '' : day(p.start_at)}{hm(p.start_at)}–{hm(p.end_at)}</time>
           <p><span className={`chip dish-chip dish-c${dishes.indexOf(p.dish_id) % 4}`}>{p.dish}</span>
-            {p.passive && <span className="chip chip-plain">waiting, hands free</span>} {p.label}</p>
+            {p.passive && <span className="chip chip-plain">hands free</span>} {p.what}
+            {p.resource.length > 0 && <span className="tg-res"> · {p.resource.join(' + ')}</span>}
+            {p.timer && <span className="tg-res"> · timer {p.timer.minutes} min</span>}</p>
         </li>
       ))}
     </ol>

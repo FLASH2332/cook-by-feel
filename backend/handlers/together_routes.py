@@ -5,13 +5,14 @@ from datetime import datetime
 from andaaz import festivals
 from andaaz.dishes import split
 from andaaz.scaling import scale
-from andaaz.together import schedule
+from andaaz.together import EQUIPMENT, schedule
 from handlers.api import _error, _reply
 
 MAX_CREW = 8
 MAX_OTHER_RECIPES = 4
 MAX_NAME = 30
 MAX_SERVINGS = 500
+MAX_EQUIPMENT = 10
 
 
 def _crew(raw) -> list[dict] | None:
@@ -46,6 +47,9 @@ def _together(rid, item, store, event) -> dict:
     servings = body.get("servings")
     if servings is not None and (type(servings) is not int or not 1 <= servings <= MAX_SERVINGS):
         return _error(400, f"Servings must be a whole number from 1 to {MAX_SERVINGS}")
+    equipment = {**EQUIPMENT, **(body.get("equipment") or {})}
+    if set(equipment) != set(EQUIPMENT) or not all(type(v) is int and 1 <= v <= MAX_EQUIPMENT for v in equipment.values()):
+        return _error(400, f"equipment: {{burners, cookers}}, each a whole number from 1 to {MAX_EQUIPMENT}")
     others = body.get("recipeIds") or []
     if not isinstance(others, list) or len(others) > MAX_OTHER_RECIPES or not all(isinstance(x, str) for x in others):
         return _error(400, f"recipeIds: up to {MAX_OTHER_RECIPES} other recipe ids")
@@ -63,7 +67,7 @@ def _together(rid, item, store, event) -> dict:
             notices += [n for n in scale(recipe, servings)["notices"] if n not in recipe["notices"]]
         dishes += [{**d, "id": f"{r_id}:{d['id']}"} for d in split(recipe)]
     try:
-        plan = schedule(dishes, serve_at, crew)
+        plan = schedule(dishes, serve_at, crew, equipment, datetime.now(festivals.IST))
     except ValueError as e:
         return _error(400, str(e))
     return _reply(200, {**plan, "notices": list(dict.fromkeys(notices))})

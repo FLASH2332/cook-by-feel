@@ -200,3 +200,21 @@ export interface Adjustment {
   created_at: string
   expires_at: string
 }
+// Cook together v2 (andaaz/together.py): waiting steps split into parts, burners and cookers, prep ahead,
+// warnings. Declaration merging adds these fields to TogetherItem / TogetherPlan / TogetherRequest above.
+export type Resource = 'burner' | 'cooker'
+export interface Equipment { burners: number; cookers: number }
+export interface TogetherTimer { name: string; minutes: number }
+export interface TogetherItem {
+  id: string                    // unique: `${dish_id}:${step_id}:${part index}`
+  what: string                  // the label without the dish
+  kind: 'step' | 'start' | 'wait' | 'finish' | 'prep'
+  split_of: string | null       // the recipe step this part was split from
+  resource: Resource[]
+  timer: TogetherTimer | null   // passive parts
+  safety: boolean
+  for_step?: string             // prep: the step it must be ready for, `lead_min` before
+  lead_min?: number
+}
+export interface TogetherPlan { serve_at: string; equipment: Equipment; crew: CrewMember[]; warnings: string[] }
+export interface TogetherRequest { equipment?: Partial<Equipment> }

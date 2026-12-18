@@ -131,11 +131,11 @@ export const mockApi: Api = {
   },
   async pantry() { await wait(1200); return demoPantry },
   // Cook together: the same scheduler as the backend, ported to TS, over the demo recipes.
-  async together(id, { serveAt, crew, recipeIds = [], servings }) {
+  async together(id, { serveAt, crew, recipeIds = [], servings, equipment }) {
     const recipes = [id, ...recipeIds.filter((x) => x !== id)].map((x) => (x === feast.id ? feast : pongal))
     const dishes = recipes.flatMap((r) => splitDishes(r).map((d) => ({ ...d, id: `${r.id}:${d.id}` })))
     const big = servings && recipes.some((r) => servings / r.servings > 3)
-    return { ...schedule(dishes, new Date(serveAt), crew),
+    return { ...schedule(dishes, new Date(serveAt), crew, equipment, new Date()),
       notices: big ? ['More than 3x the original: cook in batches or a bigger vessel; check by her cues, not the clock.'] : [] }
   },
   ...yoursApi(pongal),
