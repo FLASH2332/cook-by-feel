@@ -72,9 +72,37 @@ def answer(prompt: str) -> dict:
         return {"items": [{"name": "moong dal", "local_name": "pasi paruppu", "confidence": "sure"},
                           {"name": "jaggery", "local_name": None, "confidence": "likely"},
                           {"name": "rice", "local_name": None, "confidence": "sure"}]}
+    if prompt.startswith("You are a sous-chef"):
+        return sous_chef(prompt)
     if prompt.startswith("A family has a recipe"):
         return {"variations": [{"title": "Pongal without ghee", "why": "uses what is there", "uses": ["rice", "jaggery"]}]}
     return {}
+
+
+def sous_chef(prompt: str) -> dict:
+    """Cook-along replies by keyword; a deadline like "guests at 7" becomes deadline_at (today, their offset)."""
+    said = json.loads(re.search(r"^They said: (.*)$", prompt, re.M).group(1)).lower()
+    local_now = re.search(r"same UTC offset as their local time \((.*?)\)", prompt).group(1)
+    at = re.search(r"\b(?:at|by)\s+(\d{1,2})(?::(\d\d))?\s*(am|pm)?", said)
+    if at:
+        from datetime import datetime, timedelta
+        now = datetime.fromisoformat(local_now.replace("Z", "+00:00"))
+        hour = int(at.group(1)) % 12 + (12 if at.group(3) == "pm" or (not at.group(3) and int(at.group(1)) < 12) else 0)
+        when = now.replace(hour=hour % 24, minute=int(at.group(2) or 0), second=0, microsecond=0)
+        when += timedelta(days=1) if when <= now else timedelta()
+        return {"say": f"Noted: ready by {when:%H:%M}. I'll warn you if we fall behind.",
+                "actions": [{"type": "replan", "reason": "deadline"}], "deadline_at": when.isoformat()}
+    if "burn" in said or "jal" in said or "smok" in said:
+        return {"say": "Turn the heat down now and keep stirring.",
+                "actions": [{"type": "alert", "level": "urgent", "text": "Heat down, stir"}], "deadline_at": None}
+    if "pause" in said or "stop the timer" in said:
+        return {"say": "Pausing the timer.", "actions": [{"type": "timer", "op": "pause"}], "deadline_at": None}
+    if "how much" in said or "kitna" in said or "evvalavu" in said:
+        return {"say": "Paati uses rendu katori of jaggery; it is in the ingredients.",
+                "actions": [{"type": "show", "panel": "ingredients"}], "deadline_at": None}
+    if "done" in said or "ready" in said or "ho gaya" in said:
+        return {"say": "Check it is thick and glossy, as Paati says. Then say next.", "actions": [], "deadline_at": None}
+    return {"say": "Take your time. I'm keeping an eye on the timers.", "actions": [], "deadline_at": None}
 
 
 class Handler(BaseHTTPRequestHandler):

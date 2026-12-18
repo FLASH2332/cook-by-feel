@@ -250,6 +250,11 @@ Resources:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /pantry}
         # end library + pantry
+        # sous-chef: the cook-along agent (model picks actions, code checks them)
+        SousChef:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/recipes/{id}/assist"}
+        # end sous-chef
   # end assist
 
   PrepareFunction:
