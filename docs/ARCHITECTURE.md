@@ -27,6 +27,7 @@ API Gateway HTTP API
 Step Functions "pipeline"
   IsLive? ─ no ─► Prepare ─► Map(chunk: Listen ∥ Watch) ─┐
           └ yes ► Stitch (waits for pending segments) ───┴► WriteRecipe ─► HasQuestions?
+                                                              (Illustrate: one video frame per step, optional)
                                                               ├ no ─► Done (READY)
                                                               └ yes ► AskEach (Map, 1 at a time):
                                                                       WaitForPaati (task token, 24 h)
@@ -49,6 +50,10 @@ Step Functions "pipeline"
 | `live.py` / `answers.py` | Live question queue policy; parsing and applying Paati's answers. |
 | `scaling.py` / `timeline.py` / `festivals.py` / `appliance.py` | Festival scaling, shopping list, backward timeline, festival dates, cooker conversion table (not yet used). |
 | `assist.py` | Citation checks, invented-number check, family measure rules. |
+| `swaps.py` / `roles.py` | Substitutes checked for allergens; role tags and qualitative nutrition hints. |
+| `dishes.py` / `together.py` | Several dishes in one video; one interleaved timeline for a crew of helpers. |
+| `edits.py` / `feedback.py` | Your edits layered over Paati's original; feedback → proposed adjustments (accept/edit/reject, expiry, cap). |
+| `pantry.py` / `illustrate.py` | Pantry photo matching and variation checks; which frame illustrates each step. |
 | `backend/handlers/` | AWS and model calls: `api.py` (+ `*_routes.py`), `pipeline.py`, `live.py`, `ask.py`, `bedrock.py` (prompts), `models.py` (client + S3 cache), `gemini.py`, `speech.py`, `store.py`. |
 | `backend/media/` | Container image: ffmpeg (+ Whisper). Used by Prepare, Listen, Watch, LiveSegment, Stitch. |
 | `web/src/pages/` | Home, Upload (+ progress), Recipe, Plan, Family ("What I've learned"), Live, Ask, Cook. |
@@ -75,9 +80,17 @@ All bodies are JSON. `K` = needs `x-andaaz-key`. `T` = authorised by the token i
 | `POST /ask/{token}/audio` T | `{type}` | `{uploadUrl, audioKey}` |
 | `POST /ask/{token}` T | `{text?, audioKey?}` | `202`; `409` already answered or expired |
 | `GET /festivals` | – | `Festival[]` (next 365 days, IST) |
-| `POST /recipes/{id}/plan` K | `{servings, serveAt, festivalId?}` | `{recipe, shopping, timeline}` |
+| `POST /recipes/{id}/plan` K | `{servings, serveAt, festivalId?, appliance?}` | `{recipe, shopping, timeline (items may carry `note`), appliance}` |
 | `POST /recipes/{id}/chat` K | `{text, stepId?, lang}` | `{answer, citations, safety}` |
 | `GET /recipes/{id}/steps/{stepId}/audio?lang=hi\|en` | – | `{url}`; `400` for Tamil |
+| `POST /recipes/{id}/together` (keyless, read-only) | `{serveAt, crew:[{name, beginner?}], recipeIds?, servings?}` | `{timeline, perHelper, dishes, start_at, notices}` |
+| `PATCH /recipes/{id}/edits` K | `{target: step\|ingredient\|note, id, field, value}` | `200` edit |
+| `POST /recipes/{id}/edits/{editId}/revert` K | – | `200` |
+| `POST /recipes/{id}/feedback` K | `{aspects, text?}` | `201 {proposals}` |
+| `GET /family/learned` | – | `Adjustment[]` |
+| `PATCH /family/learned/{id}` K | `{status?, pct?}` | `200` |
+| `GET /recipes` | – | `LibraryItem[]` newest first |
+| `POST /pantry` K | `{imageBase64}` (JPEG ≤ 3 MB) | `{found, matches, variations}` |
 | `GET /family` | – | `FamilyMeasure[]` |
 | `POST /family` K | `{name, ml}` | `201`; `409` if already accepted |
 | `PATCH /family/{name}` K | `{status?, ml?}` | `200` |
@@ -168,6 +181,45 @@ commands (next/agla/adutha, back, repeat, start timer, stop); check-ins from cue
 - `MODEL_CACHE=on` replays model answers from S3, so a demo re-record makes no model calls.
 - `scripts/seed.py` loads a recipe JSON as a READY demo recipe.
 
+### 9. Swaps, variants, roles (stretch)
+The merge model writes substitutes per ingredient (why, ratio note, what changes, `for_allergy`) and recipe
+variants. Code canonicalises each swap by exact name, looks up its allergens, drops a swap offered for an allergy
+that shares an allergen or is unknown, sets `allergen_free_for`, keeps 3. Roles become fixed tags (sweetness,
+texture, aroma, health…) plus qualitative nutrition hints ("general info, not medical advice"). Recipe page:
+Swaps under each ingredient, "Ways to change it", "Why each ingredient" with a health lens; Cook's allergy
+"yes" shows the safe swaps.
+
+### 10. Planning extras (stretch)
+- Appliance: the plan converts whistle steps to open pot / electric cooker / Instant Pot minutes from a table
+  (dish in the title wins, else the slowest ingredient; unknown foods get a rough factor) and notes each change.
+- Calendar: `.ics` from the plan (one event and reminder per timeline item) gives phone reminders with the app closed.
+- Week planner `/planner`: recently viewed recipes onto days, festivals and Sundays highlighted, week `.ics`,
+  combined shopping list.
+- Export: schema.org Recipe JSON-LD, Markdown copy, share, print sheet. Grocery search links (BigBasket, Blinkit,
+  Zepto, Amazon Fresh, JioMart); no ordering.
+
+### 11. Several dishes, cook together, crew (stretch)
+The merge returns `dishes` when the video makes more than one; Recipe and Cook get dish tabs. "Cook together"
+(`/recipe/:id/together`): dishes from this and other recipes are scheduled backwards from serving time by a
+greedy list scheduler: hands-on steps never overlap for one helper, waiting steps (pressure cooking, soaking,
+simmering: ≥ 8 min with a whistle cue or waiting word) run alongside; beginners get no step with a safety warning.
+Lanes per helper and a shareable link that shows one helper's tasks (the plan is recomputed from the link).
+
+### 12. Your edits and feedback (stretch)
+Edit a step's text, an amount or add a note; the original is kept ("changed by you · see Paati's · back to
+Paati's"; a toggle shows Paati's original). After cooking, chips ("too sweet", "too thick", "undercooked"…)
+become **proposed** adjustments (±15 % sweetener/salt, ±10 % liquid/time) with a reason and a 90-day expiry,
+capped at ±30 %; nothing changes until accepted on "What I've learned". Read order everywhere: family measures,
+then your edits, then accepted adjustments.
+
+### 13. Library, pantry, step pictures (stretch)
+- Library: `LIST#recipes` items written on create and filled at merge; "Our recipes" on Home.
+- Pantry: a downscaled photo → the model lists what it sees → code canonicalises, matches library recipes by
+  coverage (water and salt ignored, unsure items not counted) → up to 3 variations for the best match, flagged if
+  they use anything outside the pantry and the recipe.
+- Step pictures: real frames from the video (no image generation is available): the Illustrate state cuts one
+  480 px JPEG per step at the observation nearest the step's middle.
+
 ## Decisions and why
 
 | Decision | Why |
@@ -193,6 +245,17 @@ commands (next/agla/adutha, back, repeat, start timer, stop); check-ins from cue
 | Timers store start timestamps | A locked phone or background tab can't make them drift. |
 | Whistle detector needs high band louder than low band | Speech alone is not counted as a whistle. |
 | Agents' worktrees reset to the working branch | They started on the empty initial commit. |
+| Allergy swap claims need an exact known name | "palm sugar" must not be read as sugar; an unknown swap might contain anything. |
+| Nutrition hints qualitative only | No numbers without a data source; IFCT data is AGPL. |
+| Hand-written `.ics`, UTC times | No dependency; RFC-valid; calendars show local time. |
+| Greedy backward list scheduling (own ~60 lines) | CP-SAT is a large dependency and optimality isn't needed at this size. |
+| "Kitchen crew" = family members, not AI agents | Scheduling is deterministic code; a festival family cooks as a group. |
+| Together route keyless | Read-only, so a helper's shared link works without the app key. |
+| TS port of the scheduler for demo mode | The crew editor works without a backend; both copies must stay in step. |
+| Edits as one overrides document on the recipe item | GET already reads that item; compare-and-set write; originals kept. |
+| Feedback creates proposals, never silent changes | Winner pattern 8: adaptation you can see, limit and undo. |
+| Library status read from META, names copied to the list item | Status changes in many places; pantry matching needs one query. |
+| Illustrate as a separate optional state | The merge Lambda has no ffmpeg; a thumbnail failure must not fail the recipe. |
 
 ## Assumptions & decisions
 
@@ -226,6 +289,20 @@ commands (next/agla/adutha, back, repeat, start timer, stop); check-ins from cue
 | 26 | Tap a step: loop or stop? | Plays once and pauses; loop is available in `playSegment`. |
 | 27 | Spoken live prompts get recorded into the video. | Kept: they may help the transcript make sense. |
 | 28 | A question spoken in Tamil. | Only if the phone has a ta-IN voice; Cook never speaks Tamil (AWS has no Tamil voice). |
+| 29 | How code knows a swap is for an allergy. | The model sets `for_allergy`; coconut and raisins count as safe for tree-nut allergy. |
+| 30 | Appliance conversion for a mixed step or unknown food. | Dish in the title wins, else the slowest ingredient; unknown foods converted with a rough factor and a note; rajma gets "boil hard for 10 min". |
+| 31 | Rice cooker for chana, rajma, urad dal, meat. | Rough fallback plus "may not soften this well". |
+| 32 | Grocery URL patterns (sites unreachable from here). | Taken from public code; Amazon uses `i=nowstore`. |
+| 33 | Planner defaults. | Every dish at 12:30 local; festival servings, else 4; calendar reminder at each item's start. |
+| 34 | "Multi-agent kitchen crew". | Several people cooking together (not several AI agents). Tell me if the other meaning was intended. |
+| 35 | Beginner helpers. | No step with any safety warning; no age-based rule. |
+| 36 | Mixed hands-on + waiting steps. | Treated as waiting (a helper keeps an eye on it). |
+| 37 | Undo on an adjusted amount. | Sets the adjustment back to proposed, not rejected. |
+| 38 | Which feedback changes what. | Sweet → sweeteners ±15 %, salty/bland → salt only ±15 %, thick/thin → liquids ±10 % (not ghee), under/overcooked → timed steps ±10 % (whistles unchanged); free text stored, not parsed. |
+| 39 | Expiry of learned adjustments. | 90 days from creation, renewed on accept; expired ones can be used again. |
+| 40 | Pantry counting. | "sure" and "likely" items count; variations only for the best match with coverage > 0. |
+| 41 | Step picture frame. | Observation nearest the step's middle, else the middle; none for bad timestamps; images appear a few seconds after READY. |
+| 42 | Recipes created before the library existed. | Not backfilled; they don't appear in "Our recipes". |
 
 ## Limitations
 
@@ -294,11 +371,10 @@ Every known limitation, grouped by area. None of these are fixed yet.
 ### Plan, scaling, timeline, festivals
 - Counts scale fractionally (2 chillies → 4.5); 1-decimal rounding can zero tiny amounts; r^0.75 is a heuristic; lead times and durations don't scale; the batch notice is English only and its threshold (3) arbitrary.
 - Shopping list: no tsp↔g merging; resolved and unresolved lines stay separate; water excluded only by exact name; metric dropped for a merged line if any part lacks it; no category grouping.
-- Timeline: strictly sequential (no parallel work); whistle constants ignore cooker size and flame; labels English only; the 5-min default can underestimate; no warning when the plan should already have started or starts at night.
+- Single-recipe festival timeline: strictly sequential (no parallel work; "Cook together" handles parallel work); whistle constants ignore cooker size and flame; labels English only; the 5-min default can underestimate; no warning when the plan should already have started or starts at night.
 - Festival dates hardcoded until 2027-12-31; approximate dates aren't shown as such; limited festival set (no Bakrid, Vishu, Easter, Gurpurab, Chhath…); Holi is Dhulandi; one date per multi-day festival; 12:30 serve time even for evening festivals; Sunday lunch is only the next Sunday; English names; default servings and dishes invented.
 - With `festivalId`, `servings: 0` silently becomes the default; missing serveAt gives a slightly misleading message; no upper bound on serveAt; the plan route checks only that a recipe exists, not its status.
 - Plans aren't stored. Reminders fire only while a tab is open (no service worker/push); Android Chrome and denied permission fall back to `alert()`; per device; missed reminders never fire late; re-planning duplicates reminders.
-- The appliance conversion table (6 foods, rule-of-thumb values) is not used anywhere yet.
 
 ### Follower chat, audio, family, cache
 - The whole recipe, transcript and observations go into every chat prompt (no retrieval); no chat history; the answer language isn't checked; a 600-token cut or bad JSON returns 502.
@@ -324,6 +400,49 @@ Every known limitation, grouped by area. None of these are fixed yet.
 - Demo mode: canned chat answer; no WhatsApp links; data resets on reload; the demo video is synthetic (no real footage) and its generator script isn't committed.
 - Tests: only pure helpers (`clip`, `timers`, `whistle`, `commands`) are tested; pages were checked by hand with Playwright screenshots; 3 deliberate React-purity lint warnings in Cook, 1 in Plan.
 
+### Swaps, variants, roles
+- New prompt rules untested on Gemini; the bigger output moves closer to the 8000-token cut-off.
+- Swap ratio notes, changes and variant text are model words, unchecked; safety rules don't run on them.
+- Swaps, variants, role tags, nutrition hints and "contains X" are English only.
+- Swap names match only ~75 known items (palm sugar, brown sugar, millets unknown → no allergy claims); groundnut oil maps to "oil" with no peanut tag; unknown swaps show no allergens, which can look like "none".
+- Duplicate swaps caught by name only; no cross-contact; a swap's own new allergen isn't weighed (sesame oil is "safe for milk" but adds sesame).
+- Swaps aren't scaled, don't feed the shopping list, and choosing one changes nothing in the recipe.
+- Cook shows safe swaps only on the intro screen, and one "yes" covers every allergen.
+- Role keywords give false positives ("hot" in "hotel"), negation covers few verbs, Hindi/Tamil role text isn't matched, untagged ingredients are hidden, health is by ingredient not amount.
+- Nutrition hints: ~45 hand-written items, no spices, not quantitative. Variants aren't checked for being real or traditional.
+- Recipes stored before this change lack the fields (sections hidden).
+
+### Appliance, calendar, planner, export, grocery
+- Appliance table: rule-of-thumb values, unverified online; ignores vessel, flame, altitude, soaking and batch size; linear in whistles; substring matching ("rice flour" → rice); 14 foods; later steps unchanged ("let the pressure drop" stays); stated durations overwritten; converted cue text English; only the plan converts (Recipe, Cook and the whistle counter still show whistles); demo mock knows only pongal.
+- `.ics` is a file, not a sync: re-planning duplicates events; Android Chrome only downloads it and some calendar apps won't import; iOS imports via Safari; prep events can be 24 h long; a reminder per step can be noisy; no SMS (SNS sandbox verification needed).
+- Planner: localStorage on one device; fixed 12:30 and no appliance per dish; no festival dish suggestions; a past time today errors; plans aren't cached; the combined list has no grocery links; merging only "a–b unit" forms and exact names; recent list keeps 12 entries with old titles.
+- Export: English only; by-eye ranges flattened; no image, nutrition or category in JSON-LD; import untested in real apps (Paprika imports only from a URL); clipboard needs HTTPS; share hidden on desktop; print sheet only from the Recipe page, not forced to one page.
+- Grocery links: patterns unverified against live sites; no pin code, prices or stock; the demo list uses names, not canonical names.
+
+### Several dishes, cook together, crew
+- Greedy, not optimal; hands are the only resource (no limit on stoves or cookers: both pongals pressure-cook at once in the demo); waiting steps aren't split into a hands-on start plus a wait; English keywords only; hand-set 8 min and 15 min thresholds; minutes, not effort; no handover time.
+- `prep_ahead` excluded; long soaks land at dawn instead of the night before; no keep-warm priority; no warning for a start in the past or at night; steps strictly sequential within a dish.
+- The dish split isn't checked against the video; questions and prep aren't filtered per dish; the video plays the whole recording on a dish tab; dish titles English; demo ven pongal and vadai have no Hindi/Tamil text; family measures and scaled amounts aren't in the together plan.
+- Keyless route (anyone with a recipe id can compute a plan), no rate limit; other recipes added by pasting an id; missing and unready recipes both 404; non-object body 500.
+- Lanes fit ~3 helpers at 390 px; short steps show no text in lanes; long soaks squeeze the scale; device timezone; renaming a helper breaks sent links; "send" falls back to the clipboard; the Python and TS schedulers are kept in step by hand; Cook progress is saved per dish.
+
+### Your edits and feedback
+- One shared family; the edit log grows forever (no delete, no history view); every GET recipe/plan/chat/audio makes one extra DynamoDB query for adjustments.
+- `PATCH /family/learned/{id}` reads all adjustments and overwrites without a lock (last write wins).
+- Edits and adjustments don't refresh confidence, questions, allergens, safety checks or the shopping list's household text; edited step text isn't safety-checked.
+- Live mode and Paati's Ask page don't see your edits; a reused video's recipe doesn't carry the source's edits.
+- Pending proposals count against the ±30 % cap; no feedback rate limit; proposal names are English.
+- Adjustments skip unresolved amounts; Paati's phrase ("2 katori") still shows next to adjusted numbers; time adjustments round to whole minutes (min 1); opposite feedback cancels out.
+- Edit validation doesn't check units (unknown unit → no metric); cue text, quotes, names, utensils and servings can't be edited; the recipe-level note has no UI; the step editor edits only the current language.
+- "Paati's original" keeps family adjustments; the edit form hides in that view; the pre-adjustment prefill is rounded; no confirmation for revert/reject; edit save errors aren't shown; feedback and learned list English only; chip relevance rules duplicated in TS and Python; the feedback form shows every time; a gram amount can show twice.
+- Demo: metric for edited amounts only for g/kg/ml/l; demo plan ignores edits and adjustments; state resets on reload.
+
+### Library, pantry, step pictures
+- No image generation (Bedrock blocked; Gemini image generation is a separate paid API), so pictures are real frames.
+- Library: one family; no delete, archive or pagination in the API; full-partition query plus BatchGets; FAILED and in-progress recipes listed; title not editable; older recipes missing; browser-locale dates; no stage; `seed.py` duplicates the name rule; the Home list fails silently.
+- Pantry: two model calls inside 29 s (retries → 503); no rate limit; JPEG only (HEIC that the browser can't decode fails generically); EXIF orientation lost on some browsers; packet text only as good as the model; ~75 canonical names; coverage unweighted and ignores quantities; only water and salt are staples; variations English, no amounts, best match only, flagging depends on synonyms; the model cache keys pantry answers by image; no crop or preview; no special "nothing found" message; demo result canned; Pantry isn't in the top nav.
+- Step pictures: one frame per step; fast seek lands near a keyframe; no blur/quality check; none for bad timestamps; Illustrate rewrites the recipe JSON (race with other writes); missing for a few seconds after READY; URLs expire in 1 h; never deleted; reused recipes point at the source's frames; live recipes depend on stitched observations; no alt text; demo frames show text cards; ~13 KB per step.
+
 ## Feature status
 
 Definite list (Dec 17). ✅ built and unit-tested (not deployed); 🟡 partly.
@@ -343,9 +462,25 @@ Definite list (Dec 17). ✅ built and unit-tested (not deployed); 🟡 partly.
 | 11 | Languages | ✅ en/hi/ta text; Polly hi-IN / en-IN; Tamil text only |
 | 12 | Hands-free | ✅ voice commands, read aloud, wake lock |
 | 13 | Safety | ✅ consent; rule-based guardrail; allergen notes (never block) |
-| 14 | Prep-ahead reminders | 🟡 in the timeline and in-app reminders while the tab is open |
+| 14 | Prep-ahead reminders | ✅ in the timeline, in-app reminders, and calendar `.ics` reminders that fire with the app closed |
 | 15 | Confidence per value | ✅ decides when to ask |
 | 16 | Provenance and estimate notice | ✅ |
 | 17 | Festival picker + backward timeline | ✅ |
 | 18 | Live progress | ✅ stage + chunk counter |
 | 19 | Cache and labelled demo mode | ✅ S3 model cache, seed script, demo mode in the web app |
+
+Stretch list.
+
+| # | Feature | Status |
+|---|---|---|
+| 1 | Replacements and variants with reasons | ✅ allergen-checked swaps, variants |
+| 2 | Ingredient roles and health view | ✅ role tags, qualitative hints |
+| 3 | Appliance conversion | ✅ in the festival plan |
+| 4 | Multi-recipe videos + cook together | ✅ dish tabs, interleaved timeline |
+| 5 | Feedback that adapts; your rewrites | ✅ proposals with accept/edit/reject, expiry, cap; edits keep the original |
+| 6 | Calendar planning | ✅ `.ics`, week planner (no SMS) |
+| 7 | Export to apps | ✅ JSON-LD, Markdown, share, print |
+| 8 | Pantry from a photo | ✅ matches and checked variations |
+| 9 | Grocery search links | ✅ 5 apps, no ordering |
+| 10 | Multi-agent kitchen crew | ✅ as several people (assumption 34) |
+| 11 | Illustrated steps | ✅ real video frames (no image generation) |

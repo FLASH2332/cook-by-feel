@@ -89,3 +89,13 @@ Built in parallel on six branches, merged into `claude/brave-curie-hy7qdq`. Full
 - Fixed: the root `.gitignore` ignored `web/src/lib/`.
 - **Tests:** 233 backend (pytest), 33 web (vitest). `cfn-lint` clean.
 - **Not verified:** nothing new is deployed (no AWS credentials or Gemini key in this session); no real-model or end-to-end runs.
+
+## Wave 2 (Dec 18): all Stretch features
+Built on five parallel branches (interrupted once by a usage limit and resumed), merged into `claude/brave-curie-hy7qdq`. Details: `docs/ARCHITECTURE.md` flows 9–13.
+- Swaps with reasons (allergy swaps checked by code), recipe variants, ingredient roles and a health lens.
+- Appliance conversion in the festival plan; calendar `.ics` reminders; week planner; export (JSON-LD, Markdown, print, share); grocery search links.
+- Several dishes in one video, "Cook together" scheduling for a crew of helpers with shareable per-helper lists.
+- Your edits over Paati's original (originals kept, revert); feedback after cooking becomes proposed adjustments with expiry and a cap.
+- Recipe library, pantry from a photo, step pictures cut from the video.
+- **Tests:** 294 backend (pytest), 47 web (vitest); `cfn-lint` clean; every page smoke-tested in demo mode with no console errors.
+- **Not verified:** nothing new is deployed; no real-model or end-to-end runs.
