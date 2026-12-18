@@ -7,6 +7,7 @@ import { demoPantry } from './pantry'
 import { feast } from './feast'
 import { splitDishes } from '../lib/dishes'
 import { schedule } from '../lib/together'
+import { personal, yoursApi } from './yours'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const started = new Map<string, number>()
@@ -73,7 +74,7 @@ export const mockApi: Api = {
       return { status: 'PROCESSING', stage, progress: { done: Math.floor(t), total: 6 }, recipe: null, videoUrl: null }
     }
     const state: RecipeState = {
-      status: 'READY', stage: '', progress: { done: 6, total: 6 }, recipe: id === feast.id ? feast : pongal, videoUrl: '/demo/pongal.mp4',
+      status: 'READY', stage: '', progress: { done: 6, total: 6 }, recipe: id === feast.id ? feast : personal(pongal), videoUrl: '/demo/pongal.mp4',
     }
     return state
   },
@@ -137,4 +138,5 @@ export const mockApi: Api = {
     return { ...schedule(dishes, new Date(serveAt), crew),
       notices: big ? ['More than 3x the original: cook in batches or a bigger vessel; check by her cues, not the clock.'] : [] }
   },
+  ...yoursApi(pongal),
 }

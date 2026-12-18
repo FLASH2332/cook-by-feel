@@ -5,6 +5,7 @@ import { api } from '../api'
 import CookTimers from '../components/CookTimers'
 import CookWhistle from '../components/CookWhistle'
 import { SafeSwaps } from '../components/Swaps'
+import { CookFeedback } from '../components/Feedback'
 import { matchCommand, type Command } from '../lib/commands'
 import { forDish } from '../lib/dishes'
 import { LANG_NAMES, t, textIn, useLang } from '../lib/i18n'
@@ -150,6 +151,7 @@ export default function Cook() {
     return (
       <main className="cook cook-end">
         <h1>{t(lang, 'servedWarm')}</h1>
+        <CookFeedback recipe={recipe} />
         <CookTimers timers={saved.timers} now={now} lang={lang} onChange={(timers) => update({ timers })} />
         <button className="btn-huge" onClick={() => go(steps.length - 1)}>{t(lang, 'back')}</button>
         <Link className="btn-link" to={`/recipe/${id}`}>{recipe.title}</Link>

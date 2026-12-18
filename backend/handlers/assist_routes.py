@@ -29,7 +29,9 @@ def _body(event):
 
 def recipe_with_family(item, store):
     recipe = item["recipe"]
-    return assist.apply_family(recipe, store.family_accepted()) if assist.needs_family(recipe) else recipe
+    recipe = assist.apply_family(recipe, store.family_accepted()) if assist.needs_family(recipe) else recipe
+    from handlers.edits_routes import personalise  # your edits and accepted adjustments, after family measures
+    return personalise(recipe, item, store)
 
 
 def _chat(rid, item, store, event):
@@ -72,7 +74,7 @@ def _audio(rid, item, store, event):
     if not item["recipe"]:
         return _error(409, "The recipe is not ready yet")
     step_id = (event.get("pathParameters") or {}).get("stepId")
-    step = next((s for s in item["recipe"]["steps"] if s["id"] == step_id), None)
+    step = next((s for s in recipe_with_family(item, store)["steps"] if s["id"] == step_id), None)
     if not step:
         return _error(404, "Step not found")
     text = " ".join(t for t in [step[f"text_{lang}"], *(c[f"text_{lang}"] for c in step["cues"])] if t)

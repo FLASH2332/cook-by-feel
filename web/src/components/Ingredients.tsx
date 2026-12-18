@@ -2,6 +2,7 @@ import type { Ingredient } from '../types'
 import { household, metric } from './format'
 import { Provenance } from './Provenance'
 import { Swaps } from './Swaps'
+import { IngredientYours } from './Yours'
 
 export function Ingredients({ items, seek }: { items: Ingredient[]; seek: (t: number) => void }) {
   return (
@@ -44,6 +45,7 @@ function Row({ i, seek }: { i: Ingredient; seek: (t: number) => void }) {
       {i.role && <p className="role">Why it's there: {i.role}</p>}
       <Swaps ing={i} />
       {a.frame_s !== null && <button className="link-btn" onClick={() => seek(a.frame_s!)}>See the frame</button>}
+      <IngredientYours key={JSON.stringify(a)} i={i} />
     </li>
   )
 }

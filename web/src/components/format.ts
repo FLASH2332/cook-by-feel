@@ -1,7 +1,7 @@
 import type { Amount, Ingredient, Lang, Source } from '../types'
 
 export const SOURCE_LABEL: Record<Source, string> = {
-  speech: 'said', video: 'seen', screen: 'on screen', paati: 'Paati', family: 'family', code: 'estimated by code',
+  speech: 'said', video: 'seen', screen: 'on screen', paati: 'Paati', family: 'family', code: 'estimated by code', you: 'your version',
 }
 
 const FRACTIONS: [number, string][] = [[1 / 16, '1/16'], [1 / 8, '1/8'], [1 / 4, '¼'], [1 / 3, '⅓'], [1 / 2, '½'], [2 / 3, '⅔'], [3 / 4, '¾']]

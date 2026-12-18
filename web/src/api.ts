@@ -1,7 +1,7 @@
 // One client for the whole app. With no VITE_API_URL it runs against demo/mock.ts (labelled demo mode).
 import type {
-  Appliance, AskView, ChatAnswer, FamilyMeasure, Festival, Lang, LibraryItem, LiveState, PantryResult, Plan, RecipeState,
-  TogetherPlan, TogetherRequest,
+  Adjustment, Appliance, Aspect, AskView, ChatAnswer, EditChange, FamilyMeasure, Festival, Lang, LibraryItem, LiveState,
+  PantryResult, Plan, RecipeState, TogetherPlan, TogetherRequest,
 } from './types'
 import { mockApi } from './demo/mock'
 
@@ -30,6 +30,12 @@ export interface Api {
   recipes(): Promise<LibraryItem[]>
   pantry(imageBase64: string): Promise<PantryResult>
   together(id: string, body: TogetherRequest): Promise<TogetherPlan>
+  // Your version over Paati's, and adjustments learned from how it turned out.
+  saveEdit(id: string, change: EditChange): Promise<void>
+  revertEdit(id: string, editId: string): Promise<void>
+  feedback(id: string, aspects: Aspect[], text: string): Promise<{ proposals: Adjustment[] }>
+  learned(): Promise<Adjustment[]>
+  updateLearned(adjId: string, change: { status?: 'proposed' | 'accepted' | 'rejected'; pct?: number }): Promise<void>
 }
 
 const BASE = import.meta.env.VITE_API_URL as string | undefined
@@ -103,6 +109,11 @@ const httpApi: Api = {
   recipes: () => call('GET', '/recipes'),
   pantry: (imageBase64) => call('POST', '/pantry', { imageBase64 }),
   together: (id, body) => call('POST', `/recipes/${id}/together`, body),
+  saveEdit: (id, change) => call('PATCH', `/recipes/${id}/edits`, change),
+  revertEdit: (id, editId) => call('POST', `/recipes/${id}/edits/${editId}/revert`),
+  feedback: (id, aspects, text) => call('POST', `/recipes/${id}/feedback`, { aspects, text }),
+  learned: () => call('GET', '/family/learned'),
+  updateLearned: (adjId, change) => call('PATCH', `/family/learned/${adjId}`, change),
 }
 
 export const api: Api = BASE ? httpApi : mockApi
