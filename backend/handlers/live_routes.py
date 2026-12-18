@@ -4,7 +4,7 @@ import os
 import time
 import uuid
 
-from andaaz import live
+from andaaz import credits, live
 from handlers.api import _error, _reply
 from handlers.ask_routes import audio_upload
 
@@ -21,6 +21,8 @@ def _start(event, store):
         return _error(400, "The family's consent is needed before recording")
     rid = uuid.uuid4().hex
     store.create_live(rid)
+    if cook := credits.cook_name(_body(event).get("cookName")):
+        store.update(rid, cook_name=cook)
     return _reply(201, {"id": rid})
 
 

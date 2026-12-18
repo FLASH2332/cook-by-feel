@@ -16,6 +16,9 @@ class FakeStore:
     def get(self, rid):
         return self.recipes.get(rid)
 
+    def update(self, rid, **fields):
+        self.recipes[rid].update(fields)
+
     def head(self, key):
         return self.objects.get(key)
 

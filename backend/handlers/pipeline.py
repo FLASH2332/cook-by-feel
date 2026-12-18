@@ -4,9 +4,11 @@ import json
 import os
 import subprocess
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 import andaaz.chunks as chunks
+from andaaz import credits
 from andaaz.answers import attach_live
 from andaaz.grounding import finalise
 from andaaz.references import prefetch as prefetch_references
@@ -174,6 +176,7 @@ def merge(event, context):
         raise ValueError("No cooking steps were found in this video")
     if live:
         recipe = attach_live(recipe, asked)
+    recipe["credits"] = credits.build(recipe, store.get(rid).get("cook_name"), datetime.now(timezone.utc).date().isoformat())
     references = prefetch_references(recipe, store)   # PREFETCH_REFERENCES=on only
     if references:
         recipe["references"] = references
