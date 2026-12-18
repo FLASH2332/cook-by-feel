@@ -55,6 +55,9 @@ Rules:
 - variants (top level, up to 4): ways families commonly make this dish differently, e.g. temple style,
   with milk, less sweet: [{{"name": "", "why": "", "changes": ["short change", "..."]}}].
   Never invent amounts for variants; describe changes relative to this recipe.
+- dishes: only if the video makes more than one dish (e.g. sakkarai pongal, ven pongal and vadai), list them as
+  [{{"id": "d1", "title": "", "step_ids": [], "ingredient_ids": []}}]; each step in at most one dish,
+  ingredients may be shared. For one dish give "dishes": [].
 Answer with JSON only:
 {{"title": "", "servings": 4,
  "ingredients": [{{"id": "ghee", "name": "ghee", "local_names": ["nei"], "category": "fat",

@@ -60,7 +60,7 @@
 .step-text { margin: 0; font-size: 1.1rem; }
 .step-meta .chip em { font-style: normal; color: var(--muted); margin-left: 4px; }
 .flag { border-style: dashed; }
-.safety { margin: 0; color: var(--chilli); font-weight: 600; }
+.steps .safety { margin: 0; color: var(--chilli); font-weight: 600; background: none; padding: 0; font-size: inherit; }
 
 .questions { list-style: none; padding: 0; margin: 0; }
 .questions li { padding: 14px 0; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }

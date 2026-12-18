@@ -138,6 +138,14 @@ class Recipe(TypedDict):
     mode: str                     # "upload" | "live"
     demo: bool
     variants: list[Variant]
+    dishes: list["Dish"]          # only when the video shows more than one dish; else []
+
+
+class Dish(TypedDict):
+    id: str
+    title: str
+    step_ids: list[str]           # in recipe order; every step belongs to exactly one dish
+    ingredient_ids: list[str]     # the model's list plus every ingredient its steps use (shared ones allowed)
 
 
 def _num(v: Any) -> Optional[float]:
@@ -304,4 +312,41 @@ def validate(raw: Any) -> tuple[Recipe, list[str]]:
         utensils=utensils, prep_ahead=prep, screen_text=screen, allergens=[],
         mode="live" if raw.get("mode") == "live" else "upload", demo=raw.get("demo") is True,
         variants=_variants(raw.get("variants", []), problems),
+        dishes=_dishes(raw.get("dishes", []), ingredients, steps, problems),
     ), problems
+
+
+def _dishes(v: Any, ingredients: list[Ingredient], steps: list[Step], problems: list[str]) -> list[Dish]:
+    """Each step in at most one dish (first claim wins); steps left over go to the first dish."""
+    ing_order = {i["id"]: n for n, i in enumerate(ingredients)}
+    step_order = {s["id"]: n for n, s in enumerate(steps)}
+    claimed: set[str] = set()
+    dishes = []
+    for n, d in enumerate(_dicts(v, "dishes", problems), 1):
+        title = _str(d.get("title"))
+        if not title:
+            problems.append(f"dish {n}: missing title")
+            continue
+        ids = []
+        for sid in _strs(d.get("step_ids")):
+            if sid not in step_order or sid in claimed:
+                problems.append(f"dish {title}: unknown or already used step {sid!r}")
+                continue
+            claimed.add(sid)
+            ids.append(sid)
+        did = _str(d.get("id"))
+        if not did or any(x["id"] == did for x in dishes):
+            did = f"d{n}"
+        dishes.append({"id": did, "title": title, "step_ids": ids,
+                       "ingredient_ids": [x for x in _strs(d.get("ingredient_ids")) if x in ing_order]})
+    if dishes:
+        dishes[0]["step_ids"] += [s["id"] for s in steps if s["id"] not in claimed]
+    dishes = [d for d in dishes if d["step_ids"]]
+    if len(dishes) < 2:
+        return []
+    by_id = {s["id"]: s for s in steps}
+    for d in dishes:
+        d["step_ids"].sort(key=step_order.get)
+        used = set(d["ingredient_ids"]) | {x for sid in d["step_ids"] for x in by_id[sid]["ingredient_ids"]}
+        d["ingredient_ids"] = sorted(used, key=ing_order.get)
+    return [Dish(**d) for d in dishes]

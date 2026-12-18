@@ -108,6 +108,7 @@ export interface Recipe {
   mode: 'upload' | 'live'
   demo: boolean
   variants: Variant[]
+  dishes?: Dish[]           // only when the video makes more than one dish; older recipes lack it
 }
 
 export type Status = 'UPLOADING' | 'LIVE' | 'PROCESSING' | 'ASKING' | 'READY' | 'FAILED'
@@ -157,3 +158,18 @@ export interface PantryItem { name: string; local_name: string | null; canonical
 export interface PantryMatch { recipeId: string; title: string; coverage: number; missing: string[] }
 export interface PantryVariation { title: string; why: string; uses: string[]; flagged: boolean; outside: string[] }
 export interface PantryResult { found: PantryItem[]; matches: PantryMatch[]; variations: PantryVariation[] }
+// Several dishes in one video, and cooking them together with a crew (andaaz/dishes.py, andaaz/together.py).
+export interface Dish { id: string; title: string; step_ids: string[]; ingredient_ids: string[] }
+export interface CrewMember { name: string; beginner?: boolean }
+export interface TogetherItem {
+  step_id: string; dish_id: string; dish: string; label: string; helper: string
+  start_at: string; end_at: string; minutes: number; passive: boolean
+}
+export interface TogetherPlan {
+  timeline: TogetherItem[]
+  perHelper: Record<string, TogetherItem[]>
+  dishes: { id: string; title: string; ready_at: string }[]
+  start_at: string
+  notices: string[]
+}
+export interface TogetherRequest { serveAt: string; crew: CrewMember[]; recipeIds?: string[]; servings?: number }

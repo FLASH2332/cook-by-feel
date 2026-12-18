@@ -115,3 +115,7 @@ for _module in (live_routes, ask_routes):
 from handlers import library_routes, pantry_routes  # noqa: E402
 from handlers.library_routes import with_images  # noqa: E402
 OTHER_ROUTES.update(library_routes.OTHER); OTHER_ROUTES.update(pantry_routes.OTHER)
+# together: several dishes, one timeline, a crew of helpers
+from handlers import together_routes  # noqa: E402
+RECIPE_ROUTES.update(together_routes.RECIPE)
+KEYLESS_POSTS.update(together_routes.KEYLESS)

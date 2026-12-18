@@ -1,0 +1,6 @@
+.dish-tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 14px; padding: 2px 16px 6px; scrollbar-width: none; }
+.dish-tabs button { flex: none; display: grid; justify-items: start; gap: 0; padding: 8px 14px; border: 1.5px solid var(--brass);
+  background: var(--surface); color: var(--jaggery); font-weight: 650; line-height: 1.2; }
+.dish-tabs button small { font-weight: 500; color: var(--muted); font-size: 0.78rem; }
+.dish-tabs button[aria-selected="true"] { background: var(--jaggery); border-color: var(--jaggery); color: var(--bg); }
+.dish-tabs button[aria-selected="true"] small { color: var(--turmeric-wash); }

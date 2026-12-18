@@ -4,6 +4,9 @@ import { household, metric } from '../components/format'
 import type { Appliance, FamilyMeasure, LiveState, Plan, Question, RecipeState, TimelineItem } from '../types'
 import { pongal } from './pongal'
 import { demoPantry } from './pantry'
+import { feast } from './feast'
+import { splitDishes } from '../lib/dishes'
+import { schedule } from '../lib/together'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const started = new Map<string, number>()
@@ -70,7 +73,7 @@ export const mockApi: Api = {
       return { status: 'PROCESSING', stage, progress: { done: Math.floor(t), total: 6 }, recipe: null, videoUrl: null }
     }
     const state: RecipeState = {
-      status: 'READY', stage: '', progress: { done: 6, total: 6 }, recipe: pongal, videoUrl: '/demo/pongal.mp4',
+      status: 'READY', stage: '', progress: { done: 6, total: 6 }, recipe: id === feast.id ? feast : pongal, videoUrl: '/demo/pongal.mp4',
     }
     return state
   },
@@ -121,7 +124,17 @@ export const mockApi: Api = {
   async updateFamily(name, change) { Object.assign(family.find((m) => m.name === name)!, change) },
   async recipes() {
     return [{ id: pongal.id, title: pongal.title, status: 'READY', servings: pongal.servings,
-      created_at: '2026-12-14T09:30:00+05:30', demo: true }]
+      created_at: '2026-12-14T09:30:00+05:30', demo: true },
+      { id: feast.id, title: feast.title, status: 'READY', servings: feast.servings,
+        created_at: '2026-12-12T18:00:00+05:30', demo: true }]
   },
   async pantry() { await wait(1200); return demoPantry },
+  // Cook together: the same scheduler as the backend, ported to TS, over the demo recipes.
+  async together(id, { serveAt, crew, recipeIds = [], servings }) {
+    const recipes = [id, ...recipeIds.filter((x) => x !== id)].map((x) => (x === feast.id ? feast : pongal))
+    const dishes = recipes.flatMap((r) => splitDishes(r).map((d) => ({ ...d, id: `${r.id}:${d.id}` })))
+    const big = servings && recipes.some((r) => servings / r.servings > 3)
+    return { ...schedule(dishes, new Date(serveAt), crew),
+      notices: big ? ['More than 3x the original: cook in batches or a bigger vessel; check by her cues, not the clock.'] : [] }
+  },
 }

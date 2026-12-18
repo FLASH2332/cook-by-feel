@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { AskBox } from '../components/AskBox'
 import { ExportMenu } from '../components/ExportMenu'
+import { DishTabs } from '../components/DishTabs'
+import { forDish } from '../lib/dishes'
 import { byEye, clock, savedLang, saveLang } from '../components/format'
 import { Ingredients } from '../components/Ingredients'
 import { Questions } from '../components/Questions'
@@ -22,6 +24,7 @@ export default function Recipe() {
   const [error, setError] = useState<string | null>(null)
   const [lang, setLang] = useState<Lang>(savedLang)
   const [active, setActive] = useState<string | null>(null)
+  const [dish, setDish] = useState<string | null>(null)
   const video = useRef<HTMLVideoElement>(null)
   const stopClip = useRef<() => void>(() => {})
 
@@ -41,7 +44,7 @@ export default function Recipe() {
   if (state.status === 'FAILED' || !state.recipe) {
     return <main><h1>No recipe</h1><p className="error">{state.stage || 'This video could not be turned into a recipe.'}</p></main>
   }
-  const r = state.recipe
+  const r = forDish(state.recipe, dish)
 
   const seek = (t: number) => {
     stopClip.current()
@@ -64,9 +67,10 @@ export default function Recipe() {
   return (
     <main className="recipe">
       <header className="recipe-head">
-        <h1>{r.title}</h1>
+        <h1>{state.recipe.title}</h1>
         <p className="muted">Serves {r.servings} as cooked in the video. {r.mode === 'live' ? 'Recorded live.' : 'From an uploaded video.'}</p>
       </header>
+      <DishTabs recipe={state.recipe} value={dish} onChange={setDish} />
 
       <div className="count-banner" role="status">
         <span className="count"><b>{eye.length}</b> by-eye amounts</span>
@@ -79,7 +83,8 @@ export default function Recipe() {
       </div>
 
       <nav className="recipe-actions">
-        <Link className="btn" to={`/recipe/${id}/cook`}>Cook along</Link>
+        <Link className="btn" to={`/recipe/${id}/cook${dish ? `?dish=${dish}` : ''}`}>Cook along</Link>
+        <Link className="btn btn-quiet" to={`/recipe/${id}/together`}>Cook together</Link>
         <Link className="btn btn-quiet" to={`/recipe/${id}/plan`}>Plan for a festival</Link>
         <ExportMenu id={id} recipe={r} />
       </nav>
