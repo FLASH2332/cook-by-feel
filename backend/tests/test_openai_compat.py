@@ -96,3 +96,17 @@ def test_limited_client_only_when_llm_rpm_is_set(monkeypatch):
     assert models.client() == "inner"
     monkeypatch.setenv("LLM_RPM", "40")
     assert isinstance(models.client(), models.LimitedClient) and models.limiter().per_minute == 40
+
+
+def test_extra_body_can_arrive_as_base64(monkeypatch):
+    import base64 as b64
+    import importlib
+
+    import handlers.openai_compat as oc
+    monkeypatch.delenv("LLM_EXTRA_BODY", raising=False)
+    monkeypatch.setenv("LLM_EXTRA_BODY_B64", b64.b64encode(b'{"chat_template_kwargs": {"enable_thinking": false}}').decode())
+    try:
+        assert importlib.reload(oc).EXTRA_BODY == {"chat_template_kwargs": {"enable_thinking": False}}
+    finally:
+        monkeypatch.delenv("LLM_EXTRA_BODY_B64")
+        importlib.reload(oc)

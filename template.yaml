@@ -49,6 +49,14 @@ Parameters:
     Type: String
     Default: "*"
   # assist: replay model answers from S3 (cache/model/) so a repeat demo makes no model calls
+  LlmExtraBodyB64:
+    Type: String
+    Default: ""
+    Description: Base64 of a JSON object merged into every OpenAI-compatible request (deploy.ps1 encodes LLM_EXTRA_BODY for you)
+  VideoMaxFrames:
+    Type: Number
+    Default: 30
+    Description: Most frames per video chunk sent to an OpenAI-compatible model (lower it if the API limits images per request)
   LlmRpm:
     Type: String
     Default: ""
@@ -81,6 +89,8 @@ Globals:
         TABLE: !Ref Table
         MODEL_CACHE: !Ref ModelCache  # assist
         LLM_RPM: !Ref LlmRpm
+        LLM_EXTRA_BODY_B64: !Ref LlmExtraBodyB64
+        VIDEO_MAX_FRAMES: !Ref VideoMaxFrames
         MAX_VIDEO_MINUTES: !Ref MaxVideoMinutes  # limits
         MAX_UPLOAD_MB: !Ref MaxUploadMb
         PREFETCH_REFERENCES: !Ref PrefetchReferences  # references
@@ -140,7 +150,9 @@ Resources:
         - Statement:
             - Effect: Allow
               Action: [states:SendTaskSuccess, states:SendTaskFailure]
-              Resource: !Ref Pipeline
+              # These actions don't support resource-level permissions as far as we know; "*" works either way,
+              # and the call needs the secret task token that only this app has.
+              Resource: "*"
       Events:
         Create:
           Type: HttpApi

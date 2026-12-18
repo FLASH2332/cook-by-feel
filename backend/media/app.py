@@ -140,7 +140,8 @@ def to_mp4(src: Path, dst: Path) -> None:
 def concat(parts: list[Path], dst: Path) -> None:
     """Join segment playback files made by prepare() (same codecs and settings) without re-encoding."""
     listing = dst.with_suffix(".txt")
-    listing.write_text("".join(f"file '{p}'\n" for p in parts))
+    # Forward slashes: Windows backslashes are escape characters in ffmpeg's concat list.
+    listing.write_text("".join(f"file '{Path(p).as_posix()}'\n" for p in parts))
     _ffmpeg("-f", "concat", "-safe", "0", "-i", listing, "-c", "copy", "-movflags", "+faststart", dst)
 
 
