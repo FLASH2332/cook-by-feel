@@ -207,3 +207,31 @@ class Store:
             return True
         except self.table.meta.client.exceptions.ConditionalCheckFailedException:
             return False
+
+    # Edits and feedback: your overrides as one JSON document on the recipe item (read with it by GET, no extra
+    # read), changed with a compare-and-set on the old text; learned adjustments under the family.
+    def mutate_overrides(self, rid: str, change, attempts: int = 10):
+        """Apply change(doc) -> result to the recipe's overrides document; retries on a concurrent write."""
+        for _ in range(attempts):
+            before = self.table.get_item(Key=_meta(rid), ConsistentRead=True)["Item"].get("overrides")
+            doc = json.loads(before or "{}")
+            result = change(doc)
+            same = {"ConditionExpression": "#o = :old", "ExpressionAttributeValues": {":old": before}} if before \
+                else {"ConditionExpression": "attribute_not_exists(#o)", "ExpressionAttributeValues": {}}
+            same["ExpressionAttributeValues"][":new"] = json.dumps(doc, ensure_ascii=False)
+            try:
+                self.table.update_item(Key=_meta(rid), UpdateExpression="SET #o = :new",
+                                       ExpressionAttributeNames={"#o": "overrides"}, **same)
+                return result
+            except self.table.meta.client.exceptions.ConditionalCheckFailedException:
+                continue
+        raise RuntimeError(f"Recipe {rid} is too busy to update")
+
+    def learned(self) -> list[dict]:
+        items = self.table.query(KeyConditionExpression="pk = :pk AND begins_with(sk, :p)",
+                                 ExpressionAttributeValues={":pk": "FAMILY#default", ":p": "LEARN#"})["Items"]
+        return [json.loads(i["doc"]) for i in items]
+
+    def put_learned(self, adj: dict) -> None:
+        self.table.put_item(Item={"pk": "FAMILY#default", "sk": f"LEARN#{adj['id']}",
+                                  "doc": json.dumps(adj, ensure_ascii=False)})

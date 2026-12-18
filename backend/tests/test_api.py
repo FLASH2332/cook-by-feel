@@ -37,6 +37,9 @@ class FakeStore:
     def video_url(self, rid):
         return f"https://video.example/{rid}"
 
+    def learned(self):
+        return []
+
 
 @pytest.fixture(autouse=True)
 def app_key(monkeypatch):

@@ -128,6 +128,9 @@ class Store:
     def get(self, rid):
         return self.item if rid == "r1" else None
 
+    def learned(self):
+        return []
+
 
 @pytest.fixture(autouse=True)
 def app_key(monkeypatch):

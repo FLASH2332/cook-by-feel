@@ -162,6 +162,23 @@ Resources:
         AskAnswer:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/ask/{token}"}
+        # edits and feedback: your version over Paati's, adjustments learned from how it turned out
+        EditSave:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: PATCH, Path: "/recipes/{id}/edits"}
+        EditRevert:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/recipes/{id}/edits/{editId}/revert"}
+        Feedback:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/recipes/{id}/feedback"}
+        LearnedList:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /family/learned}
+        LearnedEdit:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: PATCH, Path: "/family/learned/{id}"}
+        # end edits and feedback
 
   # assist: follower questions, step audio, family measures. Same code as ApiFunction (handlers.api routes
   # by routeKey); a separate function so it gets the model, Polly and a timeout just under HTTP API's 30 s.

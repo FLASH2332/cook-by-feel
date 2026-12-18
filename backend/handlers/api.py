@@ -4,8 +4,6 @@ import json
 import os
 import uuid
 
-from andaaz.assist import apply_family, needs_family
-
 MAX_BYTES = 500 * 1024 * 1024
 EXTENSIONS = (".mp4", ".mov")
 
@@ -58,9 +56,8 @@ def _process(rid: str, item: dict, store) -> dict:
 
 def _get(rid: str, item: dict, store, event) -> dict:
     ready = item["status"] in ("READY", "ASKING")
-    recipe = item["recipe"]
-    if needs_family(recipe):  # accepted family measures apply at read time, so edits show on every recipe
-        recipe = apply_family(recipe, store.family_accepted())
+    from handlers.assist_routes import recipe_with_family  # family measures, your edits, accepted adjustments
+    recipe = recipe_with_family(item, store)
     return _reply(200, {"status": item["status"], "stage": item["stage"],
                         "progress": {"done": int(item.get("chunks_done", 0)), "total": int(item.get("chunks_total", 0))},
                         "recipe": recipe, "videoUrl": store.video_url(rid) if ready else None,
@@ -111,3 +108,6 @@ for _module in (live_routes, ask_routes):
     RECIPE_ROUTES.update(_module.RECIPE)
     OTHER_ROUTES.update(_module.OTHER)
     KEYLESS_POSTS.update(_module.KEYLESS)
+# edits and feedback: your version over Paati's, and adjustments learned from how it turned out
+from handlers import edits_routes  # noqa: E402
+RECIPE_ROUTES.update(edits_routes.RECIPE); OTHER_ROUTES.update(edits_routes.OTHER)
