@@ -11,7 +11,16 @@ Parameters:
   LlmProvider:
     Type: String
     Default: gemini
-    AllowedValues: [gemini, bedrock]
+    AllowedValues: [gemini, bedrock, openai]
+  LlmBaseUrl:
+    Type: String
+    Default: ""
+    Description: Base URL of an OpenAI-compatible API (e.g. https://api.openai.com/v1), used when LlmProvider is openai
+  LlmApiKey:
+    Type: String
+    NoEcho: true
+    Default: ""
+    Description: API key for LlmBaseUrl, used when LlmProvider is openai
   GeminiApiKey:
     Type: String
     NoEcho: true
@@ -198,6 +207,8 @@ Resources:
           APP_KEY: !Ref AppKey
           LLM_PROVIDER: !Ref LlmProvider
           GEMINI_API_KEY: !Ref GeminiApiKey
+          LLM_BASE_URL: !Ref LlmBaseUrl
+          LLM_API_KEY: !Ref LlmApiKey
           BEDROCK_REGION: !Ref BedrockRegion
           TEXT_MODEL_ID: !Ref TextModelId
       Policies:
@@ -292,6 +303,8 @@ Resources:
         Variables:
           LLM_PROVIDER: !Ref LlmProvider
           GEMINI_API_KEY: !Ref GeminiApiKey
+          LLM_BASE_URL: !Ref LlmBaseUrl
+          LLM_API_KEY: !Ref LlmApiKey
           BEDROCK_REGION: !Ref BedrockRegion
           VIDEO_MODEL_ID: !Ref VideoModelId
       Policies:
@@ -313,6 +326,8 @@ Resources:
         Variables:
           LLM_PROVIDER: !Ref LlmProvider
           GEMINI_API_KEY: !Ref GeminiApiKey
+          LLM_BASE_URL: !Ref LlmBaseUrl
+          LLM_API_KEY: !Ref LlmApiKey
           BEDROCK_REGION: !Ref BedrockRegion
           TEXT_MODEL_ID: !Ref TextModelId
       Policies:
@@ -360,6 +375,8 @@ Resources:
           SPEECH_PROVIDER: !Ref SpeechProvider
           LLM_PROVIDER: !Ref LlmProvider
           GEMINI_API_KEY: !Ref GeminiApiKey
+          LLM_BASE_URL: !Ref LlmBaseUrl
+          LLM_API_KEY: !Ref LlmApiKey
           BEDROCK_REGION: !Ref BedrockRegion
           VIDEO_MODEL_ID: !Ref VideoModelId
           TEXT_MODEL_ID: !Ref TextModelId
@@ -406,6 +423,8 @@ Resources:
         Variables:
           LLM_PROVIDER: !Ref LlmProvider
           GEMINI_API_KEY: !Ref GeminiApiKey
+          LLM_BASE_URL: !Ref LlmBaseUrl
+          LLM_API_KEY: !Ref LlmApiKey
           BEDROCK_REGION: !Ref BedrockRegion
           TEXT_MODEL_ID: !Ref TextModelId
       Policies:
