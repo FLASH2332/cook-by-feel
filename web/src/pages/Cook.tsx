@@ -12,7 +12,6 @@ import { SafeSwaps } from '../components/Swaps'
 import { CookFeedback } from '../components/Feedback'
 import { clock as videoClock } from '../components/format'
 import { forDish } from '../lib/dishes'
-import { matchCommand, type Command } from '../lib/commands'
 import type { CookAction, Panel } from '../lib/cookActions'
 import { CookControllerContext, type CookControllerApi } from '../lib/cookController'
 import { cookReducer, cookState, decodePlan, freshSession, loadSession, orderSteps, replan, stepTimerName, timing, type CookPlan } from '../lib/cookState'
@@ -48,7 +47,6 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
   const [started, setStarted] = useState(false)
   const [now, setNow] = useState(Date.now())
   const [checkin, setCheckin] = useState<null | 'ask' | 'wait'>(null)
-  const [voice, setVoice] = useState(false)
   const [aloud, setAloud] = useState(() => localStorage.getItem(ALOUD_KEY) !== 'off')
   const [panel, setPanel] = useState<Panel>('none')
   const [alerts, setAlerts] = useState<Alert[]>([])
@@ -117,7 +115,8 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
     const mine = speech.current
     const url = step ? await api.stepAudio(id, step.id, lang).catch(() => null) : null
     if (mine !== speech.current) return
-    if (url) { player.current = new Audio(url); void player.current.play() }
+    // In the page (not detached) so the sous-chef's echo filter sees it playing.
+    if (url) { player.current?.remove(); player.current = document.body.appendChild(new Audio(url)); void player.current.play() }
     else speak(i === 0 ? `${t(lang, 'gather')}: ${view.ingredients.map((x) => x.name).join(', ')}`
       : step ? textIn(step, lang) : t(lang, 'servedWarm'), lang)
   }
@@ -162,10 +161,6 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
     state: () => latest.current.state(), run: (a) => latest.current.run(a), plan: () => latest.current.plan, setPlan,
   }), [])
 
-  // Simple voice commands, kept as the fallback when there is no sous-chef: each becomes a CookAction.
-  const onCommand = (c: Command) => (c === 'next' ? next() : run(c === 'back' ? { type: 'goto_step', to: 'back' }
-    : c === 'repeat' ? { type: 'read_step' } : c === 'start_timer' ? { type: 'timer', op: 'start' } : { type: 'stop_speaking' }))
-  const listening = useCommands(voice && started, lang, onCommand)
 
   if (error) return <main className="cook"><p className="error">{error}</p><Link to={`/recipe/${id}`}>Back to the recipe</Link></main>
   if (!view) return <main className="cook"><p>Loading the recipe…</p></main>
@@ -297,10 +292,6 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
             <label className="cook-aloud"><input type="checkbox" checked={aloud}
               onChange={(e) => { setAloud(e.target.checked); localStorage.setItem(ALOUD_KEY, e.target.checked ? 'on' : 'off') }} />
               {t(lang, 'readSteps')}</label>
-            {Recognition && <button className={`mic${listening ? ' is-on' : ''}`} aria-pressed={voice} onClick={() => setVoice(!voice)}
-              title={listening ? t(lang, 'voiceOn') : t(lang, 'voiceOff')}>
-              <span className="mic-dot" aria-hidden />{listening ? t(lang, 'voiceOn') : t(lang, 'voiceOff')}
-            </button>}
           </header>
 
           {alerts.length > 0 && (
@@ -412,35 +403,3 @@ function CookCheckin({ step, recipeId, lang, phase, cues, onYes, onNotYet }: {
   )
 }
 
-// Continuous browser speech recognition; restarts itself when the browser ends a session.
-interface Rec { lang: string; continuous: boolean; interimResults: boolean; start(): void; abort(): void
-  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null
-  onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null }
-const SR = (window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec })
-const Recognition = SR.SpeechRecognition ?? SR.webkitSpeechRecognition
-
-function useCommands(on: boolean, lang: Lang, onCommand: (c: Command) => void): boolean {
-  const [active, setActive] = useState(false)
-  const handler = useRef(onCommand)
-  useEffect(() => { handler.current = onCommand })
-  useEffect(() => {
-    if (!on || !Recognition) return
-    let live = true
-    const r = new Recognition()
-    r.lang = { en: 'en-IN', hi: 'hi-IN', ta: 'ta-IN' }[lang]
-    r.continuous = true
-    r.interimResults = false
-    r.onresult = (e) => {
-      for (let k = e.resultIndex; k < e.results.length; k++) {
-        const c = e.results[k].isFinal && matchCommand(e.results[k][0].transcript)
-        if (c) handler.current(c)
-      }
-    }
-    r.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') live = false }
-    r.onend = () => { if (live) r.start(); else setActive(false) }
-    r.start()
-    setActive(true)
-    return () => { live = false; r.abort(); setActive(false) }
-  }, [on, lang])
-  return active
-}

@@ -119,3 +119,6 @@ KEYLESS_POSTS.update(together_routes.KEYLESS)
 # edits and feedback: your version over Paati's, and adjustments learned from how it turned out
 from handlers import edits_routes  # noqa: E402
 RECIPE_ROUTES.update(edits_routes.RECIPE); OTHER_ROUTES.update(edits_routes.OTHER)
+# sous-chef: POST /recipes/{id}/assist, the cook-along agent
+from handlers import sous_routes  # noqa: E402
+RECIPE_ROUTES.update(sous_routes.RECIPE)
