@@ -27,5 +27,6 @@ uv run --with boto3 --with "botocore[crt]" scripts/probe.py --app-region us-east
 - `BedrockRegion`: `us-east-1`
 - `MediaMemoryMb`: 3008
 - `MapConcurrency`: 2 (two chunks x two branches stays well under the concurrency limit of 10)
+- (Superseded: the defaults are now Gemini, or any OpenAI-compatible API, with Transcribe for speech; see `docs/DEPLOY.md`.)
 - Models: Nova Pro for now. Revisit once the account's Bedrock quota is raised; nova and Pegasus model IDs may need the `us.` inference profile prefix (required in us-west-2).
 - Speech: stay on faster-whisper. Transcribe is available as a fallback if accuracy on real speech is poor.

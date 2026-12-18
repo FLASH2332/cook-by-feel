@@ -1,5 +1,5 @@
 # Region chosen from the account probe, see docs/account-probe.md.
-# Deploy with scripts/deploy.ps1 (one shared ECR repo for the three image functions, keys read from .env).
+# Deploy with scripts/deploy.ps1 (one shared ECR repo for all the image functions, keys read from .env).
 version = 0.1
 
 [default.global.parameters]

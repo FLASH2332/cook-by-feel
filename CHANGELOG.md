@@ -25,7 +25,7 @@ One entry per build step: what was done, what changed, and what is still unverif
 
 ## Task 3: Video preparation
 - Added `backend/media/app.py`: converts any phone upload (incl. rotated HEVC `.mov`) to an upright H.264 mp4, and cuts 90-second chunks with a 480p video and 16 kHz audio each.
-- Added `backend/andaaz/chunks.py` for the chunk boundaries; videos over 10 minutes are refused.
+- Added `backend/andaaz/chunks.py` for the chunk boundaries; videos over 10 minutes were refused (the limit is now 30, see `docs/ARCHITECTURE.md` flow 16).
 - Added the container image (`backend/media/Dockerfile`, ffmpeg 7.1). Verified it builds and imports locally; not yet run on Lambda.
 - 7 tests across `test_chunks.py` and `test_media.py`.
 

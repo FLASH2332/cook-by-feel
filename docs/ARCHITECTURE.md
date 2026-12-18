@@ -25,7 +25,7 @@ API Gateway HTTP API
        └─ Lambda async: LiveSegmentFunction (per live segment), AskFunction (live answers)
   ▼
 Step Functions "pipeline"
-  IsLive? ─ no ─► Prepare ─► Map(chunk: Listen ∥ Watch) ─┐
+  IsLive? ─ no ─► Prepare(split) ─► Map(chunk: Cut ─► Listen ∥ Watch) ─► JoinPlayback ─┐
           └ yes ► Stitch (waits for pending segments) ───┴► WriteRecipe ─► HasQuestions?
                                                               (Illustrate: one video frame per step, optional)
                                                               ├ no ─► Done (READY)
@@ -48,7 +48,7 @@ Step Functions "pipeline"
 | `confidence.py` | Confidence per amount; below `ASK_BELOW` (0.6) Paati is asked. |
 | `allergens.py` / `safety.py` | Allergen tags (never block) and keyword rules for unsafe advice. |
 | `live.py` / `answers.py` | Live question queue policy; parsing and applying Paati's answers. |
-| `scaling.py` / `timeline.py` / `festivals.py` / `appliance.py` | Festival scaling, shopping list, backward timeline, festival dates, cooker conversion table (not yet used). |
+| `scaling.py` / `timeline.py` / `festivals.py` / `appliance.py` | Festival scaling, shopping list, backward timeline, festival dates, cooker conversion table (used by the plan route). |
 | `assist.py` | Citation checks, invented-number check, family measure rules. |
 | `swaps.py` / `roles.py` | Substitutes checked for allergens; role tags and qualitative nutrition hints. |
 | `dishes.py` / `together.py` | Several dishes in one video; one interleaved timeline for a crew of helpers. |
@@ -108,7 +108,7 @@ Types: `web/src/types.ts` mirrors `backend/andaaz/schema.py`.
 ### 1. Upload a video → recipe
 1. Upload page: consent tick gates the file picker; `.mp4/.mov`, limits from `GET /config` (default ≤ 2048 MB, ≤ 30 min; `MAX_UPLOAD_MB`, `MAX_VIDEO_MINUTES`).
 2. `POST /recipes` → presigned PUT → `POST /recipes/{id}/process`. The same file (S3 ETag) reuses the earlier recipe.
-3. Prepare: playback mp4 (upright H.264) + 90 s chunks (480p video, 16 kHz wav). `chunks_total = 2 × chunks`.
+3. Prepare only splits the upload at keyframes into ~90 s parts (stream copy). Each Map item then **cuts** its part (720p playback piece, 480p model video, 16 kHz wav) before listening and watching; JoinPlayback joins the playback pieces. `chunks_total = 3 × parts` (cut, listen, watch).
 4. Per chunk in parallel: Listen (Transcribe) and Watch (video model: scene description, **all on-screen text**,
    sounds, utensils). Each adds 1 to `chunks_done`. A cut-off model answer re-runs the chunk as two halves.
 5. WriteRecipe: the text model merges everything into recipe JSON (en/hi/ta steps, cues, whistles, utensils,
@@ -395,7 +395,7 @@ Every known limitation, grouped by area. None of these are fixed yet.
 - `datetime.fromisoformat` with "Z" needs Python ≥ 3.11 (`pyproject` says ≥ 3.10; Lambda is 3.13).
 
 ### Video reading and recipe writing
-- The model sees inline video chunks; videos over `MAX_VIDEO_MINUTES` (default 30) are refused.
+- Gemini (and Bedrock) see the video chunks inline; OpenAI-compatible models get frames sampled every 3 s. Videos over `MAX_VIDEO_MINUTES` (default 30) are refused.
 - Quote checks are exact normalised substring matches: true quotes with transcript errors or other transliterations are dropped.
 - `finalise` replaces any questions the model wrote; detail and cue questions are never generated after cooking.
 - A time question can repeat a whistle count she already explained.

@@ -1,6 +1,6 @@
 # Builds and deploys the stack. Reads settings from .env (see .env.example): ANDAAZ_APP_KEY is required, plus the
 # model: GEMINI_API_KEY, or LLM_PROVIDER=openai with LLM_BASE_URL / LLM_API_KEY / TEXT_MODEL_ID (any OpenAI-compatible API).
-# All three image functions share one ECR repository, so the ~5 GB image is uploaded once.
+# All the image functions share one ECR repository, so the ~5 GB image is uploaded once.
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
 $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
@@ -16,6 +16,10 @@ $region = 'us-east-1'
 aws configure export-credentials --format powershell | Out-String | Invoke-Expression
 $account = aws sts get-caller-identity --query Account --output text
 $bucket = "andaaz-sam-artifacts-$account"
+$ErrorActionPreference = 'Continue'   # a missing bucket makes head-bucket print an error; that is expected
+aws s3api head-bucket --bucket $bucket 2>$null
+if ($LASTEXITCODE -ne 0) { aws s3api create-bucket --bucket $bucket --region $region | Out-Null }   # us-east-1 takes no LocationConstraint
+$ErrorActionPreference = 'Stop'
 $repo = aws ecr describe-repositories --region $region --query "repositories[?contains(repositoryName,'preparefunction')].repositoryUri | [0]" --output text
 if (-not $repo -or $repo -eq 'None') {
     $repo = aws ecr create-repository --region $region --repository-name andaaz/preparefunction --query repository.repositoryUri --output text
