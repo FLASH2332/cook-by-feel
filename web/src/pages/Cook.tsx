@@ -25,7 +25,6 @@ import { LANG_NAMES, t, textIn, useLang } from '../lib/i18n'
 import { beep, speak, useWakeLock } from '../lib/speech'
 import { timerLeft } from '../lib/timers'
 import { AiLabel } from '../components/AiLabel'
-import { ElderToggle } from '../components/ElderToggle'
 import { Uncertain, UncertainTag } from '../components/Uncertain'
 import { stepIsUncertain, stepUncertainties } from '../lib/uncertainty'
 import type { ChatAnswer, Ingredient, Lang, Recipe, Reference, RescueResult, Step } from '../types'
@@ -62,6 +61,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [pics, setPics] = useState<{ q: string; refs: Reference[] } | null>(null)
   const [fix, setFix] = useState<RescueResult | null>(null)
+  const [picking, setPicking] = useState(false)   // the 'What went wrong?' sheet
   // The session as of the last action, before React re-renders: tools read their result back from it at once.
   const sessionRef = useRef(session)
   useEffect(() => { sessionRef.current = session }, [session])
@@ -331,8 +331,8 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
             {langBar}
             <button className="chip-btn" onClick={() => setPanel(panel === 'ingredients' ? 'none' : 'ingredients')} aria-pressed={panel === 'ingredients'}>
               🧺 {t(lang, 'ingredients')}</button>
-            <ElderToggle />
             <button className="chip-btn cook-secondary" onClick={() => setPanel('feedback')}>★ {t(lang, 'feedbackBtn')}</button>
+            <button className="chip-btn" onClick={() => setPicking(true)}>🛟 {t(lang, 'fixBtn')}</button>
             {plan && <button className="chip-btn cook-secondary" onClick={() => setPanel('plan')}>🗓 {t(lang, 'plan')}</button>}
             <label className="cook-aloud"><input type="checkbox" checked={aloud}
               onChange={(e) => { setAloud(e.target.checked); localStorage.setItem(ALOUD_KEY, e.target.checked ? 'on' : 'off') }} />
@@ -378,6 +378,16 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
             <figure key={r.url}><img src={r.thumb} alt={r.title} loading="lazy" /><figcaption>{r.author} · {r.license} <AiLabel kind="reference" lang={lang} /></figcaption></figure>))}
           </div>
         </Sheet>}
+        {picking && <Sheet title={t(lang, 'fixAsk')} onClose={() => setPicking(false)} lang={lang}>
+          <div className="rescue-chips">
+            {['too salty', 'too sweet', 'too spicy', 'too runny', 'too thick', 'burnt', 'lumps', 'bland', 'too sour'].map((p) => (
+              <button key={p} className="chip-btn" onClick={() => { setPicking(false); void rescue(p) }}>{p}</button>))}
+          </div>
+          <form onSubmit={(e) => { e.preventDefault(); const q = new FormData(e.currentTarget).get('q') as string; if (q.trim()) { setPicking(false); void rescue(q.trim()) } }}>
+            <input name="q" lang={lang} placeholder={t(lang, 'fixAsk')} aria-label={t(lang, 'fixAsk')} />
+            <button className="btn-primary">OK</button>
+          </form>
+        </Sheet>}
         {fix && <Sheet title={t(lang, 'rescueTitle')} onClose={() => setFix(null)} lang={lang}>
           <p className="rescue-note">{fix.note}</p>
           <ol className="rescue-list">{fix.options.map((x) => (
@@ -388,7 +398,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
           {fix.safety.map((w) => <p key={w} className="rescue-caution">⚠ {w}</p>)}
           {fix.filtered.length > 0 && <details><summary>{t(lang, 'rescueSkipped')}</summary>
             <ul>{fix.filtered.map((x) => <li key={x.id}>{x.do} <small>{x.why}</small></li>)}</ul></details>}
-          <small>{fix.disclosure}</small>
+          <small>{fix.disclosure}</small> <AiLabel kind="rescue" lang={lang} />
         </Sheet>}
         {panel === 'feedback' && <Sheet title={t(lang, 'feedbackBtn')} onClose={close} lang={lang}><CookFeedback recipe={view} /></Sheet>}
         {panel === 'timers' && <Sheet title={t(lang, 'newTimer')} onClose={close} lang={lang}>
