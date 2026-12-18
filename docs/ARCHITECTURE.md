@@ -83,6 +83,9 @@ All bodies are JSON. `K` = needs `x-andaaz-key`. `T` = authorised by the token i
 | `POST /ask/{token}` T | `{text?, audioKey?}` | `202`; `409` already answered or expired |
 | `GET /festivals` | – | `Festival[]` (next 365 days, IST) |
 | `POST /recipes/{id}/plan` K | `{servings, serveAt, festivalId?, appliance?}` | `{recipe, shopping, timeline (items may carry `note`), appliance}` |
+| `POST /recipes/{id}/assist` K | `{utterance, lang, state: CookState, history?, dish?, localNow?}` | `{say, actions, held, deadline_at}` |
+| `GET /config` | – | `{maxVideoMinutes, maxUploadMb}` |
+| `GET /references?q=&kind=ingredient\|utensil` | – | `[{title, thumb, url, license, author}]`; `502` if Commons is unreachable |
 | `POST /recipes/{id}/chat` K | `{text, stepId?, lang}` | `{answer, citations, safety}` |
 | `GET /recipes/{id}/steps/{stepId}/audio?lang=hi\|en` | – | `{url}`; `400` for Tamil |
 | `POST /recipes/{id}/together` (keyless, read-only) | `{serveAt, crew:[{name, beginner?}], recipeIds?, servings?}` | `{timeline, perHelper, dishes, start_at, notices}` |
@@ -103,7 +106,7 @@ Types: `web/src/types.ts` mirrors `backend/andaaz/schema.py`.
 ## Main flows
 
 ### 1. Upload a video → recipe
-1. Upload page: consent tick gates the file picker; `.mp4/.mov`, ≤ 500 MB, ≤ 10 min (checked in the browser and the API).
+1. Upload page: consent tick gates the file picker; `.mp4/.mov`, limits from `GET /config` (default ≤ 2048 MB, ≤ 30 min; `MAX_UPLOAD_MB`, `MAX_VIDEO_MINUTES`).
 2. `POST /recipes` → presigned PUT → `POST /recipes/{id}/process`. The same file (S3 ETag) reuses the earlier recipe.
 3. Prepare: playback mp4 (upright H.264) + 90 s chunks (480p video, 16 kHz wav). `chunks_total = 2 × chunks`.
 4. Per chunk in parallel: Listen (Transcribe) and Watch (video model: scene description, **all on-screen text**,
@@ -222,6 +225,45 @@ then your edits, then accepted adjustments.
 - Step pictures: real frames from the video (no image generation is available): the Illustrate state cuts one
   480 px JPEG per step at the observation nearest the step's middle.
 
+### 14. Cook-along v2 and the sous-chef (Dec 18)
+- Cook-along: "Continue from step N / Start over"; step 0 lists the ingredients, and an ingredients drawer (phone) or
+  sidebar (wide screen) stays available; each step is read aloud on arrival (toggle); "Watch Paati do this" plays the
+  step's clip (also inline on the Recipe page); step dots are tappable; named timers carry across steps and never
+  silently reset; a timer that ends on another step offers "go to that step"; Feedback any time.
+- Cook.tsx implements `CookController` (`web/src/lib/cookActions.ts`): `state()` → CookState (step, time on step,
+  expected time, timers, dish, serve time, how far behind) and `run(action)` for every CookAction.
+- Sous-chef (`web/src/lib/sousChef/`, `POST /recipes/{id}/assist`): always listening while on (or push-to-talk /
+  typing). Obvious commands run at once on the phone ("next", "show ingredients", "play the video", "start a 5 minute
+  timer for rice"); other addressed or kitchen talk goes to the model, which answers `{say, actions, deadline_at}`.
+  Code keeps only allowed actions, runs the safety rules and the **time guard**: pausing/resetting a step timer that is
+  cooking, leaving a hands-on step with time left, skipping steps, or a timer past serve time are **held** until the cook
+  says yes ("Do it anyway"); leaving a step that cooks on its own runs with a note. A deadline the cook mentions
+  ("guests at 7") becomes the serve time.
+- Proactive (1 s ticker, rate-limited): a finished timer for another step (urgent, repeated at most 3 times), 1 minute
+  left, much longer than Paati on a step (a check-in using her cue), late for serve time (suggests replanning), 10 min
+  to serve. It never moves to another step on its own.
+
+### 15. Cooking together at run time (Dec 18)
+- Planning: burners and pressure cookers are resources (default 2 and 1); waiting steps split into hands-on start +
+  passive wait (+ pressure release / finish), each labelled "<Dish>: <what>" with its timer; prep and soaks placed
+  before their step but never 22:00–06:00 (moved to 21:00 the evening before); warnings for a past start, hands-on
+  work at night, and dishes ready early (keep warm).
+- "Start cooking together" opens the cook-along with the merged sequence (`?plan=`); a "Now / Next / Waiting on" panel
+  replans the remaining work from the current time as the cook drifts (done work fixed, running timers kept), shows
+  each dish's projected ready time and lateness, and suggests ("start the rice while the dal cooks", "ask Ravi to fry
+  the cashews", "skip the garnish"). Suggestions also appear as alerts.
+
+### 16. Long videos, reference pictures, calendar links, phone testing (Dec 18)
+- Up to 30 minutes: Prepare only splits the upload at keyframes (stream copy); each Map item first **cuts** its part
+  (720p playback piece, 480p model video, 16 kHz wav), then listens and watches; JoinPlayback concatenates the pieces.
+  A merge answer cut off by the output limit is retried once in a compact form with a bigger budget.
+- `GET /references?q=&kind=`: pictures from Wikimedia Commons with title, author and licence, cached in S3; optional
+  prefetch for utensils and less-common ingredients while the recipe is written (`PREFETCH_REFERENCES=on`). The Recipe
+  page has "What it looks like" ("show me a brass uruli").
+- Plan and planner timeline items have "Add to Google Calendar" / Outlook links (opened in the user's own signed-in
+  browser; no OAuth, no sync back) next to the `.ics` download.
+- Phone testing locally: Vite proxies `/api` and `/files`; a free HTTPS tunnel (cloudflared) serves the app to a phone.
+
 ## Decisions and why
 
 | Decision | Why |
@@ -250,6 +292,18 @@ then your edits, then accepted adjustments.
 | Local mode reuses the real handlers and Store; only AWS is swapped (moto, threads) | Tests the actual code paths; ~350 lines instead of a second backend. |
 | Local mode instead of LocalStack | Seconds per change instead of a 5 GB image rebuild; LocalStack's HTTP API and other needed parts are paid-tier as far as we know; a real AWS deploy checks the wiring better than an emulator. |
 | Fake model server | Every flow and page can be tried with no key, GPU or cost. |
+| Sous-chef: model proposes, code disposes | Allowlisted actions rebuilt from known fields, range-checked, then checked against real state by the time guard (schema checks alone don't stop wrong actions). |
+| Fast path on the phone before the model | Instant, free, works offline for common commands; the model handles everything else. |
+| Conflicting requests are held, not refused or run | "Must not listen to me fully if I go over time": the cook hears why and can still say yes. |
+| Always-on listening, filtered (no wake word) | A wake word needs a local keyword model the browser lacks; only addressed / question / kitchen talk goes to the model. |
+| Proactive alerts with cooldowns, never auto-advancing | Studies of cooking assistants flag pacing and over-talking; the cook stays in control. |
+| One microphone owner | Browsers run one recogniser at a time, so Cook's old voice commands were removed in favour of the sous-chef. |
+| Resources and split steps in the scheduler | Two dishes can't pressure-cook at once on one cooker; a waiting step only needs hands at its start. |
+| Run-time right-shift replanning | Keeps the plan's order and just-in-time timing when on plan; only shifts what's left when the cook drifts. |
+| Cut per chunk for long videos | One Prepare took 787 s of ffmpeg for a 30-min 1080p video (limit 900 s); per-chunk cuts run inside the Map. |
+| `GET /config` for limits | One source of truth: changing the Lambda env needs no web rebuild. |
+| Calendar links instead of OAuth | One click per event in the user's own browser; no login handling or token storage. |
+| Wikimedia Commons for reference pictures | Free, no key, licensed media with attribution. |
 | Agents' worktrees reset to the working branch | They started on the empty initial commit. |
 | Allergy swap claims need an exact known name | "palm sugar" must not be read as sugar; an unknown swap might contain anything. |
 | Nutrition hints qualitative only | No numbers without a data source; IFCT data is AGPL. |
@@ -313,6 +367,17 @@ then your edits, then accepted adjustments.
 | 44 | Local speech default. | Whisper `small` if `--group media` is installed, else no speech. |
 | 45 | Local model cache default. | On: identical model calls are replayed from the local store. |
 | 46 | How to respect a provider's request limit (e.g. NVIDIA's 40/min). | `LLM_RPM`: a sliding 60 s window shared by all threads of a process; cache hits don't count; 429s still retry and honour Retry-After; local mode retries throttled steps like the state machine (5 s, doubling, 5 times). |
+| 47 | "Previous run is stored" (user). | Cook-along keeps progress but asks "Continue from step N / Start over"; Start over clears step, timers and allergy answer. |
+| 48 | Timer commands without a name. | Exact name → partial name → the current step's timer → the only timer; plain "start" never takes another step's timer. |
+| 49 | Which steps cook on their own. | A whistle cue or words like pressure/soak/simmer/boil/steam (en/hi/ta). |
+| 50 | Overrun threshold for a check-in. | At least 1.5× Paati's time and 2 minutes over. |
+| 51 | "Guests at 7" without am/pm. | 19:00 in the fake model and demo; the real model decides from context. |
+| 52 | Guard and alert texts in Hindi/Tamil. | Hand-written, not reviewed by a native speaker. |
+| 53 | Night window for prep and soaks. | 22:00–06:00 in the serve time's zone (IST by default); moved to 21:00 the evening before. |
+| 54 | A step the cook just left when cooking together. | Counted finished when they left it, unless it was planned more than 60 min earlier (e.g. last night's soak). |
+| 55 | Re-encode per chunk vs faster flags for 30-min videos. | Per chunk: ultrafast flags would leave little margin and get worse for 4K/HEVC phone video. |
+| 56 | One merge vs per-section merges for long videos. | One merge (inputs of 30–60k tokens fit current models); a compact retry handles cut-off output. |
+| 57 | Free-text "show me…" picture search. | Treated as a utensil search; reference prefetch off by default. |
 
 ## Limitations
 
@@ -330,7 +395,7 @@ Every known limitation, grouped by area. None of these are fixed yet.
 - `datetime.fromisoformat` with "Z" needs Python ≥ 3.11 (`pyproject` says ≥ 3.10; Lambda is 3.13).
 
 ### Video reading and recipe writing
-- The model sees inline video chunks; very long videos (> 10 min) are refused.
+- The model sees inline video chunks; videos over `MAX_VIDEO_MINUTES` (default 30) are refused.
 - Quote checks are exact normalised substring matches: true quotes with transcript errors or other transliterations are dropped.
 - `finalise` replaces any questions the model wrote; detail and cue questions are never generated after cooking.
 - A time question can repeat a whistle count she already explained.
@@ -447,8 +512,8 @@ Every known limitation, grouped by area. None of these are fixed yet.
 - Grocery links: patterns unverified against live sites; no pin code, prices or stock; the demo list uses names, not canonical names.
 
 ### Several dishes, cook together, crew
-- Greedy, not optimal; hands are the only resource (no limit on stoves or cookers: both pongals pressure-cook at once in the demo); waiting steps aren't split into a hands-on start plus a wait; English keywords only; hand-set 8 min and 15 min thresholds; minutes, not effort; no handover time.
-- `prep_ahead` excluded; long soaks land at dawn instead of the night before; no keep-warm priority; no warning for a start in the past or at night; steps strictly sequential within a dish.
+- (Fixed in v2: hands were the only resource, waiting steps weren't split, prep-ahead was excluded, soaks landed at dawn, no past/night warnings, no link to the cook-along.)
+- Greedy, not optimal; no handover time; English keywords decide splitting, resources, optional steps and burner use; start/finish/prep lengths (2/3/5 min) hand-set; burners all alike; the pressure-release part can delay that dish's next step; steps strictly sequential within a dish; equipment per kitchen, not per helper; keep-warm is a note, not a priority; a dish can still be planned entirely at night (warning only).
 - The dish split isn't checked against the video; questions and prep aren't filtered per dish; the video plays the whole recording on a dish tab; dish titles English; demo ven pongal and vadai have no Hindi/Tamil text; family measures and scaled amounts aren't in the together plan.
 - Keyless route (anyone with a recipe id can compute a plan), no rate limit; other recipes added by pasting an id; missing and unready recipes both 404; non-object body 500.
 - Lanes fit ~3 helpers at 390 px; short steps show no text in lanes; long soaks squeeze the scale; device timezone; renaming a helper breaks sent links; "send" falls back to the clipboard; the Python and TS schedulers are kept in step by hand; Cook progress is saved per dish.
@@ -470,6 +535,39 @@ Every known limitation, grouped by area. None of these are fixed yet.
 - Pantry: two model calls inside 29 s (retries → 503); no rate limit; JPEG only (HEIC that the browser can't decode fails generically); EXIF orientation lost on some browsers; packet text only as good as the model; ~75 canonical names; coverage unweighted and ignores quantities; only water and salt are staples; variations English, no amounts, best match only, flagging depends on synonyms; the model cache keys pantry answers by image; no crop or preview; no special "nothing found" message; demo result canned; Pantry isn't in the top nav.
 - Step pictures: one frame per step; fast seek lands near a keyframe; no blur/quality check; none for bad timestamps; Illustrate rewrites the recipe JSON (race with other writes); missing for a few seconds after READY; URLs expire in 1 h; never deleted; reused recipes point at the source's frames; live recipes depend on stitched observations; no alt text; demo frames show text cards; ~13 KB per step.
 
+### Cook-along v2
+- `state()` reflects the latest render only; two actions in the same tick see the same step list.
+- Partial timer-name matching can pick the wrong timer when names overlap; default timer names stay English ("Step N"); numbering follows the session order, so changing the plan can disconnect step timers.
+- The cook-along's own `replan` only shifts by `behind_s` (the Together panel does the real replanning); `projected_finish` assumes all lost time carries through.
+- A malformed `?plan=` crashes the page; plan URLs can be 8–13 KB.
+- Read-aloud starts only after a first tap (autoplay rules); Polly playback errors are ignored; clip playback wasn't verified headless (no H.264 in the test browser).
+- Each Recipe-page step has a `<video>`; clips always restart from the step's start; info banners vanish after 8 s and aren't saved; notes for the family stay on the phone.
+- No focus trap or Esc handling in drawers and sheets; only the first swap is shown on the ingredients step; Start over clears the allergy answer.
+
+### Sous-chef
+- Chrome's speech recognition sends audio to Google, continuously while the mic is on; Firefox has none; ta-IN quality unknown; kitchen noise hurts.
+- The echo filter ignores speech while the browser voice or any page audio/video is playing, but not a TV or another app.
+- Fast-path grammar is limited (Hindi/Tamil timer names partly, number words to twenty plus a few); the "addressed" check is a keyword heuristic.
+- `pace.py` and `pace.ts` are twins kept in step by hand; the guard can't know whether the heat is actually off (a spoken yes overrides); leaving a step is checked only against that step's timer.
+- Cooldowns and the captured deadline live in memory (lost on reload); the deadline isn't saved to the plan.
+- History from the client (≤ 6 turns) goes into the prompt (an injection surface, limited by the allowlist and guard); no rate limit beyond `LLM_RPM`; up to 29 s per reply; 500-token output; the invented-number check isn't applied to `say`; safety warnings English only; demo replies canned.
+
+### Cooking together at run time
+- Run time only shifts work later (never pulls it earlier when ahead); drift is checked on hands-on parts with one 5-min threshold; out-of-order steps go after the anchored ones; helpers aren't reassigned (only suggested).
+- Suggestions are English; the panel's passive timers are computed, not linked to the cook-along's named timers; steps of other recipes appear only in the panel; same-named dishes from two recipes look alike; the panel is long on a 390 px screen.
+- Lane hour lines sit on UTC hours (off at the half hour in IST); an overnight soak is clipped at the top of the lanes; the Together page's "Right now" assumes you're on plan; Python and TS schedulers kept in step by one shared fixture.
+
+### Long videos, references, calendar, phone testing
+- Cut/Join timings, memory, the 6 GB `/tmp` and the new state-machine steps are untested on AWS (measured on this machine only).
+- Parts follow keyframes: they can exceed 90 s, and a file with rare keyframes can become one huge part; joining by stream copy can leave tiny audio clicks at part boundaries.
+- A 30-min video means ~20 Cut runs at concurrency 2 (~7 min of cutting) and 3 Lambda runs per chunk; `source-NN.mov` copies are never deleted (no S3 lifecycle rule); Prepare's storage assumes 2 × upload fits in 6 GB.
+- The compact merge retry may exceed some models' output limits; compact mode leaves cue Hindi/Tamil empty; a second cut-off still fails; merge input isn't bounded (a problem for small local models).
+- Uploads are one presigned PUT (no resume/multipart; URLs expire after 15 min, so a slow 2 GB upload can fail); the local server keeps whole uploads in memory.
+- Reference search quality varies (local names like "uruli" may find nothing or the wrong thing); no safety filter or licence filtering; no Wikipedia fallback; cache never expires; prefetch adds up to 12 calls to the merge; Lambda's access to Wikimedia unverified (blocked in this sandbox).
+- Calendar links are one event per click, without reminders; Outlook work accounts need a different host; the planner list shows times without dates.
+- The quick HTTPS tunnel's address changes each run and has no auth (the app key still guards writes).
+- Live mode is still capped at 40 segments (~30–40 min).
+
 ## Feature status
 
 Definite list (Dec 17). ✅ built and unit-tested (not deployed); 🟡 partly.
@@ -487,7 +585,7 @@ Definite list (Dec 17). ✅ built and unit-tested (not deployed); 🟡 partly.
 | 9 | Ask the cook while she cooks | ✅ live queue + after-cooking fallback |
 | 10 | Auto scale | ✅ |
 | 11 | Languages | ✅ en/hi/ta text; Polly hi-IN / en-IN; Tamil text only |
-| 12 | Hands-free | ✅ voice commands, read aloud, wake lock |
+| 12 | Hands-free | ✅ sous-chef agent (listens, decides actions, time guard, proactive alerts), auto read-aloud, wake lock |
 | 13 | Safety | ✅ consent; rule-based guardrail; allergen notes (never block) |
 | 14 | Prep-ahead reminders | ✅ in the timeline, in-app reminders, and calendar `.ics` reminders that fire with the app closed |
 | 15 | Confidence per value | ✅ decides when to ask |

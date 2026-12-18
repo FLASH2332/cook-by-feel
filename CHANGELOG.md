@@ -106,3 +106,13 @@ Built on five parallel branches (interrupted once by a usage limit and resumed),
 - `scripts/fake_model.py` (canned answers, no key) and `scripts/local_smoke.py` (drives every flow). Verified here: 26/26 flows pass with the fake model, and every web page loads against the local API with no errors.
 - `SPEECH_PROVIDER=none`, and Whisper for Paati's recorded answers (was Transcribe only).
 - **Not verified:** a real OpenAI-compatible server, Ollama, and local Whisper (not reachable from this session).
+
+## Cook-along v2, sous-chef, cooking together at run time, long videos (Dec 18, branch `local_testing`)
+Built on four parallel branches, then merged and wired together. Details: `docs/ARCHITECTURE.md` flows 14–16.
+- **Cook-along v2:** continue/start-over prompt, ingredients step + drawer/sidebar, auto read-aloud, Paati's clip per step, tappable step dots, named timers across steps, feedback any time; `CookController` in Cook.tsx.
+- **Sous-chef:** always-on listening (or push-to-talk/typing), instant phone-side commands, `POST /recipes/{id}/assist` for the rest; actions checked by code and a time guard that holds conflicting requests until the cook confirms; proactive, rate-limited alerts.
+- **Cooking together v2:** burners and cookers as resources, split waiting steps, prep and soaks the evening before, warnings; "Start cooking together" with a Now/Next panel that replans as the cook drifts.
+- **Long videos to 30 min** (cut per chunk inside the Map; compact merge retry), configurable limits via `GET /config`; Wikimedia reference pictures (`GET /references`); Google/Outlook calendar links; Vite proxy + HTTPS tunnel for phone testing.
+- **Integration fixes:** Cook's old voice recogniser removed (one microphone owner); sous-chef log hides alerts already shown as banners; Polly step audio attached to the page so the echo filter sees it; Together suggestions shown as alerts.
+- **Tests:** 343 backend, 144 web; 26/26 local flows with the fake model (also with a 30-min 1.8 GB clip, per the agent's run); `cfn-lint` clean.
+- **Not verified:** AWS (new Lambdas and states), real models, real speech, phones.
