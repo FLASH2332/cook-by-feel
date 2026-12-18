@@ -7,6 +7,9 @@ SOURCES = ("video", "speech", "screen", "paati", "family", "code")
 QUESTION_STATUSES = ("open", "asked", "answered", "skipped")
 QUESTION_KINDS = ("amount", "to_taste", "time", "cue", "detail")
 CUE_KINDS = ("look", "sound", "smell", "touch", "whistle", "time")
+MAX_SUBSTITUTES = 3      # per ingredient
+MAX_VARIANTS = 4
+MAX_VARIANT_CHANGES = 4
 
 
 class Amount(TypedDict):
@@ -28,6 +31,24 @@ class Amount(TypedDict):
     confidence: float             # 0..1, decides whether to ask the cook
 
 
+class Substitute(TypedDict):
+    name: str                     # model
+    why: str                      # model: when and why to use it
+    ratio_note: Optional[str]     # model: "same amount", "a little less"
+    changes: Optional[str]        # model: how taste, colour, texture change
+    for_allergy: bool             # model: offered as an allergy swap
+    # Filled by code (andaaz/swaps.py):
+    canonical: Optional[str]
+    allergens: list[str]
+    allergen_free_for: list[str]  # the original's allergens this swap avoids (known substitutes only)
+
+
+class Variant(TypedDict):
+    name: str                     # "temple style", "with milk", "less sweet"
+    why: str
+    changes: list[str]
+
+
 class Ingredient(TypedDict):
     id: str
     name: str                     # as the model wrote it
@@ -40,6 +61,9 @@ class Ingredient(TypedDict):
     detail_quote: Optional[str]
     allergens: list[str]          # code
     role: Optional[str]           # model: why it is in the dish (stretch)
+    substitutes: list[Substitute]
+    role_tags: list[str]          # code: andaaz/roles.py
+    nutrition: list[str]          # code: general hints, not medical advice
 
 
 class Utensil(TypedDict):
@@ -112,6 +136,7 @@ class Recipe(TypedDict):
     allergens: list[dict]         # code: [{"allergen", "ingredient_ids"}]
     mode: str                     # "upload" | "live"
     demo: bool
+    variants: list[Variant]
 
 
 def _num(v: Any) -> Optional[float]:
@@ -172,6 +197,21 @@ def _cue(c: dict) -> Optional[Cue]:
                text_ta=_str(c.get("text_ta")) or "", count=round(count) if count else None)
 
 
+def _substitutes(v: Any, iid: str, problems: list[str]) -> list[Substitute]:
+    subs = [Substitute(name=_str(x["name"]), why=_str(x["why"]), ratio_note=_str(x.get("ratio_note")),
+                       changes=_str(x.get("changes")), for_allergy=x.get("for_allergy") is True,
+                       canonical=None, allergens=[], allergen_free_for=[])
+            for x in _dicts(v, f"ingredient {iid} substitutes", problems)
+            if _str(x.get("name")) and _str(x.get("why"))]
+    return subs[:2 * MAX_SUBSTITUTES]  # room for repeats code drops later; swaps.ground caps
+
+
+def _variants(v: Any, problems: list[str]) -> list[Variant]:
+    out = [Variant(name=_str(x["name"]), why=_str(x["why"]), changes=_strs(x.get("changes"))[:MAX_VARIANT_CHANGES])
+           for x in _dicts(v, "variants", problems) if _str(x.get("name")) and _str(x.get("why"))]
+    return [x for x in out if x["changes"]][:MAX_VARIANTS]
+
+
 def validate(raw: Any) -> tuple[Recipe, list[str]]:
     """Coerce model output into a Recipe. Never raises; returns problems found."""
     problems: list[str] = []
@@ -193,7 +233,8 @@ def validate(raw: Any) -> tuple[Recipe, list[str]]:
             id=iid, name=name, local_names=_strs(i.get("local_names")), canonical=None,
             category=category, amount=_amount(i.get("amount")),
             detail=_str(i.get("detail")), detail_frame_s=_num(i.get("detail_frame_s")),
-            detail_quote=_str(i.get("detail_quote")), allergens=[], role=_str(i.get("role"))))
+            detail_quote=_str(i.get("detail_quote")), allergens=[], role=_str(i.get("role")),
+            substitutes=_substitutes(i.get("substitutes", []), iid, problems), role_tags=[], nutrition=[]))
     known = {i["id"] for i in ingredients}
 
     steps: list[Step] = []
@@ -261,4 +302,5 @@ def validate(raw: Any) -> tuple[Recipe, list[str]]:
         notices=[x for x in notices if isinstance(x, str)] if isinstance(notices, list) else [],
         utensils=utensils, prep_ahead=prep, screen_text=screen, allergens=[],
         mode="live" if raw.get("mode") == "live" else "upload", demo=raw.get("demo") is True,
+        variants=_variants(raw.get("variants", []), problems),
     ), problems

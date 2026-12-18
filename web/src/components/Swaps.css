@@ -1,0 +1,30 @@
+/* Swaps, variants, safe swaps (Cook) and the "Why each ingredient" view. */
+.swaps summary { cursor: pointer; font-weight: 600; color: var(--jaggery); min-height: 32px; display: flex; align-items: center; }
+.swaps ul, .safe-swap ul, .variants > ul, .role-group ul { list-style: none; padding: 0; margin: 0; }
+.swap { padding: 10px 12px; margin-top: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  display: grid; gap: 4px; }
+.swap p { margin: 0; }
+.swap-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.swap-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.swap-why, .swap-changes { font-size: 0.95rem; }
+.swap-changes { color: var(--muted); }
+
+.variants { margin-top: 1.8em; }
+.variant { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.variant h3 { margin: 0; font-size: 1.1rem; }
+.variant p { margin: 4px 0; }
+.variant-changes { margin: 0; padding-left: 1.2em; }
+
+.safe-swaps { margin-top: 16px; }
+.safe-swaps h2 { font-size: 1.2rem; margin: 0 0 6px; color: var(--ink); }
+.safe-swap h3 { font-size: 1.05rem; margin: 12px 0 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.safe-swap .swap { font-size: 1rem; }
+
+.roles { margin-top: 1.8em; }
+.roles-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.roles-head h2 { margin: 0; }
+.chip-toggle { min-height: 40px; padding: 0 16px; border: 1.5px solid var(--leaf); border-radius: 999px; background: none; color: var(--leaf); font-weight: 600; }
+.chip-toggle[aria-pressed="true"] { background: var(--leaf); color: #fff; }
+.role-group h3 { margin: 14px 0 4px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brass); }
+.role-group li { padding: 4px 0; }
+.role-nutrition { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }

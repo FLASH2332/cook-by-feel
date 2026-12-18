@@ -5,7 +5,9 @@ import { AskBox } from '../components/AskBox'
 import { byEye, clock, savedLang, saveLang } from '../components/format'
 import { Ingredients } from '../components/Ingredients'
 import { Questions } from '../components/Questions'
+import { Roles } from '../components/Roles'
 import { Steps } from '../components/Steps'
+import { Variants } from '../components/Swaps'
 import { playSegment } from '../lib/clip'
 import type { Lang, RecipeState, Step } from '../types'
 import './Recipe.css'
@@ -100,6 +102,9 @@ export default function Recipe() {
           <p className="muted">The bar next to each source shows how sure we are.</p>
         </details>
       </section>
+
+      <Roles items={r.ingredients} />
+      <Variants variants={r.variants} />
 
       {r.allergens.length > 0 && (
         <section className="note note-chilli allergens">

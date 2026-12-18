@@ -2,7 +2,7 @@
 import unicodedata
 from typing import Any, Callable
 
-from andaaz import allergens
+from andaaz import allergens, roles, swaps
 from andaaz.confidence import ASK_BELOW, score
 from andaaz.measures import resolve
 from andaaz.names import canonical
@@ -93,6 +93,8 @@ def _ground_ingredient(i: Ingredient, family: dict[str, float], heard: Callable[
     if not (i["detail_quote"] or i["detail_frame_s"] is not None or on_screen):
         i["detail"] = None
     i["allergens"] = allergens.of(i["canonical"])
+    i["substitutes"] = swaps.ground(i)
+    i["role_tags"], i["nutrition"] = roles.tags(i["role"], i["canonical"]), roles.nutrition(i["canonical"])
     return i
 
 
