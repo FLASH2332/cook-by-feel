@@ -48,6 +48,13 @@ Rules:
 - prep_ahead: anything that must start well before cooking (soaking, fermenting, marinating),
   with lead_min = minutes before that step.
 - role: one short phrase on why the ingredient is there (flavour, sweetness, texture, aroma, health).
+- substitutes (per ingredient, up to 3, [] for water or when nothing sensible exists):
+  [{{"name": "palm sugar", "why": "when to use it", "ratio_note": "same amount", "changes": "how taste,
+  colour or texture change", "for_allergy": false}}]. Use common ingredient names. Set for_allergy true only
+  for a swap meant for people allergic to the original (e.g. coconut oil for ghee). No brands.
+- variants (top level, up to 4): ways families commonly make this dish differently, e.g. temple style,
+  with milk, less sweet: [{{"name": "", "why": "", "changes": ["short change", "..."]}}].
+  Never invent amounts for variants; describe changes relative to this recipe.
 Answer with JSON only:
 {{"title": "", "servings": 4,
  "ingredients": [{{"id": "ghee", "name": "ghee", "local_names": ["nei"], "category": "fat",

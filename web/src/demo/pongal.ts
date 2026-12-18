@@ -1,5 +1,5 @@
 // Demo recipe for demo mode. Made-up data in the shape the backend returns; no real family content.
-import type { Amount, Ingredient, Recipe, Step } from '../types'
+import type { Amount, Ingredient, Recipe, Step, Substitute } from '../types'
 
 const amt = (a: Partial<Amount>): Amount => ({
   phrase: null, phrase_key: null, count: null, min: null, max: null, unit: null, frame_s: null, quote: null,
@@ -9,7 +9,12 @@ const amt = (a: Partial<Amount>): Amount => ({
 
 const ing = (i: Partial<Ingredient> & Pick<Ingredient, 'id' | 'name' | 'category'>): Ingredient => ({
   local_names: [], canonical: i.name, amount: amt({}), detail: null, detail_frame_s: null, detail_quote: null,
-  allergens: [], role: null, ...i,
+  allergens: [], role: null, substitutes: [], role_tags: [], nutrition: [], ...i,
+})
+
+// Substitutes as finalise() leaves them: canonical, allergens and allergen_free_for are set by code.
+const sub = (s: Partial<Substitute> & Pick<Substitute, 'name' | 'why'>): Substitute => ({
+  ratio_note: null, changes: null, for_allergy: false, canonical: null, allergens: [], allergen_free_for: [], ...s,
 })
 
 const step = (s: Partial<Step> & Pick<Step, 'id' | 'text_en' | 'start_s' | 'end_s'>): Step => ({
@@ -28,31 +33,64 @@ export const pongal: Recipe = {
   ingredients: [
     ing({ id: 'rice', name: 'raw rice', canonical: 'rice', local_names: ['pachai arisi'], category: 'staple',
       detail: 'Ponni raw rice', detail_frame_s: 12, role: 'body of the dish',
+      role_tags: ['texture'], nutrition: ['carbohydrate (energy)'],
+      substitutes: [sub({ name: 'little millet', why: 'Samai pongal: a millet version many families make for everyday meals.',
+        ratio_note: 'same amount; a little more water', changes: 'Nuttier, slightly grainy, less sticky than rice.' })],
       amount: amt({ phrase: '1 cup', phrase_key: 'exact', min: 1, max: 1, unit: 'cup', source: 'speech',
         quote: 'oru cup arisi', metric_min: 200, metric_max: 200, metric_unit: 'g', confidence: 0.95 }) }),
     ing({ id: 'dal', name: 'moong dal', canonical: 'moong dal', local_names: ['pasi paruppu'], category: 'staple',
-      role: 'creaminess and protein',
+      role: 'creaminess and protein', role_tags: ['texture', 'health'], nutrition: ['protein', 'fibre'],
+      substitutes: [sub({ name: 'chana dal', canonical: 'chana dal', why: 'If there is no moong dal at home.',
+        ratio_note: 'same amount; soak 30 min', changes: 'Firmer grains and a deeper, nuttier taste; less creamy.' })],
       amount: amt({ phrase: 'oru kai', phrase_key: 'handful', min: 30, max: 50, unit: 'g', source: 'code',
         frame_s: 20, metric_min: 30, metric_max: 50, metric_unit: 'g', confidence: 0.55 }) }),
     ing({ id: 'jaggery', name: 'jaggery', canonical: 'jaggery', local_names: ['vellam'], category: 'sweetener',
       role: 'sweetness', detail: 'Paagu vellam (dark)', detail_quote: 'karuppu vellam',
+      role_tags: ['sweetness', 'colour'], nutrition: ['sugar', 'small amounts of iron and minerals'],
+      substitutes: [
+        sub({ name: 'brown sugar', why: 'Closest to jaggery when none is at hand.', ratio_note: 'a little less, then taste',
+          changes: 'Lighter brown colour; less of the deep caramel taste.' }),
+        sub({ name: 'sugar', canonical: 'sugar', why: 'Works, but it is no longer sakkarai pongal in colour.',
+          ratio_note: 'a little less, then taste', changes: 'Pale cream colour and a plain sweetness; no molasses note.' }),
+      ],
       amount: amt({ phrase: '2 katori', phrase_key: 'katori', count: 2, min: 300, max: 300, unit: 'ml',
         source: 'family', frame_s: 95, metric_min: 330, metric_max: 330, metric_unit: 'g', confidence: 0.85 }) }),
     ing({ id: 'ghee', name: 'ghee', canonical: 'ghee', local_names: ['nei'], category: 'fat', allergens: ['milk'],
-      role: 'aroma and richness',
+      role: 'aroma and richness', role_tags: ['flavour', 'aroma'], nutrition: ['fat (mostly saturated)'],
+      substitutes: [
+        sub({ name: 'coconut oil', canonical: 'coconut oil', for_allergy: true, allergen_free_for: ['milk'],
+          why: 'For anyone with a milk allergy: fry the cashews in it instead of ghee.', ratio_note: 'same amount',
+          changes: 'A coconut aroma in place of the nutty ghee smell; still glossy.' }),
+        sub({ name: 'butter', canonical: 'butter', allergens: ['milk'], why: 'If there is no ghee; melt it gently first.',
+          ratio_note: 'a little more', changes: 'Milkier taste; the milk solids can brown quickly.' }),
+      ],
       amount: amt({ phrase: 'rendu spoon', phrase_key: 'exact', min: 2, max: 2, unit: 'tbsp', source: 'paati',
         confirmed: true, quote: 'konjam nei', frame_s: 140, metric_min: 30, metric_max: 30, metric_unit: 'ml',
         confidence: 1 }) }),
     ing({ id: 'cashew', name: 'cashews', canonical: 'cashew', local_names: ['munthiri'], category: 'garnish',
-      allergens: ['tree nuts'], role: 'crunch',
+      allergens: ['tree nuts'], role: 'crunch', role_tags: ['texture'], nutrition: ['fat', 'protein'],
+      substitutes: [
+        sub({ name: 'coconut', canonical: 'coconut', for_allergy: true, allergen_free_for: ['tree nuts'],
+          why: 'Thin coconut pieces fried in ghee give the same golden crunch, as many homes do.',
+          ratio_note: 'same handful', changes: 'Chewier crunch and a coconut taste.' }),
+        sub({ name: 'raisins', canonical: 'raisins', for_allergy: true, allergen_free_for: ['tree nuts'],
+          why: 'Fried till they puff; a classic pongal garnish without nuts.', ratio_note: 'half the amount',
+          changes: 'Sweet bursts instead of crunch.' }),
+      ],
       amount: amt({ phrase: 'kai nirayaa', phrase_key: 'handful', min: 20, max: 35, unit: 'g', source: 'code',
         frame_s: 150, metric_min: 20, metric_max: 35, metric_unit: 'g', confidence: 0.6 }) }),
     ing({ id: 'cardamom', name: 'cardamom', canonical: 'cardamom', local_names: ['elakkai'], category: 'spice',
-      role: 'aroma',
+      role: 'aroma', role_tags: ['aroma'],
+      substitutes: [
+        sub({ name: 'nutmeg', canonical: 'nutmeg', why: 'If there is no cardamom.', ratio_note: 'a small grating',
+          changes: 'Warmer, woodier smell; easy to overdo.' }),
+        sub({ name: 'pachai karpooram', canonical: 'edible camphor', why: 'Temple-style aroma; add alongside or instead.',
+          ratio_note: 'a tiny pinch only', changes: 'The strong temple prasadam smell.' }),
+      ],
       amount: amt({ phrase: 'rendu', phrase_key: 'exact', min: 2, max: 2, unit: 'pods', source: 'speech',
         quote: 'rendu elakkai', confidence: 0.9 }) }),
     ing({ id: 'salt', name: 'salt', canonical: 'salt', local_names: ['uppu'], category: 'salt',
-      role: 'balances the sweetness',
+      role: 'balances the sweetness', role_tags: ['flavour'], nutrition: ['sodium'],
       amount: amt({ phrase: 'oru chitikai', phrase_key: 'to_taste', to_taste: true, min: 0.0625, max: 0.125,
         unit: 'tsp', source: 'code', metric_min: 0.4, metric_max: 0.8, metric_unit: 'g', confidence: 0.3 }) }),
     ing({ id: 'water', name: 'water', canonical: 'water', local_names: ['thanni'], category: 'liquid',
@@ -103,5 +141,13 @@ export const pongal: Recipe = {
   ],
   prep_ahead: [{ id: 'p1', text_en: 'Buy fresh jaggery and check it is not sticky.', lead_min: 1440, step_id: 's4' }],
   screen_text: [{ t_s: 12, text: 'PONNI RAW RICE 1kg' }],
+  variants: [
+    { name: 'Temple style', why: 'The kovil prasadam taste: richer and more fragrant.',
+      changes: ['Cook the rice and dal in part milk', 'Add a tiny pinch of pachai karpooram at the end', 'Be generous with ghee'] },
+    { name: 'With milk', why: 'Softer and creamier, good for children and elders.',
+      changes: ['Replace part of the water with milk', 'Stir often so the milk does not catch'] },
+    { name: 'Less sweet', why: 'For anyone watching sugar, or who finds it too sweet.',
+      changes: ['Use less jaggery and taste before adding the rest', 'Keep the cardamom and ghee so it still tastes full'] },
+  ],
   allergens: [{ allergen: 'milk', ingredient_ids: ['ghee'] }, { allergen: 'tree nuts', ingredient_ids: ['cashew'] }],
 }

@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import CookTimers from '../components/CookTimers'
 import CookWhistle from '../components/CookWhistle'
+import { SafeSwaps } from '../components/Swaps'
 import { matchCommand, type Command } from '../lib/commands'
 import { LANG_NAMES, t, textIn, useLang } from '../lib/i18n'
 import { beep, speak, useWakeLock } from '../lib/speech'
@@ -133,6 +134,7 @@ export default function Cook() {
               <button aria-pressed={saved.allergic === false} onClick={() => update({ allergic: false })}>{t(lang, 'no')}</button>
             </div>
             {saved.allergic && <p className="allergy-note">{t(lang, 'allergyNote')}</p>}
+            {saved.allergic && <SafeSwaps recipe={recipe} lang={lang} />}
           </section>
         )}
         <button className="btn-primary btn-huge" onClick={() => setStarted(true)}>

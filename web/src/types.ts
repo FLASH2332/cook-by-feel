@@ -35,7 +35,25 @@ export interface Ingredient {
   detail_quote: string | null
   allergens: string[]
   role: string | null
+  substitutes: Substitute[]
+  role_tags: RoleTag[]
+  nutrition: string[]   // general hints, not medical advice
 }
+
+export type RoleTag = 'flavour' | 'sweetness' | 'texture' | 'aroma' | 'colour' | 'health' | 'binding' | 'souring' | 'heat'
+
+export interface Substitute {
+  name: string
+  why: string
+  ratio_note: string | null
+  changes: string | null
+  for_allergy: boolean
+  canonical: string | null
+  allergens: string[]
+  allergen_free_for: string[]
+}
+
+export interface Variant { name: string; why: string; changes: string[] }
 
 export interface Utensil { id: string; name: string; frame_s: number | null }
 
@@ -87,6 +105,7 @@ export interface Recipe {
   allergens: { allergen: string; ingredient_ids: string[] }[]
   mode: 'upload' | 'live'
   demo: boolean
+  variants: Variant[]
 }
 
 export type Status = 'UPLOADING' | 'LIVE' | 'PROCESSING' | 'ASKING' | 'READY' | 'FAILED'
