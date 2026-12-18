@@ -1,0 +1,20 @@
+.tn { border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 12px 14px; }
+.tn h3 { margin: 12px 0 4px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.tn-status { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.tn-status.is-late b { color: var(--chilli); }
+.tn-status.is-ok { color: var(--leaf); }
+.tn-drift { margin: 8px 0 0; padding: 6px 10px; border-radius: 8px; background: var(--chilli-wash); font-size: 0.92rem; }
+.tn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tn-list li { padding: 6px 10px; border-radius: 8px; background: var(--turmeric-wash); font-weight: 600; }
+.tn-list li.is-current { outline: 2px solid var(--turmeric); }
+.tn-who { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; background: var(--surface); font-size: 0.85rem; }
+.tn-cooking li { display: flex; justify-content: space-between; gap: 10px; font-weight: 500;
+  background: repeating-linear-gradient(135deg, var(--leaf-wash) 0 6px, transparent 6px 12px); border: 1px solid var(--leaf-wash); }
+.tn-cooking b { font-stretch: 112%; white-space: nowrap; }
+.tn-cooking b.is-due { color: var(--chilli); }
+.tn-empty { margin: 0; }
+.tn-next { margin: 0; }
+.tn-next time { font-weight: 700; margin-right: 6px; }
+.tn-dishes { list-style: none; margin: 12px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.92rem; }
+.tn-late { color: var(--chilli); font-weight: 700; }
+.tn-tips { margin: 10px 0 0; padding-left: 18px; font-size: 0.95rem; display: grid; gap: 4px; }

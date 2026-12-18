@@ -2,7 +2,7 @@
 // their step, the CookAction reducer for the state parts, and the CookState the sous-chef reads. Pure: tested.
 import type { CookAction, CookState } from './cookActions'
 import { pause, reset, resume, timerLeft, type Timer } from './timers'
-import type { Lang, Recipe, Step } from '../types'
+import type { CrewMember, Equipment, Lang, Recipe, Resource, Step, TogetherTimer } from '../types'
 
 export type CookTimer = Timer & { step_id: string | null; dish: string | null } // label is the timer's name
 
@@ -15,8 +15,15 @@ export interface Session {
   notes: string[]       // notes/questions kept for the family
 }
 
-export interface PlanItem { step_id: string; dish: string; helper?: string; planned_start: string; passive: boolean }
-export interface CookPlan { sequence: PlanItem[]; serve_at: string }
+export interface PlanItem {
+  step_id: string; dish: string; helper?: string; planned_start: string; passive: boolean
+  // Cooking together (lib/planParam.ts, lib/togetherRun.ts): one entry per part of a split step, plus other
+  // recipes' steps and prep-ahead items. Cook shows this recipe's steps once each; TogetherNow shows the rest.
+  id?: string; recipe_id?: string; dish_id?: string; label?: string; minutes?: number
+  kind?: 'step' | 'start' | 'wait' | 'finish' | 'prep'; resource?: Resource[]; timer?: TogetherTimer
+  split_of?: string; safety?: boolean; for_step?: string; lead_min?: number
+}
+export interface CookPlan { sequence: PlanItem[]; serve_at: string; equipment?: Equipment; crew?: CrewMember[] }
 export interface CookStep { step: Step; dish: string | null; plan: PlanItem | null }
 
 export const freshSession = (now: number): Session => ({ v: 2, step: 0, allergic: null, timers: [], stepAt: now, notes: [] })
@@ -38,7 +45,8 @@ export const encodePlan = (p: CookPlan) =>
 export function orderSteps(r: Recipe, plan: CookPlan | null, dishFilter: string | null): CookStep[] {
   const dishOf = (id: string) => (!dishFilter && (r.dishes?.length ?? 0) > 1 ? r.dishes!.find((d) => d.step_ids.includes(id))?.title ?? null : null)
   const byId = new Map(r.steps.map((s) => [s.id, s]))
-  const planned = (plan?.sequence ?? []).filter((p) => byId.has(p.step_id))
+  const planned = (plan?.sequence ?? []).filter((p, k, all) => byId.has(p.step_id) && (!p.recipe_id || p.recipe_id === r.id) &&
+    all.findIndex((q) => q.step_id === p.step_id && q.recipe_id === p.recipe_id) === k) // a split step's first part
   const ids = new Set(planned.map((p) => p.step_id))
   return [...planned.map((p) => ({ step: byId.get(p.step_id)!, dish: p.dish, plan: p })),
     ...r.steps.filter((s) => !ids.has(s.id)).map((s) => ({ step: s, dish: dishOf(s.id), plan: null }))]
