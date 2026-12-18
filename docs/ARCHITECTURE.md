@@ -312,6 +312,7 @@ then your edits, then accepted adjustments.
 | 43 | Frames instead of video for non-Gemini models. | 1 frame every 3 s (at most 30, spread over longer chunks), each labelled with its time, so the model can still give timestamps. |
 | 44 | Local speech default. | Whisper `small` if `--group media` is installed, else no speech. |
 | 45 | Local model cache default. | On: identical model calls are replayed from the local store. |
+| 46 | How to respect a provider's request limit (e.g. NVIDIA's 40/min). | `LLM_RPM`: a sliding 60 s window shared by all threads of a process; cache hits don't count; 429s still retry and honour Retry-After; local mode retries throttled steps like the state machine (5 s, doubling, 5 times). |
 
 ## Limitations
 
@@ -412,6 +413,7 @@ Every known limitation, grouped by area. None of these are fixed yet.
 ### Any-key provider and local mode
 - Non-Gemini models see sampled frames, not the video: fast actions between frames are missed and the audio track is not seen; frame times are computed from the sampling rate, not read from each frame.
 - The adapter sends no `response_format`; JSON is pulled out of the reply text, so a chatty model can still fail to parse.
+- `LLM_RPM` limits requests per minute per process: in local mode that is the whole backend; on AWS each Lambda instance counts on its own (with up to 10 running at once, set it to the provider limit divided by expected parallel Lambdas, e.g. 40 → 8). 429 replies still retry (Retry-After honoured; HTTP-date forms ignored).
 - `LLM_EXTRA_BODY` applies to every model call of the deployment (no per-model settings); only `<think>…</think>` blocks are stripped, other reasoning formats are not.
 - Whisper on an NVIDIA GPU (`WHISPER_DEVICE=cuda`) is not tested here (no GPU); it needs CUDA 12 and cuDNN 9 installed.
 - Every frame of every chunk is sent as an image: costly with paid vision APIs and slow with local models.

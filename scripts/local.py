@@ -61,7 +61,7 @@ def _settings() -> None:
         "SPEECH_PROVIDER": env.get("SPEECH_PROVIDER", speech), "WHISPER_MODEL": env.get("WHISPER_MODEL", "small"),
         "WHISPER_DOWNLOAD": "1", "WHISPER_DEVICE": env.get("WHISPER_DEVICE", "cpu"),
         "LLM_EXTRA_BODY": env.get("LLM_EXTRA_BODY", ""), "VIDEO_MAX_FRAMES": env.get("VIDEO_MAX_FRAMES", "30"),
-        "MODEL_CACHE": env.get("MODEL_CACHE", "on"),
+        "MODEL_CACHE": env.get("MODEL_CACHE", "on"), "LLM_RPM": env.get("LLM_RPM", ""),
         "PIPELINE_CONCURRENCY": env.get("PIPELINE_CONCURRENCY", "2"),
         "ASK_TIMEOUT_S": env.get("ASK_TIMEOUT_S", "86400"),
     })
@@ -120,6 +120,17 @@ def _patch_store():
         _in_thread(function_name, _workers()[function_name], payload, None)
 
 
+def _retried(fn, event):
+    """The state machine's Retry rule for throttling: 5 more tries, 5 s apart, doubling."""
+    for attempt in range(6):
+        try:
+            return fn(event, None)
+        except Exception as e:
+            if type(e).__name__ != "ThrottlingException" or attempt == 5:
+                raise
+            time.sleep(5 * 2 ** attempt)
+
+
 def run_pipeline(payload: dict) -> None:
     """statemachine/pipeline.asl.json, state by state."""
     from concurrent.futures import ThreadPoolExecutor
@@ -142,12 +153,13 @@ def run_pipeline(payload: dict) -> None:
             def chunk(c):
                 event = {"id": rid, "chunk": c}
                 with ThreadPoolExecutor(2) as both:
-                    heard, seen = both.submit(pipeline.transcribe, event, None), both.submit(pipeline.watch, event, None)
+                    heard = both.submit(_retried, pipeline.transcribe, event)
+                    seen = both.submit(_retried, pipeline.watch, event)
                     return [heard.result(), seen.result()]
 
             with ThreadPoolExecutor(int(os.environ["PIPELINE_CONCURRENCY"])) as pool:
                 state["results"] = list(pool.map(chunk, state["chunks"]))
-        state = pipeline.merge(state, None)
+        state = _retried(pipeline.merge, state)
         try:
             illustrate.handler({"id": rid}, None)
         except Exception:

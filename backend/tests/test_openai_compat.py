@@ -70,3 +70,29 @@ def test_extra_body_is_sent_and_thinking_is_dropped(monkeypatch):
     api = FakeApi(answer('<think>maybe {"x": 1}</think>{"title": "Pongal", "steps": []}'))
     assert merge(client(api), "m", [], [], 1.0)["title"] == "Pongal"
     assert json.loads(api.requests[0].data)["chat_template_kwargs"] == {"enable_thinking": False}
+
+
+def test_rate_limiter_waits_for_a_free_slot():
+    from handlers.models import RateLimiter
+    now, slept = [0.0], []
+
+    def sleep(s):
+        slept.append(s)
+        now[0] += s
+
+    limit = RateLimiter(2, clock=lambda: now[0], sleep=sleep)
+    limit.wait(); now[0] = 10; limit.wait()
+    assert slept == []
+    now[0] = 20
+    limit.wait()                       # third call in the window waits until the first is 60 s old
+    assert slept == [40] and now[0] == 60
+
+
+def test_limited_client_only_when_llm_rpm_is_set(monkeypatch):
+    import handlers.models as models
+    monkeypatch.setattr(models, "_client", lambda: "inner")
+    monkeypatch.delenv("MODEL_CACHE", raising=False)
+    monkeypatch.delenv("LLM_RPM", raising=False)
+    assert models.client() == "inner"
+    monkeypatch.setenv("LLM_RPM", "40")
+    assert isinstance(models.client(), models.LimitedClient) and models.limiter().per_minute == 40

@@ -38,6 +38,7 @@ LLM_BASE_URL=https://integrate.api.nvidia.com/v1
 LLM_API_KEY=nvapi-...
 TEXT_MODEL_ID=nvidia/nemotron-3-nano-omni-30b-a3b-reasoning
 LLM_EXTRA_BODY={"chat_template_kwargs": {"enable_thinking": false}}
+LLM_RPM=40
 SPEECH_PROVIDER=whisper
 WHISPER_MODEL=large-v3-turbo
 WHISPER_DEVICE=cuda
