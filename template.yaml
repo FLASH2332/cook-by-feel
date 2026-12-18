@@ -57,6 +57,18 @@ Parameters:
     Type: String
     Default: "off"
     AllowedValues: ["on", "off"]
+  # limits + references: upload limits (also served to the web app by GET /config) and optional picture prefetch
+  MaxVideoMinutes:
+    Type: Number
+    Default: 30
+  MaxUploadMb:
+    Type: Number
+    Default: 2048
+  PrefetchReferences:
+    Type: String
+    Default: "off"
+    AllowedValues: ["on", "off"]
+  # end limits + references
 
 Globals:
   Function:
@@ -69,6 +81,9 @@ Globals:
         TABLE: !Ref Table
         MODEL_CACHE: !Ref ModelCache  # assist
         LLM_RPM: !Ref LlmRpm
+        MAX_VIDEO_MINUTES: !Ref MaxVideoMinutes  # limits
+        MAX_UPLOAD_MB: !Ref MaxUploadMb
+        PREFETCH_REFERENCES: !Ref PrefetchReferences  # references
 
 Resources:
   MediaBucket:
@@ -197,6 +212,11 @@ Resources:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: PATCH, Path: "/family/learned/{id}"}
         # end edits and feedback
+        # limits: upload limits for the web app
+        Config:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /config}
+        # end limits
 
   # assist: follower questions, step audio, family measures. Same code as ApiFunction (handlers.api routes
   # by routeKey); a separate function so it gets the model, Polly and a timeout just under HTTP API's 30 s.
@@ -250,6 +270,11 @@ Resources:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /pantry}
         # end library + pantry
+        # references: pictures of ingredients and utensils (Wikimedia Commons), cached in S3
+        References:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /references}
+        # end references
   # end assist
 
   PrepareFunction:
@@ -264,7 +289,7 @@ Resources:
         Command: [handlers.pipeline.prepare]
       MemorySize: !Ref MediaMemoryMb
       Timeout: 900
-      EphemeralStorage: {Size: 4096}
+      EphemeralStorage: {Size: 6144}  # long videos: the source and its copied parts (2 x MaxUploadMb) at once
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref Table}
         - S3CrudPolicy: {BucketName: !Ref MediaBucket}
@@ -326,7 +351,7 @@ Resources:
       CodeUri: backend/
       Runtime: python3.13
       Handler: handlers.pipeline.merge
-      Timeout: 300
+      Timeout: 900  # 30-minute videos: a long merge, a shorter retry if cut off, then optional picture prefetch
       Environment:
         Variables:
           LLM_PROVIDER: !Ref LlmProvider
@@ -445,6 +470,41 @@ Resources:
               Action: [transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob]
               Resource: "*"
 
+  # long videos: Prepare only splits (stream copy); each Map item re-encodes its own part, then Join concatenates
+  CutFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      Dockerfile: media/Dockerfile
+      DockerContext: backend
+      DockerTag: latest
+    Properties:
+      PackageType: Image
+      ImageConfig:
+        Command: [handlers.pipeline.cut]
+      MemorySize: !Ref MediaMemoryMb
+      Timeout: 900
+      EphemeralStorage: {Size: 2048}
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - S3CrudPolicy: {BucketName: !Ref MediaBucket}
+
+  JoinFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      Dockerfile: media/Dockerfile
+      DockerContext: backend
+      DockerTag: latest
+    Properties:
+      PackageType: Image
+      ImageConfig:
+        Command: [handlers.pipeline.join]
+      MemorySize: 1024
+      Timeout: 900
+      EphemeralStorage: {Size: 4096}
+      Policies:
+        - S3CrudPolicy: {BucketName: !Ref MediaBucket}
+  # end long videos
+
   FailFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -467,6 +527,8 @@ Resources:
         StitchArn: !GetAtt StitchFunction.Arn
         AskArn: !GetAtt AskFunction.Arn
         IllustrateArn: !GetAtt IllustrateFunction.Arn  # stretch: illustrated steps
+        CutArn: !GetAtt CutFunction.Arn  # long videos
+        JoinArn: !GetAtt JoinFunction.Arn
         MapConcurrency: !Ref MapConcurrency
       Policies:
         - LambdaInvokePolicy: {FunctionName: !Ref PrepareFunction}
@@ -477,6 +539,8 @@ Resources:
         - LambdaInvokePolicy: {FunctionName: !Ref StitchFunction}
         - LambdaInvokePolicy: {FunctionName: !Ref AskFunction}
         - LambdaInvokePolicy: {FunctionName: !Ref IllustrateFunction}  # stretch: illustrated steps
+        - LambdaInvokePolicy: {FunctionName: !Ref CutFunction}  # long videos
+        - LambdaInvokePolicy: {FunctionName: !Ref JoinFunction}
 
 Outputs:
   ApiUrl:

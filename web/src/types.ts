@@ -200,3 +200,9 @@ export interface Adjustment {
   created_at: string
   expires_at: string
 }
+
+// Upload limits from GET /config, and pictures from GET /references (Wikimedia Commons, with attribution).
+export interface UploadLimits { maxVideoMinutes: number; maxUploadMb: number }
+export interface Reference { title: string; thumb: string; url: string; license: string; author: string }
+// Filled by the pipeline when PREFETCH_REFERENCES=on: lowercase name -> pictures.
+export interface Recipe { references?: Record<string, Reference[]> }

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, appKey } from '../api'
-import type { RecipeState, Status } from '../types'
+import type { RecipeState, Status, UploadLimits } from '../types'
 import './Upload.css'
 
-const MAX_BYTES = 500 * 1024 * 1024
-const MAX_SECONDS = 10 * 60
+const DEFAULT_LIMITS: UploadLimits = { maxVideoMinutes: 30, maxUploadMb: 2048 }
 const PIPELINE: { label: string; status: Status[] }[] = [
   { label: 'Upload the video', status: ['UPLOADING'] },
   { label: 'Listen, watch and write the recipe', status: ['PROCESSING'] },
@@ -23,11 +22,11 @@ function videoSeconds(file: File): Promise<number> {
   })
 }
 
-async function check(file: File): Promise<string | null> {
+async function check(file: File, limits: UploadLimits): Promise<string | null> {
   if (!/\.(mp4|mov)$/i.test(file.name)) return 'Choose an .mp4 or .mov file.'
-  if (file.size > MAX_BYTES) return `This file is ${Math.round(file.size / 1048576)} MB. The limit is 500 MB.`
+  if (file.size > limits.maxUploadMb * 1048576) return `This file is ${Math.round(file.size / 1048576)} MB. The limit is ${limits.maxUploadMb} MB.`
   const s = await videoSeconds(file)
-  if (s > MAX_SECONDS) return `This video is ${Math.round(s / 60)} minutes long. The limit is 10 minutes; trim it and try again.`
+  if (s > limits.maxVideoMinutes * 60) return `This video is ${Math.round(s / 60)} minutes long. The limit is ${limits.maxVideoMinutes} minutes; trim it and try again.`
   return null
 }
 
@@ -40,6 +39,9 @@ export default function Upload() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [state, setState] = useState<RecipeState | null>(null)
+  const [limits, setLimits] = useState(DEFAULT_LIMITS)
+
+  useEffect(() => { api.config().then(setLimits).catch(() => {}) }, []) // an older API without /config: defaults
 
   useEffect(() => {
     if (!id) return
@@ -59,7 +61,7 @@ export default function Upload() {
     setError(null)
     setBusy(true)
     try {
-      const problem = api.demo ? null : await check(file)
+      const problem = api.demo ? null : await check(file, limits)
       if (problem) return setError(problem)
       if (!api.demo) appKey.set(key)
       setState({ status: 'UPLOADING', stage: 'Uploading the video', progress: { done: 0, total: 1 }, recipe: null, videoUrl: null })
@@ -76,7 +78,7 @@ export default function Upload() {
   return (
     <main className="upload">
       <h1>Upload a cooking video</h1>
-      <p className="muted">One dish, filmed while it is cooked. Up to 10 minutes and 500 MB, as .mp4 or .mov.</p>
+      <p className="muted">One dish, filmed while it is cooked. Up to {limits.maxVideoMinutes} minutes and {limits.maxUploadMb >= 1024 ? `${+(limits.maxUploadMb / 1024).toFixed(1)} GB` : `${limits.maxUploadMb} MB`}, as .mp4 or .mov. A big file takes a while to upload on a phone; Wi-Fi helps.</p>
 
       {!api.demo && (
         <label className="field">

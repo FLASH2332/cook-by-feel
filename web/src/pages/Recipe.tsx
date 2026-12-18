@@ -7,6 +7,7 @@ import { DishTabs } from '../components/DishTabs'
 import { forDish } from '../lib/dishes'
 import { byEye, clock, savedLang, saveLang } from '../components/format'
 import { Ingredients } from '../components/Ingredients'
+import { Looks } from '../components/Looks'
 import { Questions } from '../components/Questions'
 import { Roles } from '../components/Roles'
 import { Steps } from '../components/Steps'
@@ -152,6 +153,8 @@ export default function Recipe() {
           </>)}
         </section>
       )}
+
+      <Looks recipe={r} />
 
       <section>
         <div className="steps-head">

@@ -1,5 +1,6 @@
 """Model calls: read a video chunk, merge observations with the transcript, and Ask Paati prompts."""
 import json
+import os
 from typing import Any
 
 from andaaz.answers import UNITS, amount_from_reply
@@ -98,15 +99,31 @@ def watch_chunk(client, model_id: str, video: bytes, length_s: float) -> dict:
     return {"observations": [o for o in observations if isinstance(o, dict)], "resplit": False}
 
 
+# Long videos (up to 30 min) give long recipes. A cut-off answer is asked for once more, shorter and with a
+# bigger output budget; both budgets are settings because models' output limits differ (Nova 10k, Gemini 65k).
+COMPACT = """
+Keep the answer short, it must fit: combine small consecutive actions into one step (at most 25 steps),
+at most 2 substitutes per ingredient, at most 2 variants, cue text only in English (text_hi and text_ta "")."""
+
+
+def _compact(observations: list) -> list:
+    """Observations without empty fields: a 30-minute video has hundreds, and [] / null add nothing."""
+    return [{k: v for k, v in o.items() if v not in ([], None, "")} for o in observations]
+
+
 def merge(client, model_id: str, observations: list, segments: list, duration_s: float,
           answers: list | None = None) -> dict:
     prompt = MERGE_PROMPT.format(
-        observations=json.dumps(observations, ensure_ascii=False),
+        observations=json.dumps(_compact(observations), ensure_ascii=False),
         segments=json.dumps(segments, ensure_ascii=False),
         answers=json.dumps(answers or [], ensure_ascii=False),
         keys=", ".join(PHRASE_KEYS), categories=", ".join(CATEGORIES), cue_kinds=", ".join(CUE_KINDS),
     )
-    text, truncated = _converse(client, model_id, [{"text": prompt}], max_tokens=8000)
+    text, truncated = _converse(client, model_id, [{"text": prompt}],
+                                max_tokens=int(os.environ.get("MERGE_MAX_TOKENS", "8000")))
+    if truncated:
+        text, truncated = _converse(client, model_id, [{"text": prompt + COMPACT}],
+                                    max_tokens=int(os.environ.get("MERGE_RETRY_MAX_TOKENS", "16000")))
     if truncated:
         raise ValueError("The merged recipe was cut off by the model's output limit")
     return {**_json(text), "duration_s": duration_s}

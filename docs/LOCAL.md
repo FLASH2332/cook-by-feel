@@ -55,6 +55,46 @@ cd web && VITE_API_URL=http://localhost:8000 npm run dev      # PowerShell: $env
 ```
 Open http://localhost:5173. The app key is `ANDAAZ_APP_KEY` from `.env` (or `local-dev-key-0000`).
 
+### Settings for long videos and pictures (optional, in `.env` or the shell)
+| Setting | Default | What it does |
+|---|---|---|
+| `MAX_VIDEO_MINUTES` | 30 | Longest video accepted (API, media step, and the Upload page via `GET /config`) |
+| `MAX_UPLOAD_MB` | 2048 | Biggest file accepted |
+| `MERGE_MAX_TOKENS` / `MERGE_RETRY_MAX_TOKENS` | 8000 / 16000 | Output budget for writing the recipe; a cut-off answer is retried once, shorter, with the second budget. Lower the retry budget if your model's output limit is smaller (Bedrock Nova: 10000). |
+| `PREFETCH_REFERENCES` | off | `on`: after the recipe is written, fetch Wikimedia Commons pictures of utensils and less-common ingredients |
+| `PUBLIC_URL` | `http://localhost:8000` | Where video/file links point. `/` makes them same-origin, for the dev proxy below |
+
+## 3b. Test on your phone (camera and microphone need HTTPS)
+Browsers allow the camera only on `https://` or `localhost`. The web dev server proxies `/api` and `/files` to the
+local API, so one HTTPS address (a free tunnel) serves everything. Windows PowerShell, one window each:
+```
+# 1. the model (fake shown; skip for a real one)
+uv run scripts/fake_model.py
+
+# 2. the API, with same-origin file links
+$env:PUBLIC_URL="/"; uv run --group local scripts/local.py
+
+# 3. the web app, calling the API through its proxy
+cd web; $env:VITE_API_URL="/api"; npm run dev
+
+# 4. a free HTTPS tunnel (no account): install once, then run
+winget install --id Cloudflare.cloudflared
+cloudflared tunnel --url http://localhost:5173
+```
+Open the `https://….trycloudflare.com` address it prints on the phone. Upload and Live both work through it
+(the address changes every run). The same setup still works on the computer at http://localhost:5173.
+If the API runs on another port, set `$env:API_TARGET="http://localhost:8010"` before `npm run dev`.
+
+Other ways, if you prefer:
+- **Same Wi-Fi, no tunnel (Android Chrome):** `npm run dev -- --host`, allow Node through Windows Firewall, then on the
+  phone open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, add `http://<your PC's IP>:5173`, relaunch.
+- **mkcert:** `mkcert -install; mkcert <your PC's IP>` and point Vite's `server.https` at the files; the phone must
+  also trust mkcert's root certificate, which is fiddly on iPhone. The tunnel is easier.
+- ngrok works too (`ngrok http 5173`); its hosts are already allowed in `web/vite.config.ts`.
+
+Big uploads go through the tunnel and are held in memory by the local API: fine for a few hundred MB, slow and
+memory-hungry near 2 GB.
+
 ## 4. Check everything in one command
 ```
 uv run scripts/local_smoke.py [your-video.mp4]
@@ -66,11 +106,18 @@ with a question answered while cooking. With the fake model all 26 checks pass.
 ## 5. Things to try in the browser
 - Upload a video → progress → recipe (tap a step, language toggle, sources).
 - While the recipe is "Waiting for Paati's answers", open its WhatsApp link (copy it) in another tab and answer.
-- Live: desktop Chrome lets the camera work on `localhost`. A question appears after the first segment
+- Live: desktop Chrome lets the camera work on `localhost`; for a phone see 3b. A question appears after the first segment
   is read (about 1 minute with a real model, seconds with the fake one).
 - Plan, Cook along (timers, voice commands, browser voice), Cook together, Pantry, What I've learned.
+- Plan: each timeline step has "Add to Google · Outlook" links. They open the event form in your own signed-in
+  calendar, so Andaaz needs no login. Nothing syncs back; true two-way sync would need Google OAuth (not built).
+- Recipe → "What it looks like": tap a utensil or ingredient, or type "show me a brass uruli", for Wikimedia
+  Commons pictures with their author and licence (needs internet; results are cached under `cache/refs/`).
+- A long video: up to 30 minutes. Make a test one with
+  `ffmpeg -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine -t 1800 -c:v libx264 -preset ultrafast -c:a aac long.mp4`.
 
 ## What local mode does not test
-IAM permissions, Lambda memory/time/concurrency limits, the Step Functions definition itself
-(`run_pipeline` mirrors it by hand), Transcribe's language detection, Polly voices, S3 CORS and presigned
+IAM permissions, Lambda memory/time/concurrency limits (e.g. whether a Cut task fits in its Lambda), the Step
+Functions definition itself (`run_pipeline` mirrors it by hand: Prepare splits, each chunk is Cut then listened to
+and watched, JoinPlayback concatenates), Transcribe's language detection, Polly voices, S3 CORS and presigned
 URL expiry. One AWS deploy is still needed for those (see the deploy steps).

@@ -35,6 +35,29 @@ def test_merge_takes_duration_from_code_not_the_model():
     assert merge(client, "m", [], [], 360.0)["duration_s"] == 360.0
 
 
-def test_merge_that_is_cut_off_raises():
+def test_merge_that_is_cut_off_twice_raises():
+    client = StubClient('{"title": "Po', stop="max_tokens")
     with pytest.raises(ValueError, match="cut off"):
-        merge(StubClient('{"title": "Po', stop="max_tokens"), "m", [], [], 360.0)
+        merge(client, "m", [], [], 360.0)
+    assert len(client.calls) == 2
+
+
+class CutOnce(StubClient):
+    def converse(self, **kwargs):
+        self.stop = "max_tokens" if not self.calls else "end_turn"
+        return super().converse(**kwargs)
+
+
+def test_cut_off_merge_is_retried_shorter_with_a_bigger_budget(monkeypatch):
+    monkeypatch.setenv("MERGE_RETRY_MAX_TOKENS", "20000")
+    client = CutOnce('{"title": "Pongal"}')
+    assert merge(client, "m", [], [], 1800.0)["title"] == "Pongal"
+    first, second = client.calls
+    assert first["inferenceConfig"]["maxTokens"] == 8000 and second["inferenceConfig"]["maxTokens"] == 20000
+    assert "at most 25 steps" in second["messages"][0]["content"][0]["text"]
+
+
+def test_merge_leaves_empty_observation_fields_out():
+    client = StubClient('{"title": "Pongal"}')
+    merge(client, "m", [{"start_s": 1, "what": "stirs", "text_seen": [], "sounds": [], "frame_s": None}], [], 60.0)
+    assert '{"start_s": 1, "what": "stirs"}' in client.calls[0]["messages"][0]["content"][0]["text"]

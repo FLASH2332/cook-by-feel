@@ -8,8 +8,8 @@ from functools import lru_cache
 from pathlib import Path
 
 from andaaz.chunks import plan
+from andaaz.limits import max_video_minutes
 
-MAX_DURATION_S = 600
 SILENCE_PEAK = 500  # of 32767; below this there is nothing to transcribe
 
 
@@ -32,8 +32,9 @@ def _fit(long_side: int) -> str:
             "scale=trunc(iw/2)*2:trunc(ih/2)*2")
 
 
-def prepare(src: Path, out_dir: Path, max_s: float = MAX_DURATION_S) -> dict:
+def prepare(src: Path, out_dir: Path, max_s: float | None = None) -> dict:
     duration, has_audio = _probe(src)
+    max_s = max_s or max_video_minutes() * 60
     if duration > max_s:
         raise ValueError(f"Video is longer than {max_s:.0f} seconds")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -58,6 +59,48 @@ def prepare(src: Path, out_dir: Path, max_s: float = MAX_DURATION_S) -> dict:
                        "video": str(video), "audio": str(audio) if audio else None})
 
     return {"duration_s": duration, "playback": str(playback), "chunks": chunks}
+
+
+# Uploads (up to 30 minutes) are prepared in two steps so no Lambda runs near its 15-minute limit:
+# split() copies the source into ~90 s parts without re-encoding (seconds, I/O bound), then cut() re-encodes one
+# part per Map item, in parallel. join() puts the playback parts back together, again without re-encoding.
+
+def split(src: Path, out_dir: Path, max_s: float | None = None) -> dict:
+    """Source parts at keyframes near the chunk plan's boundaries; times are the parts' real durations."""
+    duration, has_audio = _probe(src)
+    max_s = max_s or max_video_minutes() * 60
+    if duration > max_s:
+        raise ValueError(f"Video is longer than {max_s:.0f} seconds")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    cuts = ",".join(f"{start:g}" for start, _ in plan(duration)[1:])
+    # .mov keeps any codec a phone or camera writes (HEVC, PCM audio) and the rotation flag.
+    _ffmpeg("-i", src, "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy", "-f", "segment",
+            *(["-segment_times", cuts] if cuts else ["-segment_time", duration + 1]),
+            "-reset_timestamps", "1", "-segment_format", "mov", out_dir / "source-%02d.mov")
+    parts, start = [], 0.0
+    for index, path in enumerate(sorted(out_dir.glob("source-*.mov"))):
+        length = _probe(path)[0]
+        parts.append({"index": index, "start_s": round(start, 3), "end_s": round(start + length, 3), "path": str(path)})
+        start += length
+    parts[-1]["end_s"] = round(duration, 3)
+    return {"duration_s": duration, "has_audio": has_audio, "parts": parts}
+
+
+def cut(part: Path, out_dir: Path, index: int, has_audio: bool) -> dict:
+    """One source part: a browser-playable playback piece, a small video for the model and 16 kHz speech audio."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    playback, video, audio = (out_dir / f"part-{index:02}.mp4", out_dir / f"chunk-{index:02}.mp4",
+                              out_dir / f"chunk-{index:02}.wav")
+    sound = ["-map", "0:a:0"] if has_audio else []
+    # One decode feeds both encodes (the expensive part is decoding a 1080p/4K phone video).
+    _ffmpeg("-i", part, "-filter_complex", f"[0:v:0]split=2[a][b];[a]{_fit(1280)}[p];[b]{_fit(854)}[m]",
+            "-map", "[p]", *sound, "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-movflags", "+faststart", playback,
+            "-map", "[m]", *sound, "-c:v", "libx264", "-preset", "veryfast", "-crf", "30", "-maxrate", "900k",
+            "-bufsize", "1800k", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "48k", "-ac", "1",
+            "-movflags", "+faststart", video,
+            *(["-map", "0:a:0", "-ac", "1", "-ar", "16000", audio] if has_audio else []))
+    return {"playback": str(playback), "video": str(video), "audio": str(audio) if has_audio else None}
 
 
 @lru_cache(maxsize=1)

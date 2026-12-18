@@ -1,4 +1,5 @@
-"""Step Functions task handlers. prepare, transcribe and watch run in the media image; merge and fail are zip functions."""
+"""Step Functions task handlers. prepare, cut, transcribe, watch and join run in the media image; merge and fail are zip
+functions."""
 import os
 import subprocess
 import tempfile
@@ -7,6 +8,7 @@ from pathlib import Path
 import andaaz.chunks as chunks
 from andaaz.answers import attach_live
 from andaaz.grounding import finalise
+from andaaz.references import prefetch as prefetch_references
 from handlers import bedrock
 from handlers.models import client as _model_client
 
@@ -43,28 +45,59 @@ def _store():
     return Store()
 
 
+def _upload(store, path, key: str, content_type: str) -> str:
+    store.s3.upload_file(str(path), store.bucket, key, ExtraArgs={"ContentType": content_type})
+    return key
+
+
 def prepare(event, context):
-    from media.app import prepare as run
+    """Split the upload into ~90 s source parts without re-encoding; the Map's Cut step re-encodes each one."""
+    from media.app import split
     store, rid = _store(), event["id"]
     store.update(rid, stage="Getting the video ready")
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / Path(event["upload_key"]).name
         store.s3.download_file(store.bucket, event["upload_key"], str(src))
-        result = run(src, Path(tmp) / "out")
-
-        def upload(path, content_type):
-            key = f"work/{rid}/{Path(path).name}"
-            store.s3.upload_file(path, store.bucket, key, ExtraArgs={"ContentType": content_type})
-            return key
-
-        upload(result["playback"], "video/mp4")
-        parts = [{"index": c["index"], "start_s": c["start_s"], "end_s": c["end_s"],
-                  "video_key": upload(c["video"], "video/mp4"),
-                  "audio_key": upload(c["audio"], "audio/wav") if c["audio"] else None}
-                 for c in result["chunks"]]
-    # Progress counts one unit per listen and per watch task, so 2 per chunk.
-    store.update(rid, stage="Listening and watching", chunks_total=2 * len(parts), chunks_done=0)
+        src_parts = Path(tmp) / "parts"
+        result = split(src, src_parts)
+        src.unlink()   # room in /tmp: the parts are as big as the source
+        parts = [{"index": p["index"], "start_s": p["start_s"], "end_s": p["end_s"], "has_audio": result["has_audio"],
+                  "source_key": _upload(store, p["path"], f"work/{rid}/source-{p['index']:02}.mov", "video/quicktime")}
+                 for p in result["parts"]]
+    # Progress counts one unit per cut, listen and watch task, so 3 per chunk.
+    store.update(rid, stage="Listening and watching", chunks_total=3 * len(parts), chunks_done=0)
     return {**event, "duration_s": result["duration_s"], "chunks": parts}
+
+
+def cut(event, context):
+    """One Map item: re-encode its source part into a playback piece, a small model video and speech audio."""
+    from media.app import cut as run
+    store, rid, chunk = _store(), event["id"], event["chunk"]
+    n = chunk["index"]
+    with tempfile.TemporaryDirectory() as tmp:
+        part = Path(tmp) / "source.mov"
+        store.s3.download_file(store.bucket, chunk["source_key"], str(part))
+        out = run(part, Path(tmp) / "out", n, chunk["has_audio"])
+        keys = {"playback_key": _upload(store, out["playback"], f"work/{rid}/part-{n:02}.mp4", "video/mp4"),
+                "video_key": _upload(store, out["video"], f"work/{rid}/chunk-{n:02}.mp4", "video/mp4"),
+                "audio_key": _upload(store, out["audio"], f"work/{rid}/chunk-{n:02}.wav", "audio/wav")
+                if out["audio"] else None}
+    store.add(rid, chunks_done=1)
+    return {"id": rid, "chunk": {"index": n, "start_s": chunk["start_s"], "end_s": chunk["end_s"], **keys}}
+
+
+def join(event, context):
+    """The playback pieces as one playback.mp4 (stream copy, no re-encoding)."""
+    from media.app import concat
+    store, rid = _store(), event["id"]
+    with tempfile.TemporaryDirectory() as tmp:
+        parts = []
+        for c in event["chunks"]:
+            parts.append(Path(tmp) / f"part-{c['index']:02}.mp4")
+            store.s3.download_file(store.bucket, f"work/{rid}/part-{c['index']:02}.mp4", str(parts[-1]))
+        concat(parts, Path(tmp) / "playback.mp4")
+        _upload(store, Path(tmp) / "playback.mp4", f"work/{rid}/playback.mp4", "video/mp4")
+    return {}
 
 
 def _listen(store, rid: str, chunk: dict) -> list[dict]:
@@ -140,6 +173,9 @@ def merge(event, context):
         raise ValueError("No cooking steps were found in this video")
     if live:
         recipe = attach_live(recipe, asked)
+    references = prefetch_references(recipe, store)   # PREFETCH_REFERENCES=on only
+    if references:
+        recipe["references"] = references
     open_ = [q["id"] for q in recipe["questions"] if q["status"] == "open"]
     store.update(rid, recipe=recipe, status="ASKING" if open_ else "READY",
                  stage="Waiting for Paati's answers" if open_ else "")

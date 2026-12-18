@@ -139,4 +139,11 @@ export const mockApi: Api = {
       notices: big ? ['More than 3x the original: cook in batches or a bigger vessel; check by her cues, not the clock.'] : [] }
   },
   ...yoursApi(pongal),
+  async config() { return { maxVideoMinutes: 30, maxUploadMb: 2048 } },
+  // Demo mode has no network calls: a drawn placeholder, labelled as such.
+  async references(q) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="100%" height="100%" fill="#f3e6cf"/><text x="50%" y="50%" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#7a4a1d">${q.replace(/[<&]/g, '')}</text></svg>`
+    return [{ title: `${q} (demo picture)`, thumb: `data:image/svg+xml,${encodeURIComponent(svg)}`,
+      url: `https://commons.wikimedia.org/w/index.php?search=${encodeURIComponent(q)}`, license: 'demo placeholder', author: 'Andaaz' }]
+  },
 }
