@@ -14,7 +14,7 @@ function ui(s: Partial<CookState> = {}) {
   let current = state(s)
   const ran: CookAction[] = []
   const c = { state: () => current, steps: () => FULL_STEPS, plan: () => null, setPlan() {}, playVideo: () => 'playing',
-    pictures: async () => 'shown', ask: async () => 'answer',
+    pictures: async () => 'shown', ask: async () => 'answer', rescue: async (p: string) => `fixes for ${p}`,
     run: (a: CookAction) => {
       ran.push(a)
       if (a.type === 'timer' && a.op === 'start') current = { ...current, timers: [...current.timers, timer(a.name ?? 'Step 2', 's2', (a.minutes ?? 5) * 60)] }
@@ -28,7 +28,7 @@ it('generates the cook tools from one table', () => {
   const names = listTools().map((t) => t.name)
   expect(names).toEqual(expect.arrayContaining(['get_state', 'next_step', 'goto_step', 'show_panel', 'video', 'video_seek',
     'timer_start', 'timer_pause', 'timer_resume', 'timer_reset', 'timer_cancel', 'timer_add_time', 'timers_list',
-    'set_language', 'add_note', 'replan', 'show_pictures', 'ask_recipe']))
+    'set_language', 'add_note', 'replan', 'show_pictures', 'ask_recipe', 'rescue']))
   expect(listTools().every((t) => t.description && t.inputSchema.type === 'object')).toBe(true)
 })
 
@@ -76,4 +76,9 @@ it('demo mode answers in the backend\'s shape and holds what time forbids', () =
   expect(r.held.map((h) => h.name)).toEqual(['next_step'])
   expect(r.calls.map((c) => c.name)).toEqual(['timer_start'])
   expect(r.message.content.filter((b) => 'toolUse' in b)).toHaveLength(2)
+})
+
+it('the rescue tool passes what went wrong and returns the options text', async () => {
+  ui()
+  expect((await callTool('rescue', { problem: 'too salty' })).text).toBe('fixes for too salty')
 })

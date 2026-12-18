@@ -310,3 +310,8 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 .cook-pics { display: grid; gap: .75rem; }
 .cook-pics img { width: 100%; border-radius: 8px; }
 .cook-pics figcaption { font-size: .75rem; color: var(--muted, #666); }
+
+/* rescue sheet (mistake rescue) */
+.rescue-list { padding-left: 1.2rem; display: grid; gap: .75rem; }
+.rescue-list p { margin: .2rem 0; }
+.rescue-caution { color: #8a4b00; font-size: .875rem; }

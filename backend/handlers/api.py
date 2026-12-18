@@ -127,3 +127,6 @@ RECIPE_ROUTES.update(sous_routes.RECIPE)
 # references: pictures of ingredients and utensils from Wikimedia Commons
 from handlers import refs_routes  # noqa: E402
 OTHER_ROUTES.update(refs_routes.OTHER)
+# rescue: POST /recipes/{id}/rescue, checked fixes for a cooking mistake
+from handlers import rescue_routes  # noqa: E402
+RECIPE_ROUTES.update(rescue_routes.RECIPE)

@@ -1,12 +1,17 @@
 """Speech to text with Amazon Transcribe, following speakers who switch between Tamil, Hindi and English."""
+import os
 import time
 import uuid
+
+from andaaz import vocabulary
 
 LANGUAGES = ["ta-IN", "hi-IN", "en-IN"]
 SENTENCE_ENDS = {".", "?", "!", "।"}
 MAX_PAUSE_S = 0.8
 MAX_WORDS = 15
 POLL_S = 3
+VOCABULARY_WAIT_S = 60
+_ready: dict[str, str] = {}   # language -> vocabulary name, READY; kept per Lambda instance
 
 
 def segments_from_result(result: dict, offset_s: float) -> list[dict]:
@@ -49,6 +54,7 @@ def transcribe_job(client, read_json, *, bucket: str, audio_key: str, recipe_id:
         MediaFormat=media_format,
         IdentifyMultipleLanguages=True,
         LanguageOptions=LANGUAGES,
+        **vocabulary_args(client),
         OutputBucketName=bucket,
         OutputKey=output_key,
     )
@@ -64,3 +70,39 @@ def transcribe_job(client, read_json, *, bucket: str, audio_key: str, recipe_id:
             raise RuntimeError(f"Transcribe job failed: {reason}")
         sleep(POLL_S)
     raise TimeoutError(f"Transcribe job {name} did not finish in {timeout_s}s")
+
+
+def ensure_vocabulary(client, language: str, sleep=time.sleep, wait_s: int = VOCABULARY_WAIT_S) -> str | None:
+    """Name of this language's custom vocabulary once it is READY, creating it if missing; None (and a log line) when
+    it is off, still being made after `wait_s`, or failed: transcription then simply goes on without it."""
+    if os.environ.get("TRANSCRIBE_VOCABULARY", "on") == "off":
+        return None
+    if language in _ready:
+        return _ready[language]
+    name = vocabulary.name(language)
+    try:
+        found = client.list_vocabularies(NameContains=name).get("Vocabularies", [])
+        if not any(v["VocabularyName"] == name for v in found):
+            try:
+                client.create_vocabulary(VocabularyName=name, LanguageCode=language, Phrases=vocabulary.phrases(language))
+            except client.exceptions.ConflictException:
+                pass   # another chunk's job created it a moment ago: wait for it below
+        for _ in range(0, wait_s, POLL_S):
+            state = client.get_vocabulary(VocabularyName=name)["VocabularyState"]
+            if state == "READY":
+                _ready[language] = name
+                return name
+            if state == "FAILED":
+                raise RuntimeError("Transcribe could not build the vocabulary")
+            sleep(POLL_S)
+        print(f"vocabulary {name} is not ready yet; transcribing without it")
+    except Exception as e:   # a missing vocabulary must never fail the pipeline
+        print(f"vocabulary {name} unavailable: {e!r}")
+    return None
+
+
+def vocabulary_args(client, sleep=time.sleep) -> dict:
+    """StartTranscriptionJob arguments that apply each language's vocabulary. With IdentifyMultipleLanguages the
+    vocabularies go in LanguageIdSettings (language code -> {VocabularyName}); `Settings` is for a single language."""
+    names = {lang: n for lang in LANGUAGES if (n := ensure_vocabulary(client, lang, sleep))}
+    return {"LanguageIdSettings": {lang: {"VocabularyName": n} for lang, n in names.items()}} if names else {}

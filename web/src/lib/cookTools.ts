@@ -95,6 +95,8 @@ const TABLE: Record<string, Row> = {
     props: { name: { type: 'string' } }, required: ['name'], run: (ui, a) => ui.pictures(a.name as string) },
   ask_recipe: { description: 'Look up an answer in Paati\'s recipe, her words and the video (slower; use when the answer is not in your notes).',
     props: { question: { type: 'string' } }, required: ['question'], run: (ui, a) => ui.ask(a.question as string) },
+  rescue: { description: 'The cook made a mistake (too salty, too sweet, too spicy, too runny, burnt, lumps, undercooked, bland...): get checked rescue options for this recipe, shown on screen. Say them briefly and tell them to taste and add little by little.',
+    props: { problem: { type: 'string', description: 'what went wrong, in the cook\'s words' } }, required: ['problem'], run: (ui, a) => ui.rescue(a.problem as string) },
 }
 
 /** The time guard on a tool call: hold it, run it with a note, or nothing to say. */

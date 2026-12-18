@@ -24,7 +24,7 @@ import { cookReducer, cookState, decodePlan, freshSession, loadSession, orderSte
 import { LANG_NAMES, t, textIn, useLang } from '../lib/i18n'
 import { beep, speak, useWakeLock } from '../lib/speech'
 import { timerLeft } from '../lib/timers'
-import type { ChatAnswer, Ingredient, Lang, Recipe, Reference, Step } from '../types'
+import type { ChatAnswer, Ingredient, Lang, Recipe, Reference, RescueResult, Step } from '../types'
 
 const CHECK_KINDS = ['look', 'smell', 'sound', 'touch']
 const ALOUD_KEY = 'andaaz-read-aloud'
@@ -57,6 +57,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
   const [panel, setPanel] = useState<Panel>('none')
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [pics, setPics] = useState<{ q: string; refs: Reference[] } | null>(null)
+  const [fix, setFix] = useState<RescueResult | null>(null)
   // The session as of the last action, before React re-renders: tools read their result back from it at once.
   const sessionRef = useRef(session)
   useEffect(() => { sessionRef.current = session }, [session])
@@ -171,6 +172,11 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
     const r = await api.chat(id, question, step?.id ?? null, lang)
     return [r.answer, ...r.safety].join(' ')
   }
+  async function rescue(problem: string) {
+    const r = await api.rescue(id, problem, lang, step?.id ?? null, sessionRef.current.allergic !== false)
+    setFix(r)
+    return [r.options.map((x) => `${x.text}${x.caution ? ` (${x.caution})` : ''}`).join(' / ') || 'No safe option for this recipe.', r.note, ...r.safety].join(' ')
+  }
   function playVideo(from: number) {
     const at = steps.find((x) => x.step.start_s <= from && from < x.step.end_s)
     if (!at || !clip.current) return 'No video on this screen, or that time is outside the steps.'
@@ -181,12 +187,13 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
   // The sous-chef's handle: always reads the latest render (and the session as of the last action).
   const snapshot = () => ({ ...cookState(id, lang, sessionRef.current, steps, plan, Date.now(), (s) => textIn(s, lang),
     `${t(lang, 'gather')}: ${view?.ingredients.map((x) => x.name).join(', ')}`), read_aloud: aloud && lang !== 'ta' })
-  const latest = useRef({ run, state: snapshot, plan, steps, pictures, ask, playVideo })
-  useEffect(() => { latest.current = { run, plan, state: snapshot, steps, pictures, ask, playVideo } })
+  const latest = useRef({ run, state: snapshot, plan, steps, pictures, ask, playVideo, rescue })
+  useEffect(() => { latest.current = { run, plan, state: snapshot, steps, pictures, ask, playVideo, rescue } })
   const controller = useMemo<CookControllerApi>(() => ({
     state: () => latest.current.state(), run: (a) => latest.current.run(a), plan: () => latest.current.plan, setPlan,
     steps: () => latest.current.steps.map((x) => x.step), playVideo: (s) => latest.current.playVideo(s),
     pictures: (q) => latest.current.pictures(q), ask: (q) => latest.current.ask(q),
+    rescue: (p) => latest.current.rescue(p),
   }), [])
   useEffect(() => (started ? registerTools(cookTools(controller)) : undefined), [started, controller])
 
@@ -362,6 +369,18 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
           <div className="cook-pics">{pics.refs.slice(0, 3).map((r) => (
             <figure key={r.url}><img src={r.thumb} alt={r.title} loading="lazy" /><figcaption>{r.author} · {r.license}</figcaption></figure>))}
           </div>
+        </Sheet>}
+        {fix && <Sheet title={t(lang, 'rescueTitle')} onClose={() => setFix(null)} lang={lang}>
+          <p className="rescue-note">{fix.note}</p>
+          <ol className="rescue-list">{fix.options.map((x) => (
+            <li key={x.id}><b>{x.text}</b><p>{x.why}</p>
+              {x.caution && <p className="rescue-caution">⚠ {x.caution}</p>}
+              <small>{x.suits}{x.needs_stove ? ' · 🔥' : ''}{x.minutes ? ` · ~${x.minutes} min` : ''}</small></li>))}
+          </ol>
+          {fix.safety.map((w) => <p key={w} className="rescue-caution">⚠ {w}</p>)}
+          {fix.filtered.length > 0 && <details><summary>{t(lang, 'rescueSkipped')}</summary>
+            <ul>{fix.filtered.map((x) => <li key={x.id}>{x.do} <small>{x.why}</small></li>)}</ul></details>}
+          <small>{fix.disclosure}</small>
         </Sheet>}
         {panel === 'feedback' && <Sheet title={t(lang, 'feedbackBtn')} onClose={close} lang={lang}><CookFeedback recipe={view} /></Sheet>}
         {panel === 'timers' && <Sheet title={t(lang, 'newTimer')} onClose={close} lang={lang}>
