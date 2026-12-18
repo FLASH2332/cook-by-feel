@@ -58,7 +58,7 @@ def _process(rid: str, item: dict, store) -> dict:
 
 def _get(rid: str, item: dict, store, event) -> dict:
     ready = item["status"] in ("READY", "ASKING")
-    recipe = item["recipe"]
+    recipe = with_images(item["recipe"], store)
     if needs_family(recipe):  # accepted family measures apply at read time, so edits show on every recipe
         recipe = apply_family(recipe, store.family_accepted())
     return _reply(200, {"status": item["status"], "stage": item["stage"],
@@ -111,3 +111,7 @@ for _module in (live_routes, ask_routes):
     RECIPE_ROUTES.update(_module.RECIPE)
     OTHER_ROUTES.update(_module.OTHER)
     KEYLESS_POSTS.update(_module.KEYLESS)
+# Library, step images and pantry (stretch): GET /recipes, POST /pantry
+from handlers import library_routes, pantry_routes  # noqa: E402
+from handlers.library_routes import with_images  # noqa: E402
+OTHER_ROUTES.update(library_routes.OTHER); OTHER_ROUTES.update(pantry_routes.OTHER)

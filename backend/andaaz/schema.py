@@ -70,6 +70,7 @@ class Step(TypedDict):
     cues: list[Cue]
     flags: list[str]
     safety: list[str]             # code: unsafe-advice warnings
+    image_key: Optional[str]      # code: a real video frame for the step; absent until the Illustrate task runs
 
 
 class Question(TypedDict):

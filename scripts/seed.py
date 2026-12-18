@@ -8,6 +8,7 @@ Prints the new recipe id. Keep real family recordings and recipes out of git (de
 import argparse
 import json
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 import boto3
@@ -31,9 +32,15 @@ def main():
         s3.upload_file(str(notes), args.bucket, f"work/{rid}/{notes.name}", ExtraArgs={"ContentType": "application/json"})
 
     recipe = {**json.loads(args.recipe.read_text(encoding="utf-8")), "id": rid, "demo": True}
-    boto3.resource("dynamodb", region_name=args.region).Table(args.table).put_item(Item={
+    table = boto3.resource("dynamodb", region_name=args.region).Table(args.table)
+    table.put_item(Item={
         "pk": f"RECIPE#{rid}", "sk": "META", "status": "READY", "stage": "", "upload_key": playback,
         "playback_key": playback, "recipe": json.dumps(recipe, ensure_ascii=False)})
+    # Library entry (same shape as Store.list_recipe). Ingredient names: canonical, else the name as written.
+    table.put_item(Item={
+        "pk": "LIST#recipes", "sk": f"RECIPE#{rid}", "id": rid, "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "title": recipe.get("title"), "servings": recipe.get("servings", 4), "demo": True,
+        "ingredients": [i.get("canonical") or i["name"].casefold() for i in recipe.get("ingredients", [])]})
     print(rid)
 
 

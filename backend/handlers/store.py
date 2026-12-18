@@ -1,11 +1,14 @@
 """DynamoDB and S3 access."""
 import json
 import os
+from datetime import datetime, timezone
 from decimal import Decimal
 
 import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
+
+from andaaz.pantry import recipe_names
 
 
 def _meta(rid: str) -> dict:
@@ -26,6 +29,7 @@ class Store:
         key = f"uploads/{rid}/{filename}"
         self.table.put_item(Item={**_meta(rid), "status": "UPLOADING", "stage": "", "upload_key": key,
                                   "playback_key": f"work/{rid}/playback.mp4"})
+        self.list_recipe(rid)
         return self.s3.generate_presigned_url("put_object", Params={"Bucket": self.bucket, "Key": key}, ExpiresIn=900)
 
     def get(self, rid: str):
@@ -69,6 +73,7 @@ class Store:
         if not source or source["status"] != "READY":
             return False
         self.update(rid, status="READY", playback_key=source["playback_key"], recipe={**source["recipe"], "id": rid})
+        self.list_recipe(rid, source["recipe"])
         return True
 
     def remember(self, etag: str, rid: str) -> None:
@@ -166,6 +171,7 @@ class Store:
         self.table.put_item(Item={**_meta(rid), "status": "LIVE", "stage": "", "mode": "live", "upload_key": "",
                                   "playback_key": f"work/{rid}/playback.mp4", "live": "{}", "live_v": 0,
                                   "chunks_done": 0, "chunks_total": 0})
+        self.list_recipe(rid)
 
     def mutate_live(self, rid: str, change, attempts: int = 20):
         """Apply change(state) -> result to the live state; returns (result, state). Retries on conflict."""
@@ -207,3 +213,41 @@ class Store:
             return True
         except self.table.meta.client.exceptions.ConditionalCheckFailedException:
             return False
+
+    # Recipe library: one small item per recipe under pk LIST#recipes (one Query lists them all).
+    # Title, servings and ingredient names are written once the recipe exists; status is read from META.
+    def list_recipe(self, rid: str, recipe: dict | None = None) -> None:
+        fields = {"id": rid}
+        if recipe:
+            fields.update(title=recipe["title"], servings=recipe["servings"], demo=recipe["demo"],
+                          ingredients=recipe_names(recipe))
+        self.table.update_item(
+            Key={"pk": "LIST#recipes", "sk": f"RECIPE#{rid}"},
+            UpdateExpression="SET #c = if_not_exists(#c, :now), "
+                             + ", ".join(f"#f{n} = :v{n}" for n in range(len(fields))),
+            ExpressionAttributeNames={"#c": "created_at", **{f"#f{n}": k for n, k in enumerate(fields)}},
+            ExpressionAttributeValues={":now": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                                       **{f":v{n}": v for n, v in enumerate(fields.values())}})
+
+    def recipes(self) -> list[dict]:
+        """The library, newest first: {id, title, status, servings, created_at, demo, ingredients}."""
+        items, page = [], {}
+        while True:
+            page = self.table.query(KeyConditionExpression="pk = :pk", ExpressionAttributeValues={":pk": "LIST#recipes"},
+                                    **({"ExclusiveStartKey": page["LastEvaluatedKey"]} if "LastEvaluatedKey" in page else {}))
+            items += page["Items"]
+            if "LastEvaluatedKey" not in page:
+                break
+        status, db = {}, boto3.resource("dynamodb")
+        keys = [_meta(i["id"]) for i in items]
+        for n in range(0, len(keys), 100):
+            request = {self.table.name: {"Keys": keys[n:n + 100], "ProjectionExpression": "pk, #s",
+                                         "ExpressionAttributeNames": {"#s": "status"}}}
+            while request:
+                reply = db.batch_get_item(RequestItems=request)
+                status.update({m["pk"][len("RECIPE#"):]: m["status"] for m in reply["Responses"][self.table.name]})
+                request = reply.get("UnprocessedKeys")
+        return sorted(({"id": i["id"], "title": i.get("title"), "status": status[i["id"]],
+                        "servings": int(i["servings"]) if "servings" in i else None, "created_at": i["created_at"],
+                        "demo": i.get("demo", False), "ingredients": i.get("ingredients", [])}
+                       for i in items if i["id"] in status), key=lambda r: r["created_at"], reverse=True)

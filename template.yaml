@@ -205,6 +205,14 @@ Resources:
         FamilyEdit:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: PATCH, Path: "/family/{name}"}
+        # library + pantry (stretch): listing and the pantry photo (vision model) on AssistFunction
+        RecipeList:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /recipes}
+        Pantry:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /pantry}
+        # end library + pantry
   # end assist
 
   PrepareFunction:
@@ -293,6 +301,24 @@ Resources:
             - Effect: Allow
               Action: bedrock:InvokeModel
               Resource: !Sub "arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${TextModelId}"
+
+  # Illustrated steps (stretch): one real video frame per step, after WriteRecipe. Media image for ffmpeg.
+  IllustrateFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      Dockerfile: media/Dockerfile
+      DockerContext: backend
+      DockerTag: latest
+    Properties:
+      PackageType: Image
+      ImageConfig:
+        Command: [handlers.illustrate.handler]
+      MemorySize: 1024
+      Timeout: 300
+      EphemeralStorage: {Size: 2048}
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - S3CrudPolicy: {BucketName: !Ref MediaBucket}
 
   # Live cooking: reads each recorded segment as it arrives (async invoke from the API).
   LiveSegmentFunction:
@@ -395,6 +421,7 @@ Resources:
         FailArn: !GetAtt FailFunction.Arn
         StitchArn: !GetAtt StitchFunction.Arn
         AskArn: !GetAtt AskFunction.Arn
+        IllustrateArn: !GetAtt IllustrateFunction.Arn  # stretch: illustrated steps
         MapConcurrency: !Ref MapConcurrency
       Policies:
         - LambdaInvokePolicy: {FunctionName: !Ref PrepareFunction}
@@ -404,6 +431,7 @@ Resources:
         - LambdaInvokePolicy: {FunctionName: !Ref FailFunction}
         - LambdaInvokePolicy: {FunctionName: !Ref StitchFunction}
         - LambdaInvokePolicy: {FunctionName: !Ref AskFunction}
+        - LambdaInvokePolicy: {FunctionName: !Ref IllustrateFunction}  # stretch: illustrated steps
 
 Outputs:
   ApiUrl:
