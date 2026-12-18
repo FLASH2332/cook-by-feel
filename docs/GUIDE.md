@@ -1,5 +1,7 @@
 # Andaaz: a guide to the parts that matter
 
+> **Note:** section 3 and 4's sous-chef parts describe v1 (fixed action list in the prompt). v2 replaced it with a tool registry and native tool calling: see `docs/ARCHITECTURE.md` flow 14 and the "Sous-chef (v2)" limitations. Line numbers elsewhere may have drifted.
+
 This guide covers the important parts only: prompts, agent loops, tools, code-owned decisions, AWS and the decision docs.
 It leaves out the frontend UI, styling, tests and build tooling.
 Line references (`path:line`) are for commit `1d5167b` on branch `local_testing`. They move when the code changes.

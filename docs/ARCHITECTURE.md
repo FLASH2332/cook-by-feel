@@ -83,7 +83,7 @@ All bodies are JSON. `K` = needs `x-andaaz-key`. `T` = authorised by the token i
 | `POST /ask/{token}` T | `{text?, audioKey?}` | `202`; `409` already answered or expired |
 | `GET /festivals` | – | `Festival[]` (next 365 days, IST) |
 | `POST /recipes/{id}/plan` K | `{servings, serveAt, festivalId?, appliance?}` | `{recipe, shopping, timeline (items may carry `note`), appliance}` |
-| `POST /recipes/{id}/assist` K | `{utterance, lang, state: CookState, history?, dish?, localNow?}` | `{say, actions, held, deadline_at}` |
+| `POST /recipes/{id}/assist` K | `{messages, tools, state: CookState, lang, localNow, dish?, order?, said?}`: one step of the agent loop | `{message, text, calls, held, rejected, notes, warnings}` |
 | `GET /config` | – | `{maxVideoMinutes, maxUploadMb}` |
 | `GET /references?q=&kind=ingredient\|utensil` | – | `[{title, thumb, url, license, author}]`; `502` if Commons is unreachable |
 | `POST /recipes/{id}/chat` K | `{text, stepId?, lang}` | `{answer, citations, safety}` |
@@ -232,16 +232,30 @@ then your edits, then accepted adjustments.
   silently reset; a timer that ends on another step offers "go to that step"; Feedback any time.
 - Cook.tsx implements `CookController` (`web/src/lib/cookActions.ts`): `state()` → CookState (step, time on step,
   expected time, timers, dish, serve time, how far behind) and `run(action)` for every CookAction.
-- Sous-chef (`web/src/lib/sousChef/`, `POST /recipes/{id}/assist`): always listening while on (or push-to-talk /
-  typing). Obvious commands run at once on the phone ("next", "show ingredients", "play the video", "start a 5 minute
-  timer for rice"); other addressed or kitchen talk goes to the model, which answers `{say, actions, deadline_at}`.
-  Code keeps only allowed actions, runs the safety rules and the **time guard**: pausing/resetting a step timer that is
-  cooking, leaving a hands-on step with time left, skipping steps, or a timer past serve time are **held** until the cook
-  says yes ("Do it anyway"); leaving a step that cooks on its own runs with a note. A deadline the cook mentions
-  ("guests at 7") becomes the serve time.
-- Proactive (1 s ticker, rate-limited): a finished timer for another step (urgent, repeated at most 3 times), 1 minute
-  left, much longer than Paati on a step (a check-in using her cue), late for serve time (suggests replanning), 10 min
-  to serve. It never moves to another step on its own.
+- **Sous-chef v2** (`web/src/lib/sousChef/`, `uiTools.ts`, `cookTools.ts`; `POST /recipes/{id}/assist`):
+  - **The UI is a set of tools** in MCP's shape (`{name, description, inputSchema}`), registered by the screens
+    (also on Chrome's WebMCP `modelContext` where it exists): steps, read aloud, panels, video (play/pause/replay/seek),
+    named timers (start/pause/resume/reset/cancel/add_time/list), language, notes, replan, reference pictures,
+    `ask_recipe` (recipe Q&A), `navigate`, plus the agent's own `alert` and `set_deadline`. Each returns a result
+    read back from the new state ("Timer \"rice\" running, 5:00 left of 10:00").
+  - **Loop:** the phone hears the cook, drops echoes of its own voice, handles a pending yes/no, then tries the fast
+    path (obvious commands → the same registry, instantly, free). Otherwise it sends the conversation and the tool
+    list to `/assist`. The backend builds the system prompt (persona, the whole recipe in cooking order with cues,
+    durations and Paati's quotes, the cook's state, time facts, what was already said), makes ONE model call with
+    native tool calling, applies the time guard as a policy by tool name, and returns the assistant turn. The phone runs
+    the calls, appends the results and calls again, until the model just talks, a call is held, or 4 rounds pass.
+  - **Providers:** one internal format (Bedrock Converse's `toolConfig`/`toolUse`/`toolResult`), mapped to OpenAI-style
+    `tools`/`tool_calls`, Gemini `functionDeclarations` (with its thought signatures kept), or passed through to Bedrock.
+    If a provider rejects tools, the tools are described in the prompt and the model answers in JSON (remembered per
+    Lambda instance; `SOUS_TOOLS=text` forces it). `SOUS_MODEL_ID` lets a stronger model drive the agent.
+  - **Time guard (policy):** pausing/resetting a cooking timer, leaving a hands-on step with time left, skipping steps,
+    or a timer past serve time are **held** until the cook says yes; a `set_deadline` that isn't a real time in the next
+    24 h is rejected; others run with notes. A deadline the cook mentions ("guests at 7") becomes the serve time.
+  - **Proactive (1 s ticker):** each alert is keyed by kind and subject and fires only when its condition starts
+    (finished timer on another step, 1 minute left, much longer than Paati, late for serve time, 10 min to serve,
+    one idle suggestion per step while something cooks by itself). Never moves to another step by itself.
+  - **No more repeating:** the phone drops speech that overlaps its own voice (and 1.5 s after) or matches something it
+    said in the last 20 s; spoken text isn't repeated within a window; the model is told what it already said.
 
 ### 15. Cooking together at run time (Dec 18)
 - Planning: burners and pressure cookers are resources (default 2 and 1); waiting steps split into hands-on start +
@@ -292,6 +306,10 @@ then your edits, then accepted adjustments.
 | Local mode reuses the real handlers and Store; only AWS is swapped (moto, threads) | Tests the actual code paths; ~350 lines instead of a second backend. |
 | Local mode instead of LocalStack | Seconds per change instead of a 5 GB image rebuild; LocalStack's HTTP API and other needed parts are paid-tier as far as we know; a real AWS deploy checks the wiring better than an emulator. |
 | Fake model server | Every flow and page can be tried with no key, GPU or cost. |
+| UI exposed as MCP-shaped tools, not hard-coded actions | Screens register what they can do; the model sees the live list; the fast path and the model share one registry. |
+| The phone keeps the conversation; each `/assist` is one agent step | Lambda is stateless; Gemini's opaque thought signatures are kept by sending messages back unchanged. |
+| Time guard as a policy on tool names in the backend | The authority for model calls; the registry applies it to fast-path calls (calls the backend approved run unguarded so nothing is held twice). |
+| Text fallback when a provider rejects tools | Nemotron's hosted tool format wasn't confirmed; the agent keeps working in JSON mode. |
 | Sous-chef: model proposes, code disposes | Allowlisted actions rebuilt from known fields, range-checked, then checked against real state by the time guard (schema checks alone don't stop wrong actions). |
 | Fast path on the phone before the model | Instant, free, works offline for common commands; the model handles everything else. |
 | Conflicting requests are held, not refused or run | "Must not listen to me fully if I go over time": the cook hears why and can still say yes. |
@@ -544,13 +562,14 @@ Every known limitation, grouped by area. None of these are fixed yet.
 - Each Recipe-page step has a `<video>`; clips always restart from the step's start; info banners vanish after 8 s and aren't saved; notes for the family stay on the phone.
 - No focus trap or Esc handling in drawers and sheets; only the first swap is shown on the ingredients step; Start over clears the allergy answer.
 
-### Sous-chef
-- Chrome's speech recognition sends audio to Google, continuously while the mic is on; Firefox has none; ta-IN quality unknown; kitchen noise hurts.
-- The echo filter ignores speech while the browser voice or any page audio/video is playing, but not a TV or another app.
-- Fast-path grammar is limited (Hindi/Tamil timer names partly, number words to twenty plus a few); the "addressed" check is a keyword heuristic.
-- `pace.py` and `pace.ts` are twins kept in step by hand; the guard can't know whether the heat is actually off (a spoken yes overrides); leaving a step is checked only against that step's timer.
-- Cooldowns and the captured deadline live in memory (lost on reload); the deadline isn't saved to the plan.
-- History from the client (≤ 6 turns) goes into the prompt (an injection surface, limited by the allowlist and guard); no rate limit beyond `LLM_RPM`; up to 29 s per reply; 500-token output; the invented-number check isn't applied to `say`; safety warnings English only; demo replies canned.
+### Sous-chef (v2)
+- **Not run against a real model:** Gemini, Bedrock and NVIDIA tool-calling shapes are tested only with fakes; Gemini's `parameters` accept only part of JSON Schema (tool schemas stay simple but are unchecked against the live API); WebMCP registration wasn't tried in Chrome's origin trial (exact signatures unconfirmed; `document.modelContext` vs `navigator.modelContext`); mixing providers within one conversation is untested.
+- **Text fallback:** depends on the model writing valid JSON (plain text becomes the reply and its calls are lost); "no tools" is remembered per Lambda instance and never cleared; a Bedrock model without tools is detected only if its error mentions tools or functions; Nemotron Nano's quality in this mode is unknown.
+- **Loop:** at most 4 rounds, then it stops silently; a held call ends the loop (the model never comments on the others); `navigate` unmounts Cook mid-loop so later rounds see fewer tools; each round re-sends ~24 tool schemas and the whole recipe (no prompt caching); one cook turn can use up to 4 requests against `LLM_RPM` (more with `ask_recipe`); 29 s applies to each round; history lives in the phone's memory (lost on reload); `said` keeps 12 entries / 15 minutes.
+- **Echo and repetition:** heuristic (70 % word overlap within 20 s; a real command right after the phone speaks can be dropped); the audio-element check needs media not to be muted; rephrased repeats get through; urgent alerts can repeat after 20 s; Cook's own "Time up" announcement bypasses the dedupe; the "late" alert can flip between 5-minute buckets; the idle suggestion repeats the next step's text.
+- **Guard and tools:** the guard exists in TS and Python (tool names must stay in step: `pace.py tool_action` vs `cookTools.ts`); it isn't applied to `video_seek`, `replan` or `set_language`; the schema check drops unknown arguments and doesn't support nested objects; `show_pictures` searches "ingredient" even for utensils; `video_seek` works only on a step screen with a video and plays to the end of that step; no tool for servings/scaling (not on the Cook page); `replan` without a plan only records a note; the pictures sheet is barely styled.
+- **Speech:** Chrome's recognition sends audio to Google (continuous while the mic is on); Firefox has none; ta-IN quality unknown; kitchen noise hurts; fast-path grammar is limited; the "addressed" check is a keyword heuristic.
+- **Demo/local:** the demo responder is keyword-based and uses recipe order; the fake model handles only native tool calls.
 
 ### Cooking together at run time
 - Run time only shifts work later (never pulls it earlier when ahead); drift is checked on hands-on parts with one 5-min threshold; out-of-order steps go after the anchored ones; helpers aren't reassigned (only suggested).

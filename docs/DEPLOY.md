@@ -36,7 +36,7 @@ VIDEO_MAX_FRAMES=12
 ```
 - `LLM_RPM` is **per running Lambda**, up to ~10 can run at once: provider limit 40 → use 4–8.
 - Non-Gemini models get frames (one per 3 s), not video, and speech comes from Transcribe. If NVIDIA rejects a request with too many images, lower `VIDEO_MAX_FRAMES`.
-- Optional: `MODEL_CACHE=on` (replay model answers: for a repeatable demo), `MAX_VIDEO_MINUTES`, `MAX_UPLOAD_MB`, `PREFETCH_REFERENCES=on`, `ALLOWED_ORIGIN=https://<your amplify domain>` (after step 4).
+- Optional: `SOUS_MODEL_ID=<a stronger model for the voice agent>` (defaults to `TEXT_MODEL_ID`), `MODEL_CACHE=on` (replay model answers: for a repeatable demo), `MAX_VIDEO_MINUTES`, `MAX_UPLOAD_MB`, `PREFETCH_REFERENCES=on`, `ALLOWED_ORIGIN=https://<your amplify domain>` (after step 4).
 
 ## 2. Deploy the backend
 ```powershell

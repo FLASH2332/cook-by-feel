@@ -116,3 +116,9 @@ Built on four parallel branches, then merged and wired together. Details: `docs/
 - **Integration fixes:** Cook's old voice recogniser removed (one microphone owner); sous-chef log hides alerts already shown as banners; Polly step audio attached to the page so the echo filter sees it; Together suggestions shown as alerts.
 - **Tests:** 343 backend, 144 web; 26/26 local flows with the fake model (also with a 30-min 1.8 GB clip, per the agent's run); `cfn-lint` clean.
 - **Not verified:** AWS (new Lambdas and states), real models, real speech, phones.
+
+## Sous-chef v2 and AWS readiness (Dec 18)
+- **Sous-chef v2:** the UI is exposed as MCP-shaped tools (also registered with Chrome's WebMCP where available); native tool calling for Gemini, OpenAI-compatible APIs and Bedrock with a text fallback; `/assist` is one agent-loop step with the time guard as a policy; `SOUS_MODEL_ID` for a stronger model. Repetition fixed at its causes (it heard its own voice, the guard re-added finished-timer alerts, ticker cooldowns, no memory of what it said).
+- **AWS readiness:** all 32 routes mapped, permissions checked per function, task-token permission set to `"*"`, `deploy.ps1` reads model settings from `.env` and creates the SAM artifacts bucket, `LlmExtraBodyB64`/`VideoMaxFrames` parameters, Windows video-join fix, failed runs name their error. Guide: `docs/DEPLOY.md`.
+- **Docs:** `docs/GUIDE.md` (codebase tour), `docs/WINNERS_GAP.md` (winners comparison and plan), `docs/IDEAS.md` (283 ideas).
+- **Tests:** 353 backend, 171 web; `cfn-lint` clean; 26/26 local flows. **Not verified:** real models and AWS.
