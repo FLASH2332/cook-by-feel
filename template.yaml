@@ -49,6 +49,10 @@ Parameters:
     Type: String
     Default: "*"
   # assist: replay model answers from S3 (cache/model/) so a repeat demo makes no model calls
+  LlmRpm:
+    Type: String
+    Default: ""
+    Description: Model requests per minute allowed per Lambda instance (empty = no limit); see docs/LOCAL.md
   ModelCache:
     Type: String
     Default: "off"
@@ -64,6 +68,7 @@ Globals:
         BUCKET: !Ref MediaBucket
         TABLE: !Ref Table
         MODEL_CACHE: !Ref ModelCache  # assist
+        LLM_RPM: !Ref LlmRpm
 
 Resources:
   MediaBucket:

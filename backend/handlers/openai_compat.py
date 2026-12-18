@@ -81,7 +81,9 @@ class OpenAICompatClient:
                     raise RuntimeError(f"Model API returned {e.code}: {e.read().decode(errors='replace')[:500]}") from None
                 if wait is None:
                     raise ThrottlingException(f"Model API returned {e.code} after {len(RETRY_WAITS_S)} retries") from None
-                self.sleep(wait)
+                # A 429 may say how long to wait; never wait less than that.
+                after = (e.headers.get("retry-after") or "") if e.headers else ""
+                self.sleep(max(wait, float(after) if after.replace(".", "", 1).isdigit() else 0))
 
     def converse(self, modelId: str, messages: list[dict], inferenceConfig: dict) -> dict:
         content = [p for block in messages[0]["content"] for p in _parts(block)]
