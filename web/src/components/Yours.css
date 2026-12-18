@@ -1,0 +1,33 @@
+/* Your version over Paati's, and feedback after cooking. */
+.yours-hint { font-size: 0.92rem; margin: 4px 0 8px; }
+.yours-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; padding: 10px 14px;
+  margin: 8px 0; border-radius: var(--radius); background: var(--leaf-wash); }
+.yours-bar .lang-toggle { display: inline-flex; border: 1.5px solid var(--leaf); border-radius: 999px; overflow: hidden; }
+.yours-bar .lang-toggle button { border: 0; border-radius: 0; background: none; padding: 0 12px; min-height: 40px; color: var(--ink); }
+.yours-bar .lang-toggle button[aria-pressed="true"] { background: var(--leaf); color: #fff; font-weight: 600; }
+.yours-line { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 0; }
+.yours-original { flex-basis: 100%; color: var(--muted); font-size: 0.95rem; padding-left: 10px; border-left: 3px solid var(--brass); }
+.chip-yours { background: var(--leaf); color: #fff; font-weight: 600; }
+.chip-adjusted { background: var(--turmeric-wash); color: var(--jaggery); font-weight: 600; justify-self: start; }
+.chip-adjusted .link-btn { font-size: inherit; }
+.yours-note { margin: 0; font-size: 0.95rem; font-style: italic; color: var(--jaggery); }
+.pencil { justify-self: start; min-height: 32px; padding: 0 10px; border: 1px dashed var(--brass); background: none;
+  color: var(--jaggery); font-size: 0.85rem; border-radius: 999px; }
+.step-body .pencil { margin-top: 6px; }
+.yours-form { display: grid; gap: 8px; padding: 12px; border-radius: var(--radius); background: var(--surface); border: 1.5px solid var(--line); }
+.yours-form label { display: grid; gap: 2px; font-weight: 600; font-size: 0.9rem; }
+.yours-form input, .yours-form textarea { width: 100%; font-weight: 400; }
+.yf-row { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
+.yf-actions { display: flex; gap: 8px; }
+
+.feedback { margin: 8px 0 16px; padding: 16px; border-radius: var(--radius); background: var(--turmeric-wash); display: grid; gap: 10px;
+  text-align: left; }
+.feedback h2 { margin: 0; }
+.feedback p { margin: 0; }
+.fb-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fb-chip { border: 1.5px solid var(--brass); background: var(--surface); color: var(--ink); padding: 0 10px; }
+.fb-chip[aria-pressed="true"] { background: var(--jaggery); color: var(--bg); border-color: var(--jaggery); font-weight: 600; }
+.fb-text { display: grid; gap: 4px; font-weight: 600; }
+.fb-text textarea { width: 100%; font-weight: 400; }
+.fb-proposals { margin: 0; padding-left: 20px; }
+.learned { margin-top: 8px; }

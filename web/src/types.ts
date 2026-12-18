@@ -1,6 +1,6 @@
 // Mirrors backend/andaaz/schema.py. Keep the two in step.
 
-export type Source = 'video' | 'speech' | 'screen' | 'paati' | 'family' | 'code'
+export type Source = 'video' | 'speech' | 'screen' | 'paati' | 'family' | 'code' | 'you'
 export type CueKind = 'look' | 'sound' | 'smell' | 'touch' | 'whistle' | 'time'
 export type QuestionKind = 'amount' | 'to_taste' | 'time' | 'cue' | 'detail'
 export type Lang = 'en' | 'hi' | 'ta'
@@ -126,3 +126,31 @@ export interface Plan { recipe: Recipe; shopping: ShoppingItem[]; timeline: Time
 export interface ChatAnswer { answer: string; citations: { start_s: number; end_s: number }[]; safety: string[] }
 
 export interface FamilyMeasure { name: string; ml: number; status: 'proposed' | 'accepted' | 'rejected'; source: string }
+
+// Your version over Paati's (backend/andaaz/edits.py) and adjustments learned from feedback (andaaz/feedback.py).
+// Fields the read-time layer adds; the components cast to these.
+export interface YourMark { id: string; original: unknown }
+export interface Note { id: string; text: string }
+export interface Adjusted { pct: number; ids: string[] }
+export type YourAmount = Amount & { adjusted?: Adjusted }
+export type YourIngredient = Ingredient & { amount: YourAmount; yours?: { amount?: { id: string; original: Amount } }; note?: Note }
+export type YourStep = Step & { yours?: Partial<Record<'text_en' | 'text_hi' | 'text_ta', { id: string; original: string }>>; note?: Note; adjusted?: Adjusted }
+export type EditChange =
+  | { target: 'step'; id: string; field: 'text_en' | 'text_hi' | 'text_ta'; value: string }
+  | { target: 'ingredient'; id: string; field: 'amount'; value: { min: number; max: number; unit: string } }
+  | { target: 'note'; id: string; field: 'text'; value: string }
+export type Aspect = 'too_sweet' | 'not_sweet' | 'too_salty' | 'bland' | 'too_thick' | 'too_thin' | 'undercooked' | 'overcooked'
+export interface Adjustment {
+  id: string
+  recipe_id: string
+  recipe_title: string
+  aspect: Aspect
+  group: 'sweetener' | 'salt' | 'liquid' | 'time'
+  target_ids: string[]
+  names: string[]
+  pct: number
+  reason: string
+  status: 'proposed' | 'accepted' | 'rejected' | 'expired'
+  created_at: string
+  expires_at: string
+}

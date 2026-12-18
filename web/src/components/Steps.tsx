@@ -1,5 +1,6 @@
 import type { CueKind, Lang, Step } from '../types'
 import { clock, stepText } from './format'
+import { StepYours } from './Yours'
 
 const CUE_ICON: Record<CueKind, string> = { look: '👁', sound: '👂', smell: '👃', touch: '✋', whistle: '📯', time: '⏱' }
 const FLAG_LABEL: Record<string, string> = {
@@ -33,6 +34,7 @@ export function Steps({ steps, lang, active, play }:
               {s.flags.map((f) => <span key={f} className="chip chip-plain flag">{FLAG_LABEL[f] ?? f.replace(/_/g, ' ')}</span>)}
             </p>
             {s.safety.map((w) => <p key={w} className="safety">⚠ {w}</p>)}
+            <StepYours key={lang + stepText(s, lang)} s={s} lang={lang} />
           </div>
         </li>
       ))}

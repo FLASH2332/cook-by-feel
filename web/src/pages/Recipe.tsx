@@ -6,6 +6,8 @@ import { byEye, clock, savedLang, saveLang } from '../components/format'
 import { Ingredients } from '../components/Ingredients'
 import { Questions } from '../components/Questions'
 import { Steps } from '../components/Steps'
+import { original, YoursContext } from '../components/personal'
+import { YoursBar } from '../components/Yours'
 import { playSegment } from '../lib/clip'
 import type { Lang, RecipeState, Step } from '../types'
 import './Recipe.css'
@@ -21,6 +23,7 @@ export default function Recipe() {
   const [active, setActive] = useState<string | null>(null)
   const video = useRef<HTMLVideoElement>(null)
   const stopClip = useRef<() => void>(() => {})
+  const [paatis, setPaatis] = useState(false) // "Paati's original" toggle over your edits
 
   useEffect(() => {
     let timer = 0
@@ -38,7 +41,8 @@ export default function Recipe() {
   if (state.status === 'FAILED' || !state.recipe) {
     return <main><h1>No recipe</h1><p className="error">{state.stage || 'This video could not be turned into a recipe.'}</p></main>
   }
-  const r = state.recipe
+  const r = paatis ? original(state.recipe) : state.recipe
+  const reload = () => api.getRecipe(id).then(setState).catch((e: Error) => setError(e.message))
 
   const seek = (t: number) => {
     stopClip.current()
@@ -59,7 +63,7 @@ export default function Recipe() {
   const ranged = eye.filter((i) => i.amount.metric_min !== null)
 
   return (
-    <main className="recipe">
+    <YoursContext.Provider value={{ recipeId: id, reload, paatis }}><main className="recipe">
       <header className="recipe-head">
         <h1>{r.title}</h1>
         <p className="muted">Serves {r.servings} as cooked in the video. {r.mode === 'live' ? 'Recorded live.' : 'From an uploaded video.'}</p>
@@ -84,6 +88,7 @@ export default function Recipe() {
 
       <section>
         <h2>Ingredients</h2>
+        <YoursBar recipe={state.recipe} paatis={paatis} setPaatis={setPaatis} />
         <p className="note">Amounts marked “estimated by code” are ranges computed by code from Paati's by-eye phrases;
           confirmed ones came from Paati.</p>
         <Ingredients items={r.ingredients} seek={seek} />
@@ -151,6 +156,6 @@ export default function Recipe() {
 
       <Questions state={state} ingredients={r.ingredients} />
       <AskBox recipeId={id} steps={r.steps} lang={lang} play={(a, b) => play(a, b)} />
-    </main>
+    </main></YoursContext.Provider>
   )
 }

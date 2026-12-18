@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { Learned } from '../components/Feedback'
 import type { FamilyMeasure } from '../types'
 import './Family.css'
 
@@ -39,6 +40,7 @@ export default function Family() {
         </div>
         <button className="btn">Add the measure</button>
       </form>
+      <Learned />
     </main>
   )
 }

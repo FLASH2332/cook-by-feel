@@ -3,6 +3,7 @@ import type { Api } from '../api'
 import { household, metric } from '../components/format'
 import type { FamilyMeasure, LiveState, Plan, Question, RecipeState, TimelineItem } from '../types'
 import { pongal } from './pongal'
+import { personal, yoursApi } from './yours'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const started = new Map<string, number>()
@@ -58,7 +59,7 @@ export const mockApi: Api = {
       return { status: 'PROCESSING', stage, progress: { done: Math.floor(t), total: 6 }, recipe: null, videoUrl: null }
     }
     const state: RecipeState = {
-      status: 'READY', stage: '', progress: { done: 6, total: 6 }, recipe: pongal, videoUrl: '/demo/pongal.mp4',
+      status: 'READY', stage: '', progress: { done: 6, total: 6 }, recipe: personal(pongal), videoUrl: '/demo/pongal.mp4',
     }
     return state
   },
@@ -105,4 +106,5 @@ export const mockApi: Api = {
   async family() { return family.map((m) => ({ ...m })) },
   async proposeFamily(name, ml) { family.push({ name, ml, status: 'proposed', source: 'added by you' }) },
   async updateFamily(name, change) { Object.assign(family.find((m) => m.name === name)!, change) },
+  ...yoursApi(pongal),
 }
