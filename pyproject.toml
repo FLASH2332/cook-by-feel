@@ -7,6 +7,10 @@ dependencies = []
 
 [dependency-groups]
 dev = ["pytest>=8,<9"]
+local = [
+    "boto3>=1.45.3",
+    "moto[dynamodb,s3]>=5,<6",
+]
 media = ["faster-whisper>=1.1,<2", "av>=11,<16"]
 
 [tool.uv]

@@ -55,6 +55,8 @@ Step Functions "pipeline"
 | `edits.py` / `feedback.py` | Your edits layered over Paati's original; feedback → proposed adjustments (accept/edit/reject, expiry, cap). |
 | `pantry.py` / `illustrate.py` | Pantry photo matching and variation checks; which frame illustrates each step. |
 | `backend/handlers/` | AWS and model calls: `api.py` (+ `*_routes.py`), `pipeline.py`, `live.py`, `ask.py`, `bedrock.py` (prompts), `models.py` (client + S3 cache), `gemini.py`, `speech.py`, `store.py`. |
+| `handlers/openai_compat.py` | Any OpenAI-compatible model API (OpenAI, OpenRouter, Groq, Ollama…); video sent as timed frames. |
+| `scripts/local.py`, `scripts/fake_model.py`, `scripts/local_smoke.py` | Local mode (moto + in-process pipeline), a canned fake model, and a one-command check of every flow. See `docs/LOCAL.md`. |
 | `backend/media/` | Container image: ffmpeg (+ Whisper). Used by Prepare, Listen, Watch, LiveSegment, Stitch. |
 | `web/src/pages/` | Home, Upload (+ progress), Recipe, Plan, Family ("What I've learned"), Live, Ask, Cook. |
 | `web/src/lib/` | Pure, tested helpers: `clip` (segment playback), `timers`, `whistle`, `commands`; plus `i18n`, `speech`. |
@@ -244,6 +246,10 @@ then your edits, then accepted adjustments.
 | Anek fonts (Latin, Tamil, Devanagari in one family) | Paati's words and the UI look like one design. |
 | Timers store start timestamps | A locked phone or background tab can't make them drift. |
 | Whistle detector needs high band louder than low band | Speech alone is not counted as a whistle. |
+| One OpenAI-compatible adapter for "any key" | One API shape covers OpenAI, OpenRouter (Claude, Gemini, Llama…), Groq, Together, DeepSeek and local Ollama / LM Studio. LiteLLM does more but is too heavy for a Lambda zip. |
+| Local mode reuses the real handlers and Store; only AWS is swapped (moto, threads) | Tests the actual code paths; ~350 lines instead of a second backend. |
+| Local mode instead of LocalStack | Seconds per change instead of a 5 GB image rebuild; LocalStack's HTTP API and other needed parts are paid-tier as far as we know; a real AWS deploy checks the wiring better than an emulator. |
+| Fake model server | Every flow and page can be tried with no key, GPU or cost. |
 | Agents' worktrees reset to the working branch | They started on the empty initial commit. |
 | Allergy swap claims need an exact known name | "palm sugar" must not be read as sugar; an unknown swap might contain anything. |
 | Nutrition hints qualitative only | No numbers without a data source; IFCT data is AGPL. |
@@ -303,6 +309,9 @@ then your edits, then accepted adjustments.
 | 40 | Pantry counting. | "sure" and "likely" items count; variations only for the best match with coverage > 0. |
 | 41 | Step picture frame. | Observation nearest the step's middle, else the middle; none for bad timestamps; images appear a few seconds after READY. |
 | 42 | Recipes created before the library existed. | Not backfilled; they don't appear in "Our recipes". |
+| 43 | Frames instead of video for non-Gemini models. | 1 frame every 3 s (at most 30, spread over longer chunks), each labelled with its time, so the model can still give timestamps. |
+| 44 | Local speech default. | Whisper `small` if `--group media` is installed, else no speech. |
+| 45 | Local model cache default. | On: identical model calls are replayed from the local store. |
 
 ## Limitations
 
@@ -399,6 +408,20 @@ Every known limitation, grouped by area. None of these are fixed yet.
 - Family page: no undo or confirmation; no duplicate check.
 - Demo mode: canned chat answer; no WhatsApp links; data resets on reload; the demo video is synthetic (no real footage) and its generator script isn't committed.
 - Tests: only pure helpers (`clip`, `timers`, `whistle`, `commands`) are tested; pages were checked by hand with Playwright screenshots; 3 deliberate React-purity lint warnings in Cook, 1 in Plan.
+
+### Any-key provider and local mode
+- Non-Gemini models see sampled frames, not the video: fast actions between frames are missed and the audio track is not seen; frame times are computed from the sampling rate, not read from each frame.
+- The adapter sends no `response_format`; JSON is pulled out of the reply text, so a chatty model can still fail to parse.
+- Every frame of every chunk is sent as an image: costly with paid vision APIs and slow with local models.
+- Not tried against a real OpenAI, OpenRouter or Ollama server here (no network to them from this session); tested with fakes and the fake model server.
+- The template's `LlmApiKey` is a CloudFormation parameter (NoEcho) passed to Lambda environment variables, like the Gemini key; not in Secrets Manager.
+- Local mode: moto is in memory and saved only on Ctrl+C (a crash loses that run's data); one process, so a crash stops everything.
+- Local `run_pipeline` mirrors the state machine by hand (no retries except Stitch's wait); a change to `pipeline.asl.json` must be copied there.
+- Local mode has no Polly (browser voice only), no Transcribe language detection (Whisper instead), no IAM, no Lambda limits.
+- Whisper locally needs `--group media` and downloads its weights once; not exercised in this session (the smoke run used no speech).
+- Live mode on a phone needs HTTPS, which the local server doesn't provide; desktop Chrome on localhost works.
+- The fake model returns the same recipe for every video and only tests plumbing; its prompt detection breaks if a prompt's opening words change.
+- The recipe page shows notice codes such as `no_speech` as raw text (seen in local testing).
 
 ### Swaps, variants, roles
 - New prompt rules untested on Gemini; the bigger output moves closer to the 8000-token cut-off.

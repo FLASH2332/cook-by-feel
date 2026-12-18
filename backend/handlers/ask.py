@@ -26,6 +26,21 @@ def _store():
 
 def hear(store, rid: str, audio_key: str) -> str:
     """Her recorded answer as text ("" if no speech was found)."""
+    provider = os.environ.get("SPEECH_PROVIDER")
+    if provider == "none":
+        return ""
+    if provider == "whisper":
+        import subprocess
+        import tempfile
+        from pathlib import Path
+
+        from media.app import transcribe
+        with tempfile.TemporaryDirectory() as tmp:
+            src, wav = Path(tmp) / Path(audio_key).name, Path(tmp) / "answer.wav"
+            store.s3.download_file(store.bucket, audio_key, str(src))
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-vn", "-ac", "1", "-ar", "16000",
+                            str(wav)], check=True)
+            return " ".join(s["text"] for s in transcribe(wav, 0))
     import boto3
 
     from handlers.speech import transcribe_job
