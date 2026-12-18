@@ -30,7 +30,7 @@ export default function Home() {
 
       {api.demo && (
         <p className="home-demo">
-          No video handy? <Link to="/recipe/demo-pongal">Open the sakkarai pongal demo recipe</Link>.
+          No video handy? <Link to="/recipe/demo-pongal">Open the sakkarai pongal demo recipe</Link>. Or <Link to="/recipe/demo-feast">a video with three dishes</Link>.
         </p>
       )}
     </main>

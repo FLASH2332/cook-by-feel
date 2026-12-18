@@ -1,10 +1,11 @@
 // Hands-free cook-along: one step per screen, timers, whistle counter, read aloud, voice commands.
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import CookTimers from '../components/CookTimers'
 import CookWhistle from '../components/CookWhistle'
 import { matchCommand, type Command } from '../lib/commands'
+import { forDish } from '../lib/dishes'
 import { LANG_NAMES, t, textIn, useLang } from '../lib/i18n'
 import { beep, speak, useWakeLock } from '../lib/speech'
 import { timerLeft, type Timer } from '../lib/timers'
@@ -15,7 +16,8 @@ const CHECK_KINDS = ['look', 'smell', 'sound', 'touch']
 
 export default function Cook() {
   const { id = '' } = useParams()
-  const storeKey = `andaaz-cook-${id}`
+  const dish = useSearchParams()[0].get('dish')  // cook one dish of a multi-dish video
+  const storeKey = `andaaz-cook-${id}${dish ? `-${dish}` : ''}`
   const [lang, setLang] = useLang()
   const [recipe, setRecipe] = useState<Recipe | null>(null)
   const [error, setError] = useState('')
@@ -35,10 +37,10 @@ export default function Cook() {
 
   useEffect(() => {
     api.getRecipe(id).then((r) => {
-      if (r.recipe) setRecipe(r.recipe)
+      if (r.recipe) setRecipe(forDish(r.recipe, dish))
       else setError('The recipe is still being written. Come back when it is ready.')
     }).catch((e: Error) => setError(e.message))
-  }, [id])
+  }, [id, dish])
 
   useWakeLock(started)
 

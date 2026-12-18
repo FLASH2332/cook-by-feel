@@ -7,6 +7,7 @@ import Home from './pages/Home'
 import Live from './pages/Live'
 import Plan from './pages/Plan'
 import Recipe from './pages/Recipe'
+import Together from './pages/Together'
 import Upload from './pages/Upload'
 
 // Hash routes so any static host (Amplify, S3) serves deep links without rewrites.
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="/recipe/:id" element={<Recipe />} />
         <Route path="/recipe/:id/plan" element={<Plan />} />
         <Route path="/recipe/:id/cook" element={<Cook />} />
+        <Route path="/recipe/:id/together" element={<Together />} />
         <Route path="/ask/:token" element={<Ask />} />
         <Route path="/family" element={<Family />} />
       </Routes>

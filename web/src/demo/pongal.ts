@@ -1,18 +1,18 @@
 // Demo recipe for demo mode. Made-up data in the shape the backend returns; no real family content.
 import type { Amount, Ingredient, Recipe, Step } from '../types'
 
-const amt = (a: Partial<Amount>): Amount => ({
+export const amt = (a: Partial<Amount>): Amount => ({
   phrase: null, phrase_key: null, count: null, min: null, max: null, unit: null, frame_s: null, quote: null,
   source: 'video', confirmed: false, to_taste: false, metric_min: null, metric_max: null, metric_unit: null,
   confidence: 0.5, ...a,
 })
 
-const ing = (i: Partial<Ingredient> & Pick<Ingredient, 'id' | 'name' | 'category'>): Ingredient => ({
+export const ing = (i: Partial<Ingredient> & Pick<Ingredient, 'id' | 'name' | 'category'>): Ingredient => ({
   local_names: [], canonical: i.name, amount: amt({}), detail: null, detail_frame_s: null, detail_quote: null,
   allergens: [], role: null, ...i,
 })
 
-const step = (s: Partial<Step> & Pick<Step, 'id' | 'text_en' | 'start_s' | 'end_s'>): Step => ({
+export const step = (s: Partial<Step> & Pick<Step, 'id' | 'text_en' | 'start_s' | 'end_s'>): Step => ({
   text_hi: '', text_ta: '', quote: null, ingredient_ids: [], duration_min: null, duration_source: null,
   cues: [], flags: [], safety: [], ...s,
 })

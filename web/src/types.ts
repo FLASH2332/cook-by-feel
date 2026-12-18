@@ -87,6 +87,7 @@ export interface Recipe {
   allergens: { allergen: string; ingredient_ids: string[] }[]
   mode: 'upload' | 'live'
   demo: boolean
+  dishes?: Dish[]           // only when the video makes more than one dish; older recipes lack it
 }
 
 export type Status = 'UPLOADING' | 'LIVE' | 'PROCESSING' | 'ASKING' | 'READY' | 'FAILED'
@@ -126,3 +127,19 @@ export interface Plan { recipe: Recipe; shopping: ShoppingItem[]; timeline: Time
 export interface ChatAnswer { answer: string; citations: { start_s: number; end_s: number }[]; safety: string[] }
 
 export interface FamilyMeasure { name: string; ml: number; status: 'proposed' | 'accepted' | 'rejected'; source: string }
+
+// Several dishes in one video, and cooking them together with a crew (andaaz/dishes.py, andaaz/together.py).
+export interface Dish { id: string; title: string; step_ids: string[]; ingredient_ids: string[] }
+export interface CrewMember { name: string; beginner?: boolean }
+export interface TogetherItem {
+  step_id: string; dish_id: string; dish: string; label: string; helper: string
+  start_at: string; end_at: string; minutes: number; passive: boolean
+}
+export interface TogetherPlan {
+  timeline: TogetherItem[]
+  perHelper: Record<string, TogetherItem[]>
+  dishes: { id: string; title: string; ready_at: string }[]
+  start_at: string
+  notices: string[]
+}
+export interface TogetherRequest { serveAt: string; crew: CrewMember[]; recipeIds?: string[]; servings?: number }

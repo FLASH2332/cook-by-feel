@@ -1,6 +1,7 @@
 // One client for the whole app. With no VITE_API_URL it runs against demo/mock.ts (labelled demo mode).
 import type {
   AskView, ChatAnswer, FamilyMeasure, Festival, Lang, LiveState, Plan, RecipeState,
+  TogetherPlan, TogetherRequest,
 } from './types'
 import { mockApi } from './demo/mock'
 
@@ -25,6 +26,7 @@ export interface Api {
   family(): Promise<FamilyMeasure[]>
   proposeFamily(name: string, ml: number): Promise<void>
   updateFamily(name: string, change: { status?: FamilyMeasure['status']; ml?: number }): Promise<void>
+  together(id: string, body: TogetherRequest): Promise<TogetherPlan>
 }
 
 const BASE = import.meta.env.VITE_API_URL as string | undefined
@@ -94,6 +96,7 @@ const httpApi: Api = {
   family: () => call('GET', '/family'),
   proposeFamily: (name, ml) => call('POST', '/family', { name, ml }),
   updateFamily: (name, change) => call('PATCH', `/family/${encodeURIComponent(name)}`, change),
+  together: (id, body) => call('POST', `/recipes/${id}/together`, body),
 }
 
 export const api: Api = BASE ? httpApi : mockApi

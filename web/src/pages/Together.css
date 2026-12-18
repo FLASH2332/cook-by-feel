@@ -1,0 +1,57 @@
+.together h1 { margin-top: 0; }
+.tg-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; padding: 18px; border-radius: var(--radius);
+  background: var(--turmeric-wash); }
+.tg-form > label, .tg-other { display: grid; gap: 6px; font-weight: 600; align-content: start; }
+.tg-form input { width: 100%; }
+.tg-wide, .tg-crew { grid-column: 1 / -1; }
+.tg-crew { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.tg-crew legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+.tg-person { display: grid; grid-template-columns: 1fr auto var(--tap); gap: 8px; align-items: center; }
+.tg-new { display: flex; gap: 6px; align-items: center; font-weight: 500; font-size: 0.92rem; }
+.tg-new input { width: 22px; height: 22px; min-height: 0; accent-color: var(--leaf); }
+.tg-remove { border: 1.5px solid var(--line); background: var(--surface); font-size: 1.4rem; padding: 0; }
+.tg-crew .link-btn { justify-self: start; min-height: 32px; }
+.tg-hint { margin: 0; font-size: 0.9rem; font-weight: 400; }
+.tg-other > div { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.tg-other .chip { justify-self: start; min-height: 32px; }
+.tg-summary { font-size: 1.2rem; margin: 20px 0 8px; }
+.tg-summary b { font-stretch: 118%; }
+
+/* Dish colours: the same in lanes, chips and the "ready" list. */
+.dish-c0 { --dish: var(--turmeric); --dish-wash: var(--turmeric-wash); }
+.dish-c1 { --dish: var(--leaf); --dish-wash: var(--leaf-wash); }
+.dish-c2 { --dish: var(--chilli); --dish-wash: var(--chilli-wash); }
+.dish-c3 { --dish: var(--brass); --dish-wash: var(--brass-soft); }
+.tg-dishes { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.tg-dishes li { display: flex; align-items: center; gap: 6px; }
+.tg-dishes li::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: var(--dish); }
+.dish-chip { background: var(--dish-wash); color: var(--ink); font-weight: 600; margin-right: 4px; }
+
+.tg-lanes { --axis: 52px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 8px 8px 8px 0;
+  overflow-x: auto; }
+.tg-lane-names, .tg-grid { display: grid; grid-template-columns: var(--axis) repeat(var(--lanes), minmax(92px, 1fr)); gap: 6px; }
+.tg-lane-names { position: sticky; top: 0; z-index: 2; background: var(--surface); padding-bottom: 6px; font-weight: 700;
+  font-size: 0.9rem; }
+.tg-lane-names span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tg-lane-names span:first-child { grid-column: 2; }
+.tg-grid { position: relative; }
+.tg-grid::before { content: ""; }
+.tg-hour { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--line); }
+.tg-hour span { position: absolute; top: -0.7em; left: 4px; font-size: 0.75rem; color: var(--muted); background: var(--surface); }
+.tg-lane { position: relative; background: linear-gradient(var(--bg), var(--bg)) 0 0 / 70% 100% no-repeat; border-radius: 6px; }
+.tg-block { position: absolute; left: 0; width: 70%; border-radius: 5px; background: var(--dish-wash);
+  border-left: 4px solid var(--dish); overflow: hidden; padding: 1px 4px; font-size: 0.72rem; line-height: 1.15; }
+.tg-block span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tg-block.is-passive { left: 74%; width: 26%; border-left: 0; border: 1.5px solid var(--dish); padding: 0;
+  background: repeating-linear-gradient(135deg, var(--dish-wash) 0 5px, transparent 5px 10px); }
+
+.tg-person-tasks { border-top: 1px solid var(--line); padding-top: 4px; }
+.tg-person-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tg-person-head h3 { margin: 0; }
+.tg-person-head .btn { min-height: 40px; padding: 0 14px; }
+.tg-tasks { list-style: none; padding: 0; margin: 8px 0 16px; }
+.tg-tasks li { display: grid; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.tg-tasks time { font-weight: 700; font-stretch: 112%; }
+.tg-tasks p { margin: 0; }
+.tg-tasks.is-big li { padding: 14px 0; font-size: 1.15rem; }
+.tg-tasks.is-big time { font-size: 1.35rem; }
