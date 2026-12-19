@@ -15,6 +15,7 @@ media = ["faster-whisper>=1.1,<2", "av>=11,<16"]
 
 [tool.uv]
 package = false
+default-groups = ["dev", "local"]   # moto: the workflow tests run the real handlers on fake AWS
 
 [tool.pytest.ini_options]
 pythonpath = ["backend"]

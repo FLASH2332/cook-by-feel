@@ -15,6 +15,7 @@ COOLDOWN_S = 60       # quiet time after a question is shown, answered or expire
 SHOW_FOR_S = 90       # a shown question nobody answers moves to the after-cooking pool
 MAX_WAIT_S = 300      # a queued question this old is no longer about what is in the pan
 NOMINAL_SEGMENT_S = 50
+ANSWER_GRACE_S = 300  # how long finishing waits for a spoken answer to be transcribed
 URGENCY = ("high", "medium", "low")
 
 
@@ -114,8 +115,11 @@ def heard(state: dict, qid: str, words: str, amount: dict | None) -> None:
         q.update(status="after", answer=None)
 
 
-def pending_answers(state: dict) -> bool:
-    return any(q["status"] == "answered" and "answer" not in q for q in state.get("questions", []))
+def pending_answers(state: dict, now: float) -> bool:
+    """An answer still being transcribed. One whose worker died is given up on after ANSWER_GRACE_S: losing a
+    bonus answer is better than failing the whole recording."""
+    return any(q["status"] == "answered" and "answer" not in q and now - q["answered_at"] < ANSWER_GRACE_S
+               for q in state.get("questions", []))
 
 
 def as_question(q: dict) -> dict:
