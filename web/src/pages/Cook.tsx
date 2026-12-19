@@ -78,6 +78,12 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
   useEffect(() => localStorage.setItem(storeKey, JSON.stringify(session)), [session, storeKey])
 
   useWakeLock(started)
+  // Esc closes the drawer, sheets and the rescue picker.
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setPanel('none'); setPicking(false) } }
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [])
 
   // Re-read the clock every second, and as soon as the phone is unlocked.
   useEffect(() => {
@@ -100,7 +106,8 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
   function pushAlert(level: Alert['level'], text: string, at: number | null = null) {
     const a = { id: Date.now() + Math.random(), level, text, step: at }
     setAlerts((xs) => [...xs, a])
-    if (level === 'info') setTimeout(() => setAlerts((xs) => xs.filter((x) => x !== a)), 8000)
+    // Urgent ones stay until dismissed; a held-action warning must not outlive its yes/no.
+    if (level !== 'urgent') setTimeout(() => setAlerts((xs) => xs.filter((x) => x !== a)), level === 'info' ? 8000 : 30000)
   }
 
   // Fire each timer's alert once when it reaches zero, naming it and its step; offer to go there.

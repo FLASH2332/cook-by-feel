@@ -16,11 +16,12 @@ export default function Ask() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    api.getAsk(token).then((v) => { setView(v); setPhase('ask') })
+    api.getAsk(token).then((v) => { setView(v); setPhase(v.question.status === 'answered' || v.question.status === 'skipped' ? 'answered' : 'ask') })
       .catch((e: Error) => { setError(e.message); setPhase((e as ApiError).status === 409 ? 'answered' : 'error') })
   }, [token])
 
   async function send(a: { text?: string; audio?: Blob }) {
+    setError('')
     setPhase('sending')
     try {
       await api.answerAsk(token, a)
