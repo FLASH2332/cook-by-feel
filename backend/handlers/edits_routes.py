@@ -53,8 +53,11 @@ def _feedback(rid, item, store, event):
         return _error(400, "Body must be a JSON object")
     if not item["recipe"]:
         return _error(409, "The recipe is not ready yet")
-    aspects, text = body.get("aspects") or [], (body.get("text") or "").strip()
-    if not isinstance(aspects, list) or any(a not in feedback.ASPECTS for a in aspects):
+    aspects, text = body.get("aspects") or [], body.get("text") or ""
+    if not isinstance(text, str):
+        return _error(400, "text must be text")
+    text = text.strip()
+    if not isinstance(aspects, list) or any(not isinstance(a, str) or a not in feedback.ASPECTS for a in aspects):
         return _error(400, f"aspects must be some of {', '.join(feedback.ASPECTS)}")
     if not (aspects or text) or len(text) > feedback.MAX_TEXT:
         return _error(400, f"Pick how it turned out or write up to {feedback.MAX_TEXT} characters")

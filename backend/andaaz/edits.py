@@ -13,6 +13,8 @@ MAX_TEXT = 500
 
 def problem(recipe, target, item, field, value) -> str | None:
     """Why this edit can't be saved, or None."""
+    if not all(isinstance(x, str) for x in (target, item, field)):
+        return "target, id and field must be text"
     if field not in FIELDS.get(target, ()):
         return "target must be step (text_en/text_hi/text_ta), ingredient (amount) or note (text)"
     steps = {s["id"] for s in recipe["steps"]}

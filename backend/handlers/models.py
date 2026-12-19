@@ -81,7 +81,9 @@ class CachedClient:
         if self.store.head(key):
             return self.store.get_json(key)
         response = self.inner.converse(modelId=modelId, messages=messages, inferenceConfig=inferenceConfig, **extra)
-        self.store.put_json(key, {"stopReason": response["stopReason"], "output": response["output"]})
+        blocks = response["output"]["message"]["content"]
+        if any(b.get("text", "").strip() or "toolUse" in b for b in blocks):   # an empty reply would be replayed for ever
+            self.store.put_json(key, {"stopReason": response["stopReason"], "output": response["output"]})
         return response
 
 

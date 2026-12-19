@@ -188,7 +188,7 @@ def choose(raw, usable: list[dict]) -> list[dict]:
     by_id = {o["id"]: o for o in usable}
     picks = []
     for p in (raw.get("options") if isinstance(raw, dict) else None) or []:
-        o = by_id.get(p.get("id")) if isinstance(p, dict) else None
+        o = by_id.get(p.get("id")) if isinstance(p, dict) and isinstance(p.get("id"), str) else None
         if not o or any(o["id"] == q["id"] for q, _ in picks):
             continue
         words = {k: str(p.get(k) or "").strip() for k in ("text", "why", "caution")}

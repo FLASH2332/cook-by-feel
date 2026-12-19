@@ -41,14 +41,15 @@ def add(state: dict, candidates: list[dict], now: float) -> None:
     questions = state.setdefault("questions", [])
     seen = {q["topic"] for q in questions}
     for c in candidates:
-        if c.get("kind") not in QUESTION_KINDS or not c.get("text_en"):
+        if c.get("kind") not in QUESTION_KINDS or not isinstance(c.get("text_en"), str) or not c["text_en"].strip():
             continue
-        key = topic(c["kind"], c.get("ingredient"), c["text_en"])
+        ingredient = c["ingredient"] if isinstance(c.get("ingredient"), str) else None
+        key = topic(c["kind"], ingredient, c["text_en"])
         if key in seen:
             continue
         seen.add(key)
         questions.append({
-            "id": f"lq{len(questions) + 1}", "kind": c["kind"], "ingredient": c.get("ingredient"), "topic": key,
+            "id": f"lq{len(questions) + 1}", "kind": c["kind"], "ingredient": ingredient, "topic": key,
             "text_en": c["text_en"], "text_hi": c.get("text_hi") or "", "text_ta": c.get("text_ta") or "",
             "urgency": c.get("urgency") if c.get("urgency") in URGENCY else "low",
             "status": "after" if _asked(questions) >= MAX_LIVE else "queued", "created_at": now, "shown_at": None})

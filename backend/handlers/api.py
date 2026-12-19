@@ -2,6 +2,7 @@
 import hmac
 import json
 import os
+import traceback
 import uuid
 
 from andaaz import credits, limits
@@ -46,6 +47,9 @@ def _create(event: dict, store) -> dict:
 
 
 def _process(rid: str, item: dict, store) -> dict:
+    if item["status"] != "UPLOADING":   # also a live session, which has no upload to look for
+        return _error(409, "This video is already being processed" if item["status"] == "PROCESSING"
+                      else "This recipe has no upload waiting to be processed")
     uploaded = store.head(item["upload_key"])
     if not uploaded:
         return _error(409, "The video has not finished uploading")
@@ -83,12 +87,31 @@ KEYLESS_POSTS: set[str] = set()
 
 
 def handler(event, context, store=None):
+    """Routes the request. Whatever goes wrong inside, the answer is JSON with an "error" the web app can show
+    (a Lambda crash would give API Gateway's plain-text 500 instead)."""
+    try:
+        return _route(event, store)
+    except Exception as e:
+        print(f"[api] {event.get('routeKey')} failed: {e!r}\n{traceback.format_exc()}", flush=True)
+        if type(e).__name__ == "ThrottlingException":   # the model's API kept saying "slow down"
+            return _error(503, "The model is busy right now. Please try again in a minute.")
+        return _error(500, "Something went wrong on our side. Please try again.")
+
+
+def _route(event, store):
     if store is None:
         from handlers.store import Store
         store = Store()
     route = event.get("routeKey", "")
     if route.startswith(("POST ", "PATCH ")) and route not in KEYLESS_POSTS and not _has_key(event):
         return _error(401, "Wrong or missing app key")
+    if route.startswith(("POST ", "PATCH ")):   # every route reads its body as an object; "[]", "5" or "null" are not
+        try:
+            valid = isinstance(json.loads(event.get("body") or "{}"), dict)
+        except ValueError:
+            valid = False
+        if not valid:
+            return _error(400, "Body must be a JSON object")
     if route in OTHER_ROUTES:
         return OTHER_ROUTES[route](event, store)
     if route not in RECIPE_ROUTES:

@@ -14,10 +14,16 @@ GONE = ("TaskTimedOut", "TaskDoesNotExist", "InvalidToken")
 def audio_upload(store, rid: str, qid: str, content_type: str | None) -> dict:
     """Presigned PUT for a recorded answer. Browsers record webm (Chrome) or mp4 (Safari)."""
     ext = AUDIO_TYPES.get(str(content_type or "audio/webm").split(";")[0])
-    if not ext or not qid.isalnum():
+    if not ext or not isinstance(qid, str) or not qid.isalnum():
         return _error(400, "Record webm, mp4 or ogg audio")
     key = f"answers/{rid}/{qid}.{ext}"
     return _reply(200, {"uploadUrl": store.upload_url(key), "audioKey": key})
+
+
+def answer_fields(body: dict) -> tuple[str, str | None]:
+    """The typed answer (stripped) and the recording's key, each empty when missing or not text."""
+    text, key = body.get("text"), body.get("audioKey")
+    return (text.strip() if isinstance(text, str) else ""), (key if isinstance(key, str) and key else None)
 
 
 def _find(event, store):
@@ -52,7 +58,7 @@ def _answer(event, store):
     if not t:
         return _error(404, "This link is not valid")
     body = json.loads(event.get("body") or "{}")
-    text, audio_key = (body.get("text") or "").strip(), body.get("audioKey")
+    text, audio_key = answer_fields(body)
     if audio_key and not audio_key.startswith(f"answers/{t['recipe_id']}/{t['question_id']}."):
         return _error(400, "Unknown recording")
     if not text and not (audio_key and store.head(audio_key)):
