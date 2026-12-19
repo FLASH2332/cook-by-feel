@@ -440,3 +440,10 @@ html.elder .cook-top { gap: 10px; }
 @media (max-width: 420px) { .cook-top .chip-btn { padding: 0 8px; font-size: 14px; } }
 html.elder .cook-exit { min-width: 64px; min-height: 64px; }
 html.elder .cook-top { flex-wrap: wrap; }
+
+/* Popup menu pieces shared by the recipe page and Cook. */
+.more-scrim { position: fixed; inset: 0; z-index: 13; border: 0; background: rgb(43 33 24 / .35); min-height: 0; border-radius: 0; }
+.more-item { display: flex; align-items: center; min-height: var(--tap); padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: none;
+  color: var(--ink); font-weight: 600; text-align: left; text-decoration: none; }
+.more-item:hover { background: var(--turmeric-wash); }
+.more-item[aria-pressed="true"] { color: var(--leaf); }

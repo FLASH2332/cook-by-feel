@@ -164,3 +164,10 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 - Large print no longer hides read-aloud, Feedback and Plan; they are one tap away in ⋯. At large size the bar wraps to two rows on a 375px phone.
 - New labels in English, Hindi and Tamil: "More" and "Leave cooking".
 - Not yet verified: Hindi and Tamil wording of the two new labels by a speaker; tablet widths; the plan flow with the menu.
+
+## Frontend revamp, phase 5: remaining pages (Dec 19)
+- Upload, Plan, Together, Pantry, Planner, Family and Ask already fit the new header and phone tab bar; checked Plan, Pantry, Family and Upload at 375px.
+- The header back arrow now works for links opened straight into the app: with no history it goes up one level (a recipe sub-page goes to the recipe, anything else to Home) instead of doing nothing.
+- Removed the "Back to the recipe" links on Plan and Together, since the header arrow does the same thing in the same place. The helper's own link on Together is unchanged.
+- Moved the popup-menu styles shared by the recipe page and Cook into `index.css`.
+- Not checked by eye: Planner, Together, Live, Ask, and any page in Large print.

@@ -18,9 +18,15 @@ export function AppHeader() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const inner = !ROOTS.has(pathname)
+  // A link opened straight into the app has no history to go back to: go up one level instead.
+  const back = () => {
+    if ((window.history.state?.idx ?? 0) > 0) return navigate(-1)
+    const recipe = pathname.match(/^\/recipe\/[^/]+(?=\/)/)
+    navigate(recipe ? recipe[0] : '/')
+  }
   return (
     <header className="app-header">
-      {inner && <button className="app-back" aria-label="Back" onClick={() => navigate(-1)}>←</button>}
+      {inner && <button className="app-back" aria-label="Back" onClick={back}>←</button>}
       <Link className="app-brand" to="/">Andaaz</Link>
       <nav className="app-links" aria-label="Main">
         {TABS.filter((t) => t.to !== '/').map((t) => <NavLink key={t.to} to={t.to}>{t.label}</NavLink>)}

@@ -105,7 +105,6 @@ export default function Together() {
   const live = plan && new Date(plan.start_at).getTime() <= nowMs && nowMs < new Date(plan.serve_at).getTime()
   return (
     <main className="together">
-      <p><Link to={`/recipe/${id}`}>Back to the recipe</Link></p>
       <h1>Cook together</h1>
       <p className="muted">Every dish ready at serving time. Waiting steps (pressure cooking, soaking) run while hands do the next dish;
         nobody does two hands-on steps at once.</p>

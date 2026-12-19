@@ -64,7 +64,6 @@ export default function Plan() {
 
   return (
     <main className="plan">
-      <p><Link to={`/recipe/${id}`}>Back to the recipe</Link></p>
       <h1>Plan for a festival</h1>
 
       <form className="plan-form" onSubmit={make}>

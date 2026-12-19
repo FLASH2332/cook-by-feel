@@ -17,14 +17,9 @@
 .recipe-cta { display: flex; gap: 10px; margin: 16px 0; align-items: stretch; }
 .recipe-cta > .btn { flex: 1; font-size: 1.1rem; }
 .more { position: relative; display: flex; }
-.more-scrim { position: fixed; inset: 0; z-index: 13; border: 0; background: rgb(43 33 24 / .35); min-height: 0; border-radius: 0; }
 .more-menu { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 14; width: min(320px, calc(100vw - 32px)); max-height: 60dvh; overflow: auto;
   display: grid; gap: 2px; padding: 8px; background: var(--surface); border: 1.5px solid var(--brass); border-radius: var(--radius); box-shadow: var(--shadow-pop); }
 .more-menu[hidden] { display: none; }
-.more-item { display: flex; align-items: center; min-height: var(--tap); padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: none;
-  color: var(--ink); font-weight: 600; text-align: left; text-decoration: none; }
-.more-item:hover { background: var(--turmeric-wash); }
-.more-item[aria-pressed="true"] { color: var(--leaf); }
 .more-menu .export-menu > summary { display: flex; align-items: center; min-height: var(--tap); padding: 0 12px; border: 0; background: none; color: var(--ink); justify-content: flex-start; }
 @media (max-width: 719px) {
   .recipe-cta { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); z-index: 12; margin: 0; padding: 8px 12px;
