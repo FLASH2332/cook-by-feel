@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 COSTLY = {
     "POST /recipes": "uploads", "POST /live": "uploads",
     "POST /recipes/{id}/chat": "calls", "POST /recipes/{id}/assist": "calls", "POST /recipes/{id}/rescue": "calls",
-    "POST /pantry": "calls",
+    "POST /pantry": "calls", "POST /grocery/needs": "calls", "POST /grocery/search": "calls",
 }
 DEFAULTS = {"GUEST_DAILY_CALLS": 60, "GUEST_DAILY_UPLOADS": 2, "GUESTS_DAILY_CALLS": 600, "GUESTS_DAILY_UPLOADS": 10}
 MESSAGE = "Guest limit reached for today. Sign in to keep going."

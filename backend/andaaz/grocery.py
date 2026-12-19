@@ -154,8 +154,8 @@ def hits(need: dict, avoid: list[str]) -> bool:
 def parse_leave_out(text: str, items: list[dict]) -> dict:
     """The keyword fallback for the free-text box: {skip: [need ids], prefer, avoid, notes}."""
     skip, prefer, avoid = [], [], []
-    for clause in re.split(r"[,;.\n]+", names.key(text).replace("don t", "dont").replace("can t", "cant")):
-        clause = clause.strip()
+    for clause in re.split(r"[,;.\n]+", text.lower().replace("'", "").replace("\u2019", "")):
+        clause = names.key(clause)
         if not clause:
             continue
         found = [w for w in PREFER_WORDS if w in clause]
@@ -303,7 +303,7 @@ def judge(need: dict, row: dict, avoid: list[str], prefer: list[str]) -> dict | 
         score += 1.5 if want & got else -3
     elif got & {2, 3}:
         score -= 3   # roasted, salted, fried: not what a recipe means unless it says so
-    score += sum(1 for p in prefer if set(_words(p)) <= set(words))
+    score += 2 * sum(1 for p in prefer if set(_words(p)) <= set(words))
     size = parse_pack(row["pack"]) or parse_pack(row["name"])
     amount = need_amount(need, size[1] if size else None)
     packs = min(packs_for(amount, size[0] if size else None), row["max"])
