@@ -19,12 +19,13 @@ import Planner from './pages/Planner'
 import Recipe from './pages/Recipe'
 import Together from './pages/Together'
 import Upload from './pages/Upload'
+import { Notifier } from './components/Notifier'
 import { ElderToggle } from './components/ElderToggle'
 import { useElderRoot } from './lib/elder'
 import { registerTool } from './lib/uiTools'
 import { forgetGuest, hasGuest, onSignInNeeded, userManager } from './lib/auth'
 import { useAccount } from './lib/useAccount'
-import { claimGuest } from './services/account'
+import { claimGuest, hello } from './services/account'
 
 const PAGES: Record<string, string> = { home: '/', upload: '/upload', live: '/live', family: '/family', planner: '/planner',
   pantry: '/pantry', recipe: '/recipe/:id', plan: '/recipe/:id/plan', cook: '/recipe/:id/cook',
@@ -55,7 +56,11 @@ function AccountLink() {
 
 /** Once someone signs in, the recipes they made as a guest move to their account (safe to repeat). */
 function ClaimGuest() {
-  const { kind } = useAccount()
+  const { kind, email } = useAccount()
+  useEffect(() => {
+    if (api.demo || kind === 'guest' || localStorage.getItem('andaaz-hello') === email) return
+    hello().then(() => localStorage.setItem('andaaz-hello', email ?? '')).catch(() => {}) // tries again next time
+  }, [kind, email])
   useEffect(() => {
     if (api.demo || kind === 'guest' || !hasGuest()) return
     const id = localStorage.getItem('andaaz-guest')!
@@ -93,7 +98,7 @@ export default function App() {
       <NavTools />
       <ClaimGuest />
       {api.demo && <div className="demo-banner">Demo data: no video is processed, answers are canned.</div>}
-      <nav className="top-nav"><Link to="/">Andaaz</Link><Link to="/family">What I've learned</Link><AccountLink /><ElderToggle /></nav>
+      <nav className="top-nav"><Link to="/">Andaaz</Link><Link to="/family">What I've learned</Link><Link to="/calendar">Calendar</Link><AccountLink /><Notifier /><ElderToggle /></nav>
       <SignInPrompt />
       <Routes>
         <Route path="/" element={<Home />} />

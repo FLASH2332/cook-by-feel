@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
+import { uploads } from '../lib/uploads'
 import type { RecipeState, Status, UploadLimits } from '../types'
 import './Upload.css'
 
@@ -31,7 +32,7 @@ async function check(file: File, limits: UploadLimits): Promise<string | null> {
 }
 
 export default function Upload() {
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const id = params.get('id')
   const nav = useNavigate()
   const [consent, setConsent] = useState(false)
@@ -63,9 +64,8 @@ export default function Upload() {
     try {
       const problem = api.demo ? null : await check(file, limits)
       if (problem) return setError(problem)
-      setState({ status: 'UPLOADING', stage: 'Uploading the video', progress: { done: 0, total: 1 }, recipe: null, videoUrl: null })
-      const r = await api.createRecipe(file, consent, cook.trim() || undefined)
-      setParams({ id: r.id })
+      uploads.start(file, consent, cook.trim() || undefined)   // the upload goes on in the background
+      nav('/')
     } catch (e) {
       setError((e as Error).message)
       setState(null)

@@ -4,7 +4,7 @@ import os
 import uuid
 
 from andaaz import credits, limits
-from handlers import guests
+from handlers import guests, notify_store
 from handlers.identity import OWNER, current_user, owner_of
 
 EXTENSIONS = (".mp4", ".mov")
@@ -52,7 +52,9 @@ def _process(rid: str, item: dict, store) -> dict:
         return _error(400, f"Videos can be up to {limits.max_upload_mb()} MB")
     if not store.claim(rid):
         return _error(409, "This video is already being processed")
-    if not store.reuse_cached(rid, uploaded["etag"]):
+    if store.reuse_cached(rid, uploaded["etag"]):
+        notify_store.recipe_outcome(store, rid, None, True)
+    else:
         store.start(rid, uploaded["etag"])
     return _reply(202, {})
 

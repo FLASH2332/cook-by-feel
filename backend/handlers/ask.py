@@ -13,7 +13,7 @@ import time
 
 from andaaz import live
 from andaaz.answers import apply_answer
-from handlers import bedrock
+from handlers import bedrock, notify_store
 from handlers.models import client as _model_client
 
 AMOUNT_KINDS = ("amount", "to_taste")
@@ -95,6 +95,7 @@ def skip(event, store):
 
 def done(event, store):
     store.update(event["id"], status="READY", stage="", ask_links=[])
+    notify_store.recipe_outcome(store, event["id"], None, True)   # same key as merge: no second notice
     return {}
 
 

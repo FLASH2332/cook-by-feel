@@ -19,7 +19,8 @@ def _user(uid: str, email: str | None = None, guest: bool = False) -> dict:
 
 def by_email(email: str, uid: str, verified: bool = True) -> dict:
     owner = os.environ.get("OWNER_EMAIL", "").strip().lower()
-    return _user(OWNER if verified and owner and email.lower() == owner else uid, email)
+    # An unverified address is not kept: it may be someone else's, and reminders are emailed to it.
+    return _user(OWNER if verified and owner and email.lower() == owner else uid, email if verified else None)
 
 
 def owner_of(item: dict) -> str:

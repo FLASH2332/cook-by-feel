@@ -1,6 +1,7 @@
 """Wave B routes: account."""
 import json
 
+from handlers import calendar_store
 from handlers.api import _error, _reply
 from handlers.identity import GUEST_ID, OWNER, account
 
@@ -33,6 +34,15 @@ def _sample(rid, item, store, event):
     return _reply(200, {"sample": on})
 
 
+def _hello(event, store):
+    """The app says this once per sign-in: from now on this account gets festival reminders (they can turn them off)."""
+    user = account(event)
+    if not user:
+        return _error(401, "Sign in first")
+    calendar_store.enrol(store, user["id"])
+    return _reply(200, {"ok": True})
+
+
 RECIPE: dict = {"PATCH /recipes/{id}/sample": _sample}
-OTHER: dict = {"POST /account/claim-guest": _claim_guest}
+OTHER: dict = {"POST /account/claim-guest": _claim_guest, "POST /account/hello": _hello}
 KEYLESS: set = set()

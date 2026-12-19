@@ -58,7 +58,11 @@ def _settings() -> None:
         # No aws-chunked checksums: moto reads them a few bytes at a time (a 2 GB upload took many minutes).
         "AWS_REQUEST_CHECKSUM_CALCULATION": "when_required",
         "STATE_MACHINE_ARN": "local", "LIVE_WORKER": "live-segment", "ANSWER_WORKER": "ask-task",
-        "TAVILY_API_KEY": env.get("TAVILY_API_KEY", ""), "LOCAL_AUTH": "1", "OWNER_EMAIL": env.get("OWNER_EMAIL", ""),
+        "TAVILY_API_KEY": env.get("TAVILY_API_KEY", ""),
+        "NYLAS_API_KEY": env.get("NYLAS_API_KEY", ""), "NYLAS_CLIENT_ID": env.get("NYLAS_CLIENT_ID", ""),
+        "NYLAS_API_URI": env.get("NYLAS_API_URI", "https://api.us.nylas.com"), "APP_URLS": env.get("APP_URLS", "http://localhost:5173/"),
+        "MAIL_FROM": "",   # no email from a laptop
+        "LOCAL_AUTH": "1", "OWNER_EMAIL": env.get("OWNER_EMAIL", ""),
         "APP_KEY": env.get("ANDAAZ_APP_KEY", "local-dev-key-0000"),
         "LLM_PROVIDER": provider, "GEMINI_API_KEY": env.get("GEMINI_API_KEY", ""),
         "LLM_BASE_URL": env.get("LLM_BASE_URL", "http://localhost:11434/v1"), "LLM_API_KEY": env.get("LLM_API_KEY", ""),
@@ -246,6 +250,18 @@ def save(s3, db) -> None:
     print(f"Saved {len(items)} records and {len(types)} files to {STATE}", flush=True)
 
 
+def _reminders() -> None:
+    """EventBridge's daily job, here at startup and then every hour (also: POST /calendar/check for one user)."""
+    from handlers import remind
+    from handlers.store import Store
+    while True:
+        try:
+            remind.run_all(Store())
+        except Exception:
+            print(f"[reminders] failed:\n{traceback.format_exc()}", flush=True)
+        time.sleep(3600)
+
+
 # ---- HTTP: API Gateway routes and the /files/ stand-in for presigned S3 URLs ------------------------------------
 
 def _routes() -> list[tuple[str, list[str]]]:
@@ -362,6 +378,7 @@ def main() -> None:
         api.RECIPE_ROUTES["GET /recipes/{id}/steps/{stepId}/audio"] = \
             lambda rid, item, store, event: api._reply(200, {"url": None})
         Handler.routes = _routes()
+        threading.Thread(target=_reminders, daemon=True).start()
         server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
         print(f"Andaaz local API on http://localhost:{PORT}, files at {BASE or '(same origin)'}/files/  (model: {os.environ['LLM_PROVIDER']} "
               f"{os.environ['VIDEO_MODEL_ID'] or '(set VIDEO_MODEL_ID)'}, speech: {os.environ['SPEECH_PROVIDER']}, "

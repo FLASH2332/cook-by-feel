@@ -4,6 +4,9 @@ import { call } from '../api'
 /** After signing in: the guest's recipes and family data become the account's. Safe to repeat. */
 export const claimGuest = (guestId: string) => call<{ moved: number }>('POST', '/account/claim-guest', { guestId })
 
+/** Once per sign-in in this browser: turns on festival reminders for the account. */
+export const hello = () => call<{ ok: boolean }>('POST', '/account/hello', {})
+
 /** The owner offers a recipe to everyone, guests included, or stops. */
 export const setSample = (id: string, sample: boolean) => call<{ sample: boolean }>('PATCH', `/recipes/${id}/sample`, { sample })
 
