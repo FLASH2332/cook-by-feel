@@ -94,5 +94,5 @@ def assist_recipe(raw, store) -> dict | None:
 
 RECIPE: dict = {}
 OTHER: dict = {"POST /cook-many/plan": _plan}
-# Keyless like /recipes/{id}/together: it only computes from what GET /recipes/{id} shows.
-KEYLESS: set = {"POST /cook-many/plan"}
+# Needs an identity (a guest will do), nothing more: it only computes from what GET /recipes/{id} shows.
+KEYLESS: set = set()

@@ -137,10 +137,10 @@ class Store:
     def get(self, rid):
         return self.items.get(rid)
 
-    def family_accepted(self):
+    def family_accepted(self, *user):
         return []
 
-    def learned(self):
+    def learned(self, *user):
         return []
 
 
@@ -148,8 +148,14 @@ ITEMS = {"dal": {"status": "READY", "recipe": DAL}, "sabzi": {"status": "READY",
          "wip": {"status": "PROCESSING", "recipe": None}}
 
 
-def call(body, key=None):
-    event = {"routeKey": "POST /cook-many/plan", "headers": {}, "body": json.dumps(body)}
+@pytest.fixture(autouse=True)
+def app_key(monkeypatch):
+    monkeypatch.setenv("APP_KEY", "secret")
+
+
+def call(body, headers=None):
+    event = {"routeKey": "POST /cook-many/plan", "headers": {"x-andaaz-key": "secret"} if headers is None else headers,
+             "body": json.dumps(body)}
     r = handler(event, None, store=Store(ITEMS))
     return r["statusCode"], json.loads(r["body"])
 
@@ -161,6 +167,12 @@ def test_route_plans_and_scales():
     status, b = call({"recipes": [{"id": "dal"}, {"id": "sabzi"}],
                       "readyBy": (datetime.now(festivals.IST) + timedelta(hours=2)).isoformat()})
     assert status == 200 and b["mode"] == "ready_by"
+
+
+def test_route_needs_an_identity_but_a_guest_will_do():
+    body = {"recipes": [{"id": "dal"}, {"id": "sabzi"}], "startNow": True}
+    assert call(body, headers={})[0] == 401
+    assert call(body, headers={"x-guest-id": "a" * 32})[0] == 200
 
 
 @pytest.mark.parametrize("body,code", [
