@@ -143,3 +143,9 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 - New `/recipes` page (the family library); `navigate` tool knows it.
 - Shared spacing, radius, shadow and type tokens in `index.css`; colours unchanged. Sticky video and proof now sit below the header.
 - Not yet done: language picker in the header (needs one shared language store), later phases for Home, Recipe, Cook and the rest. Large print and Cook not yet re-checked by eye.
+
+## Frontend revamp, phase 2: Home (Dec 19)
+- Home now depends on who is looking. With recipes saved it opens on "Your recipes" (newest three, "See all" when there are more), then "Add another recipe" with the upload and live paths. A first-time visitor still gets the explanation, the konjam nei line and the two paths.
+- `Library` takes its items as a prop (`useLibrary` fetches them), so Home and the Recipes page share one request each.
+- One animation: the kolam thread on Home draws itself once, then the grams fade in. Covered by the existing reduced-motion rule.
+- Not yet checked on a phone-sized screen or in Large print.

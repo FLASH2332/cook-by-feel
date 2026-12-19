@@ -1,5 +1,5 @@
-import { Library } from '../components/Library'
+import { Library, useLibrary } from '../components/Library'
 
 export default function Recipes() {
-  return <main><Library /></main>
+  return <main><Library items={useLibrary()} /></main>
 }
