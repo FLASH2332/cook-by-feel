@@ -54,7 +54,7 @@ class LibraryStore:
             {"name": "raw rice", "canonical": "rice"}, {"name": "moong dal", "canonical": "moong dal"},
             {"name": "Paagu", "canonical": None}], "steps": [{"text_en": "Cook"}]}
 
-    def recipes(self):
+    def recipes(self, user):
         return [{"id": "p", "title": "Sakkarai pongal", "status": "READY", "servings": 4,
                  "created_at": "2026-12-17T10:00:00+00:00", "demo": False, "ingredients": ["rice", "moong dal", "paagu"]}]
 

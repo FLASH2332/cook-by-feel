@@ -9,8 +9,9 @@ class FakeStore:
     def __init__(self):
         self.recipes, self.objects, self.started, self.cache = {}, {}, [], {}
 
-    def create(self, rid, filename):
-        self.recipes[rid] = {"status": "UPLOADING", "stage": "", "recipe": None, "upload_key": f"uploads/{rid}/{filename}"}
+    def create(self, rid, filename, owner):
+        self.recipes[rid] = {"status": "UPLOADING", "stage": "", "recipe": None, "upload_key": f"uploads/{rid}/{filename}",
+                             "owner": owner}
         return f"https://upload.example/{rid}"
 
     def get(self, rid):
@@ -40,7 +41,7 @@ class FakeStore:
     def video_url(self, rid):
         return f"https://video.example/{rid}"
 
-    def learned(self):
+    def learned(self, user):
         return []
 
 
