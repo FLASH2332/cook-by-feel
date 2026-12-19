@@ -61,3 +61,13 @@ def test_merge_leaves_empty_observation_fields_out():
     client = StubClient('{"title": "Pongal"}')
     merge(client, "m", [{"start_s": 1, "what": "stirs", "text_seen": [], "sounds": [], "frame_s": None}], [], 60.0)
     assert '{"start_s": 1, "what": "stirs"}' in client.calls[0]["messages"][0]["content"][0]["text"]
+
+
+def test_text_after_the_json_object_is_ignored():
+    client = StubClient('{"observations": [{"start_s": 1, "what": "stirs"}]}\nNote: {done}')
+    assert watch_chunk(client, "m", b"mp4", 90.0)["observations"] == [{"start_s": 1, "what": "stirs"}]
+
+
+def test_observations_sent_as_separate_objects_are_collected():
+    client = StubClient('{"start_s": 1, "what": "stirs"}\n{"start_s": 5, "what": "pours"}')
+    assert [o["start_s"] for o in watch_chunk(client, "m", b"mp4", 90.0)["observations"]] == [1, 5]

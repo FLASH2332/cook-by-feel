@@ -130,3 +130,9 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 - **Trust UI:** proof pane, honest uncertainty copy, AI labels, Verified-by-Paati badge, large-print elder mode.
 - **Tests:** 398 backend, 216 web; `cfn-lint` clean; 26/26 local flows; rescue and credits checked through the local API.
 - **Not verified:** AWS (vocabulary parameters, Transcribe), real models, real browsers' share sheet, printing.
+
+## Fix: model replies with extra text (Dec 19, found on the first AWS run of exp_wave-A)
+- A Watch step failed with `JSONDecodeError: Extra data`: the model added text or a second object after its JSON, and the parser sliced from the first `{` to the last `}`.
+- `_json` in `backend/handlers/bedrock.py` now reads the first JSON object and ignores what follows; observations sent as separate objects are collected. A reply with no JSON shows its first 300 characters in the error.
+- 2 new tests. Known and not caused by this: `test_together.py::test_shared_fixture_matches_python` fails on the merged branch.
+- **Not yet verified:** a real video through the redeployed stack.

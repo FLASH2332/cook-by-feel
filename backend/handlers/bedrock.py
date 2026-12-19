@@ -83,10 +83,21 @@ def _converse(client, model_id: str, content: list[dict], max_tokens: int) -> tu
 
 
 def _json(text: str) -> Any:
-    start, end = text.find("{"), text.rfind("}")
-    if start < 0 or end < start:
-        raise ValueError("Model did not return JSON")
-    return json.loads(text[start:end + 1])
+    """First JSON object in the text. Models sometimes add notes or a second object after it, which a
+    first-brace-to-last-brace slice cannot parse."""
+    decoder, objects, pos = json.JSONDecoder(), [], text.find("{")
+    while pos >= 0:
+        try:
+            obj, end = decoder.raw_decode(text, pos)
+            objects.append(obj)
+            pos = text.find("{", end)
+        except json.JSONDecodeError:
+            pos = text.find("{", pos + 1)
+    if not objects:
+        raise ValueError(f"Model did not return JSON: {text[:300]!r}")
+    if len(objects) > 1 and all("start_s" in o for o in objects if isinstance(o, dict)):
+        return {"observations": objects}   # the model sent each observation as its own object
+    return objects[0]
 
 
 def watch_chunk(client, model_id: str, video: bytes, length_s: float) -> dict:
