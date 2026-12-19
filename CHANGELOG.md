@@ -130,3 +130,12 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 - **Trust UI:** proof pane, honest uncertainty copy, AI labels, Verified-by-Paati badge, large-print elder mode.
 - **Tests:** 398 backend, 216 web; `cfn-lint` clean; 26/26 local flows; rescue and credits checked through the local API.
 - **Not verified:** AWS (vocabulary parameters, Transcribe), real models, real browsers' share sheet, printing.
+
+## QA pass (Dec 19, branch `qa-pass`)
+After the first AWS run failed with "JSONDecodeError: Extra data" (the model returned two JSON blocks), three agents re-checked ffmpeg/video handling, backend failure paths and every browser flow. Details: `docs/ARCHITECTURE.md` flow 18 and the "QA pass" limitations.
+- **Model JSON:** robust parsing of several blocks, prose, fences, `<think>`, trailing commas; one retry for Watch/WriteRecipe; numbers capped; no model output can crash validation.
+- **Video:** readable ffmpeg errors; webm/VP9/Opus/AV1 uploads; sparse keyframes; mixed live segments; very short clips for frame-sampling models; Cut disk 4 GB.
+- **Workflow and API:** EventBridge rule for uncatchable Step Functions failures; MarkFailed retries; live answers abandoned after 300 s; every body must be a JSON object; crashes return JSON; 0-byte uploads refused; adapters retry dropped connections.
+- **Browser:** upload/poll/Ask/Live/edit error states, offline messages, 404 page, Esc closes sheets, contrast and tap targets, Planner lists the library.
+- **Also:** `deploy.ps1` clears stale AWS_* variables and refreshes credentials on demand.
+- **Tests:** 1542 backend (with moto), 218 web; `cfn-lint` clean; 26/26 local flows. **Not verified:** AWS, real models, a real ffmpeg 7.1.

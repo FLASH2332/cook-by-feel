@@ -103,5 +103,10 @@ See the cost table in the previous deploy message / `docs/ARCHITECTURE.md`: idle
 | Chat/pantry/assist returns 503 | Model slower than 29 s (API Gateway cap) |
 | Docker build fails or is very slow | Docker Desktop memory ≥ 8 GB, disk ≥ 20 GB free |
 
+## 8b. After a deploy, check the new pieces
+- **EventBridge rule on the Fail function** (new): if a run ends without a message in the recipe, check CloudWatch for the Fail function; the rule's event field names are unverified.
+- A failed video now shows ffmpeg's reason in the status text (`We could not read this video (RuntimeError: ffmpeg failed ...)`).
+- Use `FAKE_MODEL_MODE` only locally; on AWS the same bad-reply cases are covered by the parser and one retry.
+
 ## 9. Tear down
 Empty the bucket, then `sam delete --stack-name andaaz`; delete the ECR repository `andaaz/preparefunction` and the SAM artifacts bucket (`andaaz-sam-artifacts-<account>`). The Amplify app is deleted in its console.
