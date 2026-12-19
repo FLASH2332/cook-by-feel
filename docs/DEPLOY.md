@@ -16,6 +16,7 @@ Region `us-east-1`, stack `andaaz`. Account facts: `docs/account-probe.md` (Paid
 ## 0. Prerequisites (your Windows machine)
 AWS CLI v2 signed in (`aws login` or SSO), SAM CLI, Docker Desktop running, uv, Node ≥ 22.12, PowerShell.
 Set a **budget alarm first** (Billing → Budgets → $10 and $30). The first build pushes a ~5 GB image to ECR (takes a while).
+The deploy script uses the AWS CLI profile named `andaaz`. Configure and verify it before deploying, for example with `aws configure --profile andaaz` (or your usual SSO login flow for that profile) and `aws sts get-caller-identity --profile andaaz`.
 
 ## 1. `.env` (repo root, never commit)
 Gemini:
