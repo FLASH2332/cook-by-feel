@@ -18,6 +18,7 @@ import Planner from './pages/Planner'
 import Recipe from './pages/Recipe'
 import Together from './pages/Together'
 import Upload from './pages/Upload'
+import { Notifier } from './components/Notifier'
 import { ElderToggle } from './components/ElderToggle'
 import { useElderRoot } from './lib/elder'
 import { registerTool } from './lib/uiTools'
@@ -92,7 +93,7 @@ export default function App() {
       <NavTools />
       <ClaimGuest />
       {api.demo && <div className="demo-banner">Demo data: no video is processed, answers are canned.</div>}
-      <nav className="top-nav"><Link to="/">Andaaz</Link><Link to="/family">What I've learned</Link><AccountLink /><ElderToggle /></nav>
+      <nav className="top-nav"><Link to="/">Andaaz</Link><Link to="/family">What I've learned</Link><Link to="/calendar">Calendar</Link><AccountLink /><Notifier /><ElderToggle /></nav>
       <SignInPrompt />
       <Routes>
         <Route path="/" element={<Home />} />

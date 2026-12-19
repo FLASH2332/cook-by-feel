@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import { uploads } from '../lib/uploads'
 import { verifiedLabel, verifiedSummary, type VerifiedSummary } from '../lib/verified'
 import type { LibraryItem } from '../types'
 import './Library.css'
@@ -20,7 +21,18 @@ function VerifiedChip({ id }: { id: string }) {
 
 export function Library() {
   const [items, setItems] = useState<LibraryItem[] | null>(null)
-  useEffect(() => { api.recipes().then(setItems).catch(() => setItems([])) }, [])
+  useEffect(() => {
+    // Refresh while a video is being read (a stuck UPLOADING row only counts if this browser is sending it).
+    let timer: ReturnType<typeof setTimeout>, stop = false
+    const load = () => api.recipes().then((list) => {
+      if (stop) return
+      setItems(list)
+      const mine = uploads.reading()
+      if (list.some((r) => r.status === 'PROCESSING' || (r.status === 'UPLOADING' && mine.includes(r.id)))) timer = setTimeout(load, 4000)
+    }).catch(() => !stop && setItems((x) => x ?? []))
+    void load()
+    return () => { stop = true; clearTimeout(timer) }
+  }, [])
   if (!items) return null
   return (
     <section className="library">
