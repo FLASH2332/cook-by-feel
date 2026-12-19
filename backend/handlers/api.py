@@ -87,7 +87,7 @@ def handler(event, context, store=None):
         from handlers.store import Store
         store = Store()
     route = event.get("routeKey", "")
-    if route.startswith(("POST ", "PATCH ")) and route not in KEYLESS_POSTS and not _has_key(event):
+    if route.startswith(("POST ", "PATCH ", "DELETE ")) and route not in KEYLESS_POSTS and not _has_key(event):
         return _error(401, "Wrong or missing app key")
     if route in OTHER_ROUTES:
         return OTHER_ROUTES[route](event, store)
@@ -133,3 +133,10 @@ OTHER_ROUTES.update(refs_routes.OTHER)
 # rescue: POST /recipes/{id}/rescue, checked fixes for a cooking mistake
 from handlers import rescue_routes  # noqa: E402
 RECIPE_ROUTES.update(rescue_routes.RECIPE)
+# wave B: accounts, the sous-chef's tools, calendar, notifications, groceries, cooking several recipes at once
+from handlers import account_routes, agent_routes, calendar_routes, grocery_routes, multicook_routes, notify_routes  # noqa: E402
+
+for _module in (account_routes, agent_routes, calendar_routes, grocery_routes, multicook_routes, notify_routes):
+    RECIPE_ROUTES.update(_module.RECIPE)
+    OTHER_ROUTES.update(_module.OTHER)
+    KEYLESS_POSTS.update(_module.KEYLESS)

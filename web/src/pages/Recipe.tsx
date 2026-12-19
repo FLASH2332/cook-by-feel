@@ -113,7 +113,6 @@ export default function Recipe() {
 
       <nav className="recipe-actions">
         <Link className="btn" to={`/recipe/${id}/cook${dish ? `?dish=${dish}` : ''}`}>Cook along</Link>
-        <Link className="btn btn-quiet" to={`/recipe/${id}/together`}>Cook together</Link>
         <Link className="btn btn-quiet" to={`/recipe/${id}/plan`}>Plan for a festival</Link>
         <ExportMenu id={id} recipe={r} />
         <button className="btn btn-quiet" aria-expanded={feedback} onClick={() => setFeedback(!feedback)}>How did it turn out?</button>

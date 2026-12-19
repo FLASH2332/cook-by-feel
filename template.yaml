@@ -88,6 +88,10 @@ Parameters:
     Default: "off"
     AllowedValues: ["on", "off"]
   # end limits + references
+  # wave B login parameters
+  # wave B agent parameters
+  # wave B calendar parameters
+  # wave B grocery parameters
 
 Globals:
   Function:
@@ -140,8 +144,8 @@ Resources:
     Properties:
       CorsConfiguration:
         AllowOrigins: [!Ref AllowedOrigin]
-        AllowMethods: [GET, POST, PATCH, OPTIONS]
-        AllowHeaders: [content-type, x-andaaz-key]
+        AllowMethods: [GET, POST, PATCH, DELETE, OPTIONS]
+        AllowHeaders: [content-type, x-andaaz-key, authorization, x-guest-id]
 
   ApiFunction:
     Type: AWS::Serverless::Function
@@ -243,6 +247,9 @@ Resources:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /config}
         # end limits
+        # wave B login routes
+        # wave B multicook routes
+        # wave B notify routes
 
   # assist: follower questions, step audio, family measures. Same code as ApiFunction (handlers.api routes
   # by routeKey); a separate function so it gets the model, Polly and a timeout just under HTTP API's 30 s.
@@ -314,6 +321,9 @@ Resources:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /references}
         # end references
+        # wave B agent routes
+        # wave B calendar routes
+        # wave B grocery routes
   # end assist
 
   PrepareFunction:

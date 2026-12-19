@@ -1,11 +1,16 @@
 import { useEffect } from 'react'
 import { HashRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { api } from './api'
+import Account from './pages/Account'
 import Ask from './pages/Ask'
+import Calendar from './pages/Calendar'
 import Cook from './pages/Cook'
+import CookMany from './pages/CookMany'
 import Family from './pages/Family'
+import Groceries from './pages/Groceries'
 import Home from './pages/Home'
 import Live from './pages/Live'
+import Notifications from './pages/Notifications'
 import Pantry from './pages/Pantry'
 import Plan from './pages/Plan'
 import Planner from './pages/Planner'
@@ -17,14 +22,15 @@ import { useElderRoot } from './lib/elder'
 import { registerTool } from './lib/uiTools'
 
 const PAGES: Record<string, string> = { home: '/', upload: '/upload', live: '/live', family: '/family', planner: '/planner',
-  pantry: '/pantry', recipe: '/recipe/:id', plan: '/recipe/:id/plan', cook: '/recipe/:id/cook', together: '/recipe/:id/together' }
+  pantry: '/pantry', recipe: '/recipe/:id', plan: '/recipe/:id/plan', cook: '/recipe/:id/cook',
+  groceries: '/groceries', calendar: '/calendar', cook_many: '/cook-many' }
 
 /** The app shell's tool: go to a page (the recipe pages are the current recipe's). */
 function NavTools() {
   const navigate = useNavigate(), { pathname } = useLocation()
   const id = pathname.match(/^\/recipe\/([^/]+)/)?.[1]
   useEffect(() => registerTool({
-    name: 'navigate', description: 'Open another page of the app. recipe, plan, cook and together are for the current recipe.',
+    name: 'navigate', description: 'Open another page of the app. recipe, plan and cook are for the current recipe.',
     inputSchema: { type: 'object', properties: { page: { type: 'string', enum: Object.keys(PAGES) } }, required: ['page'] },
     execute: (a) => {
       const path = PAGES[a.page as string]
@@ -56,6 +62,11 @@ export default function App() {
         <Route path="/family" element={<Family />} />
         <Route path="/planner" element={<Planner />} />
         <Route path="/pantry" element={<Pantry />} />
+        <Route path="/account" element={<Account />} />
+        <Route path="/calendar" element={<Calendar />} />
+        <Route path="/notifications" element={<Notifications />} />
+        <Route path="/groceries" element={<Groceries />} />
+        <Route path="/cook-many" element={<CookMany />} />
       </Routes>
     </HashRouter>
   )

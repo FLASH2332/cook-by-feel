@@ -58,6 +58,7 @@ def _settings() -> None:
         # No aws-chunked checksums: moto reads them a few bytes at a time (a 2 GB upload took many minutes).
         "AWS_REQUEST_CHECKSUM_CALCULATION": "when_required",
         "STATE_MACHINE_ARN": "local", "LIVE_WORKER": "live-segment", "ANSWER_WORKER": "ask-task",
+        "LOCAL_AUTH": "1", "OWNER_EMAIL": env.get("OWNER_EMAIL", ""),
         "APP_KEY": env.get("ANDAAZ_APP_KEY", "local-dev-key-0000"),
         "LLM_PROVIDER": provider, "GEMINI_API_KEY": env.get("GEMINI_API_KEY", ""),
         "LLM_BASE_URL": env.get("LLM_BASE_URL", "http://localhost:11434/v1"), "LLM_API_KEY": env.get("LLM_API_KEY", ""),
@@ -276,8 +277,8 @@ class Handler(BaseHTTPRequestHandler):
     def _send(self, status: int, body: bytes, content_type="application/json", extra=None):
         self.send_response(status)
         for k, v in {"content-type": content_type, "content-length": str(len(body)),
-                     "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, x-andaaz-key",
-                     "access-control-allow-methods": "GET, POST, PATCH, PUT, OPTIONS", **(extra or {})}.items():
+                     "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, x-andaaz-key, authorization, x-guest-id",
+                     "access-control-allow-methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS", **(extra or {})}.items():
             self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
@@ -340,6 +341,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         self._api("PUT")
+
+    def do_DELETE(self):
+        self._api("DELETE")
 
     def log_message(self, fmt, *args):
         if "/live/" not in self.path or self.command != "GET":   # the live page polls every 3 s
