@@ -225,6 +225,13 @@ export interface UploadLimits { maxVideoMinutes: number; maxUploadMb: number }
 export interface Reference { title: string; thumb: string; url: string; license: string; author: string }
 // Filled by the pipeline when PREFETCH_REFERENCES=on: lowercase name -> pictures.
 export interface Recipe { references?: Record<string, Reference[]> }
+// Cook several recipes at once (lib/cookMany.ts): a merged step remembers its own recipe, video and waiting timer.
+export interface StepSource {
+  recipe_id: string; step_id: string; video_url: string | null
+  dish: string                                            // "Dal", or "Dal + Sabzi" for a prep done for both
+  wait?: { name: string; minutes: number; follow: string } // starts when this step is done; `follow` is what to do when it ends
+}
+export interface Step { src?: StepSource }
 
 // Mistake rescue (POST /recipes/{id}/rescue): checked options from a rule table, worded by the model.
 export interface RescueOption { id: string; text: string; why: string; caution: string; suits: string; needs_stove: boolean; minutes: number | null }

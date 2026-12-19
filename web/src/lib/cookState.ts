@@ -13,6 +13,8 @@ export interface Session {
   timers: CookTimer[]
   stepAt: number        // when the cook arrived on this step (ms)
   notes: string[]       // notes/questions kept for the family
+  order?: string[]      // cooking several recipes at once: the steps' order as the live plan has it
+  doneAt?: Record<string, number> // ... and when each step was finished (ms)
 }
 
 export interface PlanItem {

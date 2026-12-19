@@ -1,0 +1,317 @@
+{
+ "input": {
+  "recipes": [
+   {
+    "id": "dal",
+    "recipe": {
+     "id": "Dal",
+     "title": "Dal",
+     "servings": 4,
+     "duration_s": 0,
+     "ingredients": [
+      {
+       "id": "o",
+       "name": "onion",
+       "canonical": "onion",
+       "category": "staple",
+       "amount": {
+        "phrase": null,
+        "count": 1,
+        "min": 1,
+        "max": 1,
+        "unit": null,
+        "to_taste": false
+       }
+      }
+     ],
+     "steps": [
+      {
+       "id": "d1",
+       "text_en": "Chop the onion",
+       "text_hi": "",
+       "text_ta": "",
+       "start_s": 0,
+       "end_s": 1,
+       "quote": null,
+       "ingredient_ids": [
+        "o"
+       ],
+       "duration_min": 3,
+       "duration_source": null,
+       "cues": [],
+       "flags": [],
+       "safety": []
+      },
+      {
+       "id": "d2",
+       "text_en": "Pressure cook the dal",
+       "text_hi": "",
+       "text_ta": "",
+       "start_s": 0,
+       "end_s": 1,
+       "quote": null,
+       "ingredient_ids": [],
+       "duration_min": null,
+       "duration_source": null,
+       "cues": [
+        {
+         "kind": "whistle",
+         "text_en": "w",
+         "text_hi": "",
+         "text_ta": "",
+         "count": 4
+        }
+       ],
+       "flags": [],
+       "safety": []
+      },
+      {
+       "id": "d3",
+       "text_en": "Temper with cumin",
+       "text_hi": "",
+       "text_ta": "",
+       "start_s": 0,
+       "end_s": 1,
+       "quote": null,
+       "ingredient_ids": [],
+       "duration_min": 4,
+       "duration_source": null,
+       "cues": [],
+       "flags": [],
+       "safety": []
+      }
+     ],
+     "questions": [],
+     "notices": [],
+     "utensils": [],
+     "prep_ahead": [],
+     "screen_text": [],
+     "allergens": [],
+     "mode": "upload",
+     "demo": false,
+     "dishes": []
+    }
+   },
+   {
+    "id": "sabzi",
+    "recipe": {
+     "id": "Sabzi",
+     "title": "Sabzi",
+     "servings": 4,
+     "duration_s": 0,
+     "ingredients": [
+      {
+       "id": "o",
+       "name": "onion",
+       "canonical": "onion",
+       "category": "staple",
+       "amount": {
+        "phrase": null,
+        "count": 2,
+        "min": 2,
+        "max": 2,
+        "unit": null,
+        "to_taste": false
+       }
+      }
+     ],
+     "steps": [
+      {
+       "id": "s1",
+       "text_en": "Chop the onion",
+       "text_hi": "",
+       "text_ta": "",
+       "start_s": 0,
+       "end_s": 1,
+       "quote": null,
+       "ingredient_ids": [
+        "o"
+       ],
+       "duration_min": 3,
+       "duration_source": null,
+       "cues": [],
+       "flags": [],
+       "safety": []
+      },
+      {
+       "id": "s2",
+       "text_en": "Fry the potatoes",
+       "text_hi": "",
+       "text_ta": "",
+       "start_s": 0,
+       "end_s": 1,
+       "quote": null,
+       "ingredient_ids": [],
+       "duration_min": 10,
+       "duration_source": null,
+       "cues": [],
+       "flags": [],
+       "safety": []
+      },
+      {
+       "id": "s3",
+       "text_en": "Add spice",
+       "text_hi": "",
+       "text_ta": "",
+       "start_s": 0,
+       "end_s": 1,
+       "quote": null,
+       "ingredient_ids": [],
+       "duration_min": 3,
+       "duration_source": null,
+       "cues": [],
+       "flags": [],
+       "safety": []
+      }
+     ],
+     "questions": [],
+     "notices": [],
+     "utensils": [],
+     "prep_ahead": [],
+     "screen_text": [],
+     "allergens": [],
+     "mode": "upload",
+     "demo": false,
+     "dishes": []
+    }
+   },
+   {
+    "id": "rice",
+    "recipe": {
+     "id": "Rice",
+     "title": "Rice",
+     "servings": 4,
+     "duration_s": 0,
+     "ingredients": [],
+     "steps": [
+      {
+       "id": "r1",
+       "text_en": "Pressure cook the rice",
+       "text_hi": "",
+       "text_ta": "",
+       "start_s": 0,
+       "end_s": 1,
+       "quote": null,
+       "ingredient_ids": [],
+       "duration_min": null,
+       "duration_source": null,
+       "cues": [
+        {
+         "kind": "whistle",
+         "text_en": "w",
+         "text_hi": "",
+         "text_ta": "",
+         "count": 3
+        }
+       ],
+       "flags": [],
+       "safety": []
+      },
+      {
+       "id": "r2",
+       "text_en": "Fluff the rice",
+       "text_hi": "",
+       "text_ta": "",
+       "start_s": 0,
+       "end_s": 1,
+       "quote": null,
+       "ingredient_ids": [],
+       "duration_min": 2,
+       "duration_source": null,
+       "cues": [],
+       "flags": [],
+       "safety": []
+      }
+     ],
+     "questions": [],
+     "notices": [],
+     "utensils": [],
+     "prep_ahead": [],
+     "screen_text": [],
+     "allergens": [],
+     "mode": "upload",
+     "demo": false,
+     "dishes": []
+    }
+   }
+  ],
+  "equipment": {
+   "burners": 1,
+   "cookers": 1
+  }
+ },
+ "now": "2027-01-15T17:00:00+05:30",
+ "expected": {
+  "total_min": 45,
+  "one_by_one_min": 66,
+  "feasible": true,
+  "items": [
+   [
+    "dal:d2:0",
+    19,
+    2,
+    0
+   ],
+   [
+    "dal:d2:1",
+    21,
+    10,
+    0
+   ],
+   [
+    "dal:d2:2",
+    31,
+    10,
+    0
+   ],
+   [
+    "dal:d3:0",
+    41,
+    4,
+    0
+   ],
+   [
+    "rice:r1:0",
+    0,
+    2,
+    0
+   ],
+   [
+    "rice:r1:1",
+    2,
+    7,
+    0
+   ],
+   [
+    "rice:r1:2",
+    9,
+    10,
+    0
+   ],
+   [
+    "rice:r2:0",
+    39,
+    2,
+    0
+   ],
+   [
+    "sabzi:s1:0",
+    3,
+    6,
+    2
+   ],
+   [
+    "sabzi:s2:0",
+    9,
+    10,
+    0
+   ],
+   [
+    "sabzi:s3:0",
+    36,
+    3,
+    0
+   ]
+  ]
+ }
+}

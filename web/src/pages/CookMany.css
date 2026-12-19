@@ -1,0 +1,21 @@
+.mc h1 { margin-top: 0; }
+.mc-list { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
+.mc-list li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.mc-list li.is-on { border-color: var(--leaf); background: var(--leaf-wash); }
+.mc-list label.mc-pick { flex: 1; display: flex; align-items: center; gap: 10px; font-weight: 600; min-height: var(--tap); }
+.mc-list input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--leaf); }
+.mc-serv { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 500; }
+.mc-serv input { width: 4.5em; }
+.mc-setup { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px; border-radius: var(--radius); background: var(--turmeric-wash); margin-bottom: 16px; }
+.mc-setup label { display: grid; gap: 6px; font-weight: 600; }
+.mc-when { grid-column: 1 / -1; border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.mc-when legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+.mc-when label { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.mc-sum { font-size: 1.15rem; margin: 20px 0 8px; }
+.mc-sum b { font-stretch: 118%; }
+.mc-tl { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 6px; }
+.mc-tl li { display: grid; grid-template-columns: 3.4em 1fr; gap: 8px; align-items: baseline; padding: 6px 10px; border-left: 6px solid var(--dish, var(--line)); background: var(--surface); border-radius: 6px; }
+.mc-tl li.is-wait { opacity: 0.75; margin-left: 22px; border-left-style: dashed; }
+.mc-tl time { font-variant-numeric: tabular-nums; font-weight: 700; }
+.mc-dish { display: inline-block; padding: 1px 10px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 0.82rem; margin-right: 6px; background: var(--dish, #555); }
+.cook-dishbar { display: inline-block; color: #fff; font-weight: 800; font-size: 1.15rem; padding: 4px 16px; border-radius: 999px; margin: 0 0 8px; }

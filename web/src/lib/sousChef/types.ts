@@ -19,6 +19,7 @@ export interface SousRequest {
   state: CookState
   dish: string | null
   order: string[]                 // step ids in cooking order (a plan can reorder them)
+  recipes?: { id: string; dish: string; servings: number; stepIds: string[] }[] // cooking several recipes at once: every dish, so the answer covers them all
   said: { text: string; ago_s: number }[] // what the phone already said, so the model doesn't repeat it
   localNow: string                // the phone's local time with its UTC offset, for deadlines like "guests at 7"
 }

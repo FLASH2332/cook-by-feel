@@ -117,8 +117,16 @@ export const hhmm = (t: number, tz = IST_MIN) => new Date(t + tz * MIN).toISOStr
 export interface TogetherDish { id: string; title: string; steps: Step[]; prep_ahead?: PrepAhead[] }
 type Placed = Omit<TogetherItem, 'start_at' | 'end_at'> & { start: number; end: number }
 
+// One dish still to place, as the dish-choosing rule sees it (backwards: `deadline` is where its next step must end).
+export interface Todo { dish: TogetherDish & { index?: number }; k: number; deadline: number; left: number }
+// pick: the key of the dish to place next, the largest wins (default: latest deadline, then most work left);
+// atNight false: no evening-before soaks and no night warnings (a cook who starts now).
+export interface ScheduleOpts { pick?: (t: Todo) => number[]; atNight?: boolean }
+const cmpKey = (a: number[], b: number[]) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0 }
+
 export function schedule(dishes: TogetherDish[], serveAt: Date, crew: CrewMember[], equipment: Partial<Equipment> = {},
-  now?: Date, tz = IST_MIN): Omit<TogetherPlan, 'notices'> {
+  now?: Date, tz = IST_MIN, opts: ScheduleOpts = {}): Omit<TogetherPlan, 'notices'> {
+  const atNight = opts.atNight !== false
   const eq = { ...EQUIPMENT, ...equipment }
   const caps: Record<Resource, number> = { burner: eq.burners, cooker: eq.cookers }
   const used: Record<Resource, Iv[]> = { burner: [], cooker: [] }
@@ -143,7 +151,7 @@ export function schedule(dishes: TogetherDish[], serveAt: Date, crew: CrewMember
   }
 
   for (let open = todo.filter((t) => t.k >= 0); open.length; open = todo.filter((t) => t.k >= 0)) {
-    const t = open.reduce((a, b) => (b.deadline > a.deadline || (b.deadline === a.deadline && b.left > a.left) ? b : a))
+    const t = open.reduce((a, b) => (opts.pick ? cmpKey(opts.pick(b), opts.pick(a)) > 0 : b.deadline > a.deadline || (b.deadline === a.deadline && b.left > a.left)) ? b : a)
     const step = t.dish.steps[t.k]
     let ps = parts(step)
     const safety = step.safety.length > 0
@@ -161,7 +169,7 @@ export function schedule(dishes: TogetherDish[], serveAt: Date, crew: CrewMember
       helper = t.helper && tied.includes(t.helper) && load.get(t.helper)! - least <= BALANCE_SLACK_MIN ? t.helper : leastOf(tied)
     }
     let start = end - ps.reduce((n, p) => n + p.minutes, 0) * MIN
-    if (ps[0].part === 'start' && ps[1].stretch && night(start, tz)) {
+    if (atNight && ps[0].part === 'start' && ps[1].stretch && night(start, tz)) {
       // a soak may run longer: put it to soak the evening before instead of in the night
       const first = latest(ps.slice(0, 1), evening(start, tz), used, caps, busy.get(helper)!)
       const longer = Math.floor((end - first) / MIN) - ps.slice(2).reduce((n, p) => n + p.minutes, 0)
@@ -192,9 +200,9 @@ export function schedule(dishes: TogetherDish[], serveAt: Date, crew: CrewMember
     warnings.push(`The plan starts at ${hhmm(placed[0].start, tz)}, ${fmt(Math.floor((now.getTime() - placed[0].start) / MIN))} ago` +
       ` (${late} step${late > 1 ? 's' : ''} already due): start now and follow the live plan, or move the serving time.`)
   }
-  const atNight = placed.filter((p) => !p.passive && night(p.start, tz))
-  if (atNight.length) warnings.push(`${atNight.length} hands-on step${atNight.length > 1 ? 's' : ''} fall between ${NIGHT_FROM}:00 and ` +
-    `0${NIGHT_TO}:00, the first at ${hhmm(atNight[0].start, tz)} (${atNight[0].label}).`)
+  const nightly = atNight ? placed.filter((p) => !p.passive && night(p.start, tz)) : []
+  if (nightly.length) warnings.push(`${nightly.length} hands-on step${nightly.length > 1 ? 's' : ''} fall between ${NIGHT_FROM}:00 and ` +
+    `0${NIGHT_TO}:00, the first at ${hhmm(nightly[0].start, tz)} (${nightly[0].label}).`)
   for (const t of todo) {
     const early = Math.floor((serve - t.ready) / MIN)
     if (early >= KEEP_WARM_MIN) warnings.push(`${t.dish.title} is ready at ${hhmm(t.ready, tz)}, ${fmt(early)} before serving: keep it covered and warm, or reheat gently.`)

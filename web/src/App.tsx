@@ -6,6 +6,7 @@ import Ask from './pages/Ask'
 import Calendar from './pages/Calendar'
 import Cook from './pages/Cook'
 import CookMany from './pages/CookMany'
+import CookManyRun from './pages/CookManyRun'
 import Family from './pages/Family'
 import Groceries from './pages/Groceries'
 import Home from './pages/Home'
@@ -67,6 +68,7 @@ export default function App() {
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/groceries" element={<Groceries />} />
         <Route path="/cook-many" element={<CookMany />} />
+        <Route path="/cook-many/run" element={<CookManyRun />} />
       </Routes>
     </HashRouter>
   )

@@ -249,6 +249,9 @@ Resources:
         # end limits
         # wave B login routes
         # wave B multicook routes
+        CookManyPlan:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /cook-many/plan}
         # wave B notify routes
 
   # assist: follower questions, step audio, family measures. Same code as ApiFunction (handlers.api routes

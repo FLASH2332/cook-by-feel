@@ -29,6 +29,8 @@ export default function Home() {
         </Link>
       </nav>
 
+      <p className="home-demo"><Link to="/cook-many">Cook several dishes at once</Link>: one plan that uses every waiting minute.</p>
+
       {api.demo && (
         <p className="home-demo">
           No video handy? <Link to="/recipe/demo-pongal">Open the sakkarai pongal demo recipe</Link>. Or <Link to="/recipe/demo-feast">a video with three dishes</Link>.
