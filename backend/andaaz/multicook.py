@@ -11,7 +11,8 @@ the same action on the same single ingredient merge into one step naming both di
 import re
 from datetime import datetime, timedelta, timezone
 
-from andaaz.scaling import _range, scale
+from andaaz.dishes import split
+from andaaz.scaling import _range
 from andaaz.together import EQUIPMENT, fmt, schedule
 
 REF = datetime(2030, 1, 1, 12, 0, tzinfo=timezone.utc)  # a serve moment to count back from; only differences matter
@@ -62,9 +63,13 @@ def _key(step: dict, names: dict) -> tuple | None:
     return m.group(1).lower(), names[ids[0]]
 
 
+def _rid(dish_id: str) -> str:
+    return dish_id.split(":")[0]
+
+
 def batch(timeline: list[dict], recipes: dict) -> list[dict]:
     """Merge adjacent hands-on prep steps of two dishes that do the same to the same ingredient.
-    recipes: {rid: scaled recipe}. The first step stays (longer, with `batch` = who and how much); the second goes."""
+    recipes: {rid: scaled recipe}; a dish id is `<rid>:<dish>`. The first step stays (longer, with `batch` = who and how much); the second goes."""
     info = {}
     for rid, r in recipes.items():
         names = {i["id"]: (i["canonical"] or i["name"]).lower().rstrip("s") for i in r["ingredients"]}
@@ -77,7 +82,7 @@ def batch(timeline: list[dict], recipes: dict) -> list[dict]:
     hands = [p for p in timeline if not p["passive"]]
     drop = set()
     for a, b in zip(hands, hands[1:]):
-        ka, kb = info.get((a["dish_id"], a["step_id"])), info.get((b["dish_id"], b["step_id"]))
+        ka, kb = info.get((_rid(a["dish_id"]), a["step_id"])), info.get((_rid(b["dish_id"]), b["step_id"]))
         if a["id"] in drop or not ka or not kb or ka[0] != kb[0] or a["dish_id"] == b["dish_id"] \
                 or a["kind"] != "step" or b["kind"] != "step" or a["resource"] or b["resource"]:
             continue
@@ -97,16 +102,17 @@ def batch(timeline: list[dict], recipes: dict) -> list[dict]:
 
 
 def plan(recipes: list[dict], equipment: dict, now: datetime, ready_by: datetime | None = None) -> dict:
-    """recipes: [{id, recipe (scaled)}]. Start now unless ready_by is given.
+    """recipes: [{id, recipe (scaled)}]; every dish of a recipe is planned on its own (dish id `<id>:<dish>`).
+    Start now unless ready_by is given.
     Returns {timeline, dishes, start_at, serve_at, total_min, one_by_one_min, saved_min, feasible, warnings, prep_notes}."""
     equipment = {**EQUIPMENT, **equipment}
     titles = {}
     dishes = []
-    for n, r in enumerate(recipes):
-        title = r["recipe"]["title"] or "Recipe"
-        titles[title] = titles.get(title, 0) + 1
-        dishes.append({"id": r["id"], "title": title if titles[title] == 1 else f"{title} ({titles[title]})",
-                       "steps": r["recipe"]["steps"], "index": n})
+    for r in recipes:
+        for d in split(r["recipe"]):
+            titles[d["title"]] = titles.get(d["title"], 0) + 1
+            dishes.append({"id": f"{r['id']}:{d['id']}", "steps": d["steps"], "index": len(dishes), "prep": d["prep_ahead"],
+                           "title": d["title"] if titles[d["title"]] == 1 else f"{d['title']} ({titles[d['title']]})"})
     res = _best(dishes, equipment)
     total, alone = _span_min(res), one_by_one_min(dishes, equipment)
     tz = now.tzinfo
@@ -134,7 +140,7 @@ def plan(recipes: list[dict], equipment: dict, now: datetime, ready_by: datetime
             "saved_min": max(0, alone - total), "feasible": not late, "equipment": equipment,
             "start_now_ready_at": (now + timedelta(minutes=total)).isoformat(), "warnings": warnings,
             "prep_notes": [f"{d['title']}: {p['text_en'].strip()} (at least {fmt(p['lead_min'])} before)"
-                           for d, r in zip(dishes, recipes) for p in r["recipe"].get("prep_ahead", [])]}
+                           for d in dishes for p in d["prep"]]}
 
 
 def merged_recipe(contexts: list[dict], recipes: dict[str, dict]) -> dict:
@@ -145,7 +151,7 @@ def merged_recipe(contexts: list[dict], recipes: dict[str, dict]) -> dict:
         r, rid, dish = recipes[c["id"]], c["id"], c["dish"]
         by_id = {s["id"]: s for s in r["steps"]}
         for sid in c["stepIds"]:
-            s = by_id.get(sid[len(rid) + 1:].rsplit(":", 1)[0])
+            s = by_id.get(sid.rsplit(":", 2)[-2]) if sid.count(":") >= 3 else None  # `<rid>:<dish>:<step>:<part>`
             if s and sid.startswith(f"{rid}:"):
                 steps.append({**s, "id": sid, "text_en": f"[{dish}] {s['text_en']}",
                               "ingredient_ids": [f"{rid}:{x}" for x in s["ingredient_ids"]]})

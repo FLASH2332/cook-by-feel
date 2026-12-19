@@ -298,7 +298,7 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
   ) : (
     <>
       <p className="cook-num">{t(lang, 'step')} {i} <span>{t(lang, 'of')} {n}</span>
-        {cur.dish && <span className="chip cook-dish" style={merged ? { background: dishColor(cur.dish), color: '#fff' } : undefined}>{cur.dish}</span>}</p>
+        {cur.dish && !merged && <span className="chip cook-dish">{cur.dish}</span>}</p>
       {merged && cur.dish && <p className="cook-dishbar" style={{ background: dishColor(cur.dish) }}>{cur.dish}</p>}
       {cur.plan && <p className="cook-plan-line">{hhmm(cur.plan.planned_start)}{cur.plan.helper && !merged ? ` · ${cur.plan.helper}` : ''}
         {' · '}{tm.behind_s > 60 ? <b className="is-behind">{Math.round(tm.behind_s / 60)} min {t(lang, 'behind')}</b> : t(lang, 'onTrack')}</p>}

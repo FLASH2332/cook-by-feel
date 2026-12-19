@@ -247,67 +247,67 @@
   "feasible": true,
   "items": [
    [
-    "dal:d2:0",
+    "dal:main:d2:0",
     19,
     2,
     0
    ],
    [
-    "dal:d2:1",
+    "dal:main:d2:1",
     21,
     10,
     0
    ],
    [
-    "dal:d2:2",
+    "dal:main:d2:2",
     31,
     10,
     0
    ],
    [
-    "dal:d3:0",
+    "dal:main:d3:0",
     41,
     4,
     0
    ],
    [
-    "rice:r1:0",
+    "rice:main:r1:0",
     0,
     2,
     0
    ],
    [
-    "rice:r1:1",
+    "rice:main:r1:1",
     2,
     7,
     0
    ],
    [
-    "rice:r1:2",
+    "rice:main:r1:2",
     9,
     10,
     0
    ],
    [
-    "rice:r2:0",
+    "rice:main:r2:0",
     39,
     2,
     0
    ],
    [
-    "sabzi:s1:0",
+    "sabzi:main:s1:0",
     3,
     6,
     2
    ],
    [
-    "sabzi:s2:0",
+    "sabzi:main:s2:0",
     9,
     10,
     0
    ],
    [
-    "sabzi:s3:0",
+    "sabzi:main:s3:0",
     36,
     3,
     0

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { feast } from '../demo/feast'
 import { pongal } from '../demo/pongal'
+import { splitDishes } from './dishes'
 import fixture from './multicook.fixture.json'
 import { planMany, scaleIngredients } from './togetherMany'
 import type { Recipe } from '../types'
@@ -33,9 +34,9 @@ describe('cook several recipes at once', () => {
 
   it('keeps each dish in order and does another dish while one waits', () => {
     const p = planMany([pick(pongal), pick(feast)], {}, NOW)
-    for (const r of [pongal, feast]) {
-      const mine = p.timeline.filter((i) => i.dish_id === r.id).sort((a, b) => t(a.start_at) - t(b.start_at) || t(a.end_at) - t(b.end_at))
-      const order = mine.map((i) => r.steps.findIndex((s) => s.id === i.step_id))
+    for (const r of [pongal, feast]) for (const d of splitDishes(r)) {
+      const mine = p.timeline.filter((i) => i.dish_id === `${r.id}:${d.id}`).sort((a, b) => t(a.start_at) - t(b.start_at) || t(a.end_at) - t(b.end_at))
+      const order = mine.map((i) => d.steps.findIndex((s) => s.id === i.step_id))
       expect(order).toEqual([...order].sort((a, b) => a - b))
     }
     const inside = (w: { dish_id: string; start_at: string; end_at: string }) =>

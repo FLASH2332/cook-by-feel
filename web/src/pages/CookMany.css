@@ -14,7 +14,7 @@
 .mc-sum { font-size: 1.15rem; margin: 20px 0 8px; }
 .mc-sum b { font-stretch: 118%; }
 .mc-tl { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 6px; }
-.mc-tl li { display: grid; grid-template-columns: 3.4em 1fr; gap: 8px; align-items: baseline; padding: 6px 10px; border-left: 6px solid var(--dish, var(--line)); background: var(--surface); border-radius: 6px; }
+.mc-tl li { display: grid; grid-template-columns: 5.6em 1fr; gap: 8px; align-items: baseline; padding: 6px 10px; border-left: 6px solid var(--dish, var(--line)); background: var(--surface); border-radius: 6px; }
 .mc-tl li.is-wait { opacity: 0.75; margin-left: 22px; border-left-style: dashed; }
 .mc-tl time { font-variant-numeric: tabular-nums; font-weight: 700; }
 .mc-dish { display: inline-block; padding: 1px 10px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 0.82rem; margin-right: 6px; background: var(--dish, #555); }

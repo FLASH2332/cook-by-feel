@@ -1,7 +1,8 @@
 // Cook several recipes at once with ONE cook: TS port of backend/andaaz/multicook.py (demo mode; the fixture test
 // multicook.test.ts keeps the two in step). together.schedule with one helper and a few "which dish next" rules;
 // the shortest total wins. Right-justified, then shifted to start now or to be ready by a time.
-import type { Equipment, Ingredient, Recipe, TogetherItem } from '../types'
+import type { Equipment, Ingredient, PrepAhead, Recipe, TogetherItem } from '../types'
+import { splitDishes } from './dishes'
 import { EQUIPMENT, IST_MIN, fmt, hhmm, schedule, type Todo, type TogetherDish } from './together'
 
 const MIN = 60000
@@ -65,6 +66,8 @@ function best(dishes: TogetherDish[], eq: Partial<Equipment>) {
   return top!.res
 }
 
+const rid = (dishId: string) => dishId.split(':')[0] // a dish id is `${recipe id}:${dish}`
+
 // Adjacent hands-on prep of two dishes with the same action on the same single ingredient becomes one step.
 function batch(timeline: ManyItem[], recipes: Record<string, Recipe>): ManyItem[] {
   const info = new Map<string, [[string, string], string]>()
@@ -79,7 +82,7 @@ function batch(timeline: ManyItem[], recipes: Record<string, Recipe>): ManyItem[
   const t = (iso: string) => Date.parse(iso)
   const hands = timeline.filter((p) => !p.passive), drop = new Set<string>()
   hands.slice(1).forEach((b, n) => {
-    const a = hands[n], ka = info.get(`${a.dish_id}|${a.step_id}`), kb = info.get(`${b.dish_id}|${b.step_id}`)
+    const a = hands[n], ka = info.get(`${rid(a.dish_id)}|${a.step_id}`), kb = info.get(`${rid(b.dish_id)}|${b.step_id}`)
     if (drop.has(a.id) || !ka || !kb || ka[0][0] !== kb[0][0] || a.dish_id === b.dish_id || a.kind !== 'step' || b.kind !== 'step' || a.resource.length || b.resource.length) return
     const newEnd = t(a.start_at) + (a.minutes + b.minutes) * MIN
     const beforeB = timeline.filter((p) => p.dish_id === b.dish_id && p !== b && t(p.end_at) <= t(b.start_at)).map((p) => t(p.end_at))
@@ -101,11 +104,11 @@ export function planMany(chosen: { id: string; recipe: Recipe; base_servings: nu
   now: Date, readyBy?: Date): Omit<ManyPlan, 'mode' | 'notices' | 'recipes'> {
   const eq = { ...EQUIPMENT, ...equipment }
   const seen: Record<string, number> = {}
-  const dishes: TogetherDish[] = chosen.map((c, index) => {
-    const title = c.recipe.title || 'Recipe'
-    seen[title] = (seen[title] ?? 0) + 1
-    return { id: c.id, title: seen[title] === 1 ? title : `${title} (${seen[title]})`, steps: c.recipe.steps, index } as TogetherDish
-  })
+  const dishes = chosen.flatMap((c) => [
+    ...splitDishes(c.recipe).map((d) => {
+      seen[d.title] = (seen[d.title] ?? 0) + 1
+      return { id: `${c.id}:${d.id}`, title: seen[d.title] === 1 ? d.title : `${d.title} (${seen[d.title]})`, steps: d.steps, prep: d.prep_ahead } as TogetherDish & { prep: PrepAhead[] }
+    })]).map((d, index) => ({ ...d, index }))
   const res = best(dishes, eq)
   const total = spanMin(res.timeline)
   const alone = dishes.reduce((n, d) => n + spanMin(sched([d], eq).timeline), 0)
@@ -130,5 +133,5 @@ export function planMany(chosen: { id: string; recipe: Recipe; base_servings: nu
   return { timeline, dishes: outDishes, start_at: iso(REF - total * MIN + delta), serve_at: iso(serve), total_min: total,
     one_by_one_min: alone, saved_min: Math.max(0, alone - total), feasible: !late, equipment: eq,
     start_now_ready_at: iso(now.getTime() + total * MIN), warnings,
-    prep_notes: chosen.flatMap((c, n) => c.recipe.prep_ahead.map((p) => `${dishes[n].title}: ${p.text_en.trim()} (at least ${fmt(p.lead_min)} before)`)) }
+    prep_notes: dishes.flatMap((d) => d.prep.map((p) => `${d.title}: ${p.text_en.trim()} (at least ${fmt(p.lead_min)} before)`)) }
 }

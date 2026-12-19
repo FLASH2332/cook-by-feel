@@ -72,7 +72,7 @@ def test_each_dishs_steps_keep_their_order():
     p = run(DAL, SABZI)
     for r in (DAL, SABZI):
         order = [s["id"] for s in r["steps"]]
-        got = sorted((i for i in p["timeline"] if i["dish_id"] == r["title"]), key=lambda i: (at(i["start_at"]), at(i["end_at"])))
+        got = sorted((i for i in p["timeline"] if i["dish_id"] == f"{r['title']}:main"), key=lambda i: (at(i["start_at"]), at(i["end_at"])))
         firsts = [order.index(i["step_id"]) for i in got]
         assert firsts == sorted(firsts)
         assert all(at(a["end_at"]) <= at(b["start_at"]) for a, b in zip(got, got[1:]) if a["step_id"] != b["step_id"])
@@ -180,9 +180,9 @@ def test_route_rejects(body, code):
 def test_assist_context_names_every_dish_and_keeps_the_phones_ids():
     from handlers.multicook_routes import assist_recipe
     store = Store({"dal": {"status": "READY", "recipe": DAL}, "sabzi": {"status": "READY", "recipe": SABZI}})
-    r = assist_recipe([{"id": "dal", "dish": "Dal", "stepIds": ["dal:d1:0", "dal:d2:0", "dal:d2:1"]},
-                       {"id": "sabzi", "dish": "Sabzi", "servings": 8, "stepIds": ["sabzi:s1:0"]}], store)
-    assert r["title"] == "Dal + Sabzi" and [s["id"] for s in r["steps"]] == ["dal:d1:0", "dal:d2:0", "dal:d2:1", "sabzi:s1:0"]
+    r = assist_recipe([{"id": "dal", "dish": "Dal", "stepIds": ["dal:main:d1:0", "dal:main:d2:0", "dal:main:d2:1"]},
+                       {"id": "sabzi", "dish": "Sabzi", "servings": 8, "stepIds": ["sabzi:main:s1:0"]}], store)
+    assert r["title"] == "Dal + Sabzi" and [s["id"] for s in r["steps"]] == ["dal:main:d1:0", "dal:main:d2:0", "dal:main:d2:1", "sabzi:main:s1:0"]
     assert r["steps"][0]["text_en"] == "[Dal] Wash the dal" and r["steps"][3]["text_en"].startswith("[Sabzi] ")
     assert assist_recipe(None, store) is None
     for bad in ([{"id": "nope", "dish": "x", "stepIds": []}], "x", [{"id": "dal", "dish": "x", "stepIds": [1]}]):

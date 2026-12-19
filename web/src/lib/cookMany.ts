@@ -13,6 +13,7 @@ const t = (iso: string) => new Date(iso).getTime()
 export const DISH_COLORS = ['#b3412c', '#2f6f4f', '#2b5fa5', '#8a5a00', '#7a3b8f']
 export const JOINT_COLOR = '#555'
 const TIMER_WORD: Record<string, string> = { whistles: 'pressure cook', 'pressure drop': 'pressure release' }
+const rid = (dishId: string) => dishId.split(':')[0] // a dish id is `${recipe id}:${dish}`
 const cap = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1)
 
 export interface ManySource { id: string; recipe: Recipe; videoUrl: string | null }
@@ -44,16 +45,16 @@ export function buildMerged(plan: ManyPlan, sources: ManySource[], id: string): 
       waits.get(holder)!.items.push(it)
       continue
     }
-    const s = src.get(it.dish_id)!
+    const s = src.get(rid(it.dish_id))!
     const rs = s.recipe.steps.find((x) => x.id === it.step_id)!
     const dishes = it.batch ? it.batch.map((b) => b.dish) : [it.dish]
     const label = dishes.join(' + ')
     const own = it.kind === 'finish' ? { text_en: `Then: ${it.what}`, text_hi: '', text_ta: '' }
       : it.batch ? { text_en: cap(it.what), text_hi: '', text_ta: '' } : { text_en: rs.text_en, text_hi: rs.text_hi, text_ta: rs.text_ta }
     const step: Step = { ...rs, ...own, id: it.id, duration_min: it.kind === 'step' && !it.batch ? rs.duration_min : null,
-      ingredient_ids: (it.batch ? it.batch.flatMap((b) => src.get(b.dish_id)!.recipe.steps.find((x) => x.id === b.step_id)!.ingredient_ids.map((x) => `${b.dish_id}:${x}`))
-        : rs.ingredient_ids.map((x) => `${it.dish_id}:${x}`)),
-      src: { recipe_id: it.dish_id, step_id: it.step_id, video_url: s.videoUrl, dish: label } }
+      ingredient_ids: (it.batch ? it.batch.flatMap((b) => src.get(rid(b.dish_id))!.recipe.steps.find((x) => x.id === b.step_id)!.ingredient_ids.map((x) => `${rid(b.dish_id)}:${x}`))
+        : rs.ingredient_ids.map((x) => `${rid(it.dish_id)}:${x}`)),
+      src: { recipe_id: rid(it.dish_id), step_id: it.step_id, video_url: s.videoUrl, dish: label } }
     steps.push(step)
     stepOf.set(it.id, it.id)
     lastStep.set(key, it.id)
