@@ -61,6 +61,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [pics, setPics] = useState<{ q: string; refs: Reference[] } | null>(null)
   const [fix, setFix] = useState<RescueResult | null>(null)
+  const [menu, setMenu] = useState(false)       // the ⋯ menu in the top bar
   const [picking, setPicking] = useState(false)   // the 'What went wrong?' sheet
   // The session as of the last action, before React re-renders: tools read their result back from it at once.
   const sessionRef = useRef(session)
@@ -328,15 +329,22 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
 
         <main className="cook cook-step">
           <header className="cook-top">
-            {langBar}
+            <Link className="cook-exit" to={`/recipe/${id}`} aria-label={t(lang, 'leaveCook')}>✕</Link>
             <button className="chip-btn" onClick={() => setPanel(panel === 'ingredients' ? 'none' : 'ingredients')} aria-pressed={panel === 'ingredients'}>
               🧺 {t(lang, 'ingredients')}</button>
-            <button className="chip-btn cook-secondary" onClick={() => setPanel('feedback')}>★ {t(lang, 'feedbackBtn')}</button>
             <button className="chip-btn" onClick={() => setPicking(true)}>🛟 {t(lang, 'fixBtn')}</button>
-            {plan && <button className="chip-btn cook-secondary" onClick={() => setPanel('plan')}>🗓 {t(lang, 'plan')}</button>}
-            <label className="cook-aloud"><input type="checkbox" checked={aloud}
-              onChange={(e) => { setAloud(e.target.checked); localStorage.setItem(ALOUD_KEY, e.target.checked ? 'on' : 'off') }} />
-              {t(lang, 'readSteps')}</label>
+            <div className="cook-more">
+              <button className="chip-btn" aria-label={t(lang, 'more')} aria-haspopup="true" aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
+              {menu && <button className="more-scrim" aria-label={t(lang, 'close')} onClick={() => setMenu(false)} />}
+              <div className="cook-menu" hidden={!menu} onKeyDown={(e) => e.key === 'Escape' && setMenu(false)}>
+                {langBar}
+                <label className="cook-aloud"><input type="checkbox" checked={aloud}
+                  onChange={(e) => { setAloud(e.target.checked); localStorage.setItem(ALOUD_KEY, e.target.checked ? 'on' : 'off') }} />
+                  {t(lang, 'readSteps')}</label>
+                <button className="more-item" onClick={() => { setMenu(false); setPanel('feedback') }}>★ {t(lang, 'feedbackBtn')}</button>
+                {plan && <button className="more-item" onClick={() => { setMenu(false); setPanel('plan') }}>🗓 {t(lang, 'plan')}</button>}
+              </div>
+            </div>
           </header>
 
           {alerts.length > 0 && (

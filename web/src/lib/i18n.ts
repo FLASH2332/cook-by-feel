@@ -48,6 +48,8 @@ const L = {
   minutes: ['minutes', 'मिनट', 'நிமிடம்'],
   goToStep: ['Go to that step', 'उस चरण पर जाएँ', 'அந்த படிக்குச் செல்'],
   close: ['Close', 'बंद करें', 'மூடு'],
+  more: ['More', 'और', 'மேலும்'],
+  leaveCook: ['Leave cooking', 'पकाना छोड़ें', 'சமையலை விடு'],
   swap: ['swap', 'विकल्प', 'மாற்று'],
   notes: ['Notes for the family', 'परिवार के लिए नोट', 'குடும்பத்துக்கான குறிப்புகள்'],
   plan: ['Plan', 'योजना', 'திட்டம்'],

@@ -402,7 +402,7 @@ html.elder .andaaz-line { grid-template-columns: 1fr; } html.elder .andaaz-line 
 html.elder .lang-toggle button, html.elder .cook-lang button { min-height: 64px; padding: 0 16px; }
 html.elder .cook-text { font-size: clamp(34px, 9vw, 54px); }
 html.elder .cook-num { font-size: 26px; }
-html.elder .cook .chip, html.elder .cook-dish, html.elder .cook-plan-line, html.elder .cook-aloud, html.elder .cook .timer-new, html.elder .cook-notes { display: none; }
+html.elder .cook .chip, html.elder .cook-dish, html.elder .cook-plan-line, html.elder .cook .timer-new, html.elder .cook-notes { display: none; }
 html.elder .cook-top .chip-btn { font-size: 20px; min-height: 64px; padding: 4px 14px; }
 html.elder .cue { font-size: 24px; padding: 12px 18px; }
 html.elder .cook-nav { grid-template-columns: 1fr 84px 1.4fr; } html.elder .cook-nav button { min-height: 84px; font-size: 26px; border-width: 3px; }
@@ -422,6 +422,21 @@ html.elder .sous-log { font-size: 21px; } html.elder .sous-type { grid-template-
 html.elder .sous-type input, html.elder .sous-type button { font-size: 21px; }
 html.elder .sous-mic { font-size: 20px; min-height: 64px; }
 html.elder .cook-top { gap: 10px; }
-html.elder .cook-secondary { display: none; }
 .sous-bar { flex-wrap: wrap; } .sous-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .ai-pop li > .ai-label { justify-self: start; }
+
+/* Cook top bar: leave on the left, the two things you reach for mid-cook, everything else behind ⋯ on the right. */
+.cook-top { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; }
+.cook-exit { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; border-radius: var(--radius);
+  border: 2px solid var(--line); color: var(--ink); text-decoration: none; font-size: 20px; flex: none; }
+.cook-top .chip-btn { min-height: 48px; padding: 0 12px; font-weight: 600; white-space: nowrap; }
+.cook-more { position: relative; margin-left: auto; }
+.cook-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 14; width: min(300px, calc(100vw - 32px)); display: grid; gap: 4px; padding: 10px;
+  background: var(--surface); border: 1.5px solid var(--brass); border-radius: var(--radius); box-shadow: var(--shadow-pop); }
+.cook-menu[hidden] { display: none; }
+.cook-menu .cook-lang { justify-self: stretch; display: grid; grid-template-columns: repeat(3, 1fr); }
+.cook-menu .cook-aloud { min-height: 48px; font-size: 17px; padding: 0 6px; }
+.cook-layout .cook-top { justify-content: flex-start; }
+@media (max-width: 420px) { .cook-top .chip-btn { padding: 0 8px; font-size: 14px; } }
+html.elder .cook-exit { min-width: 64px; min-height: 64px; }
+html.elder .cook-top { flex-wrap: wrap; }

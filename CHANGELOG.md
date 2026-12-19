@@ -156,3 +156,11 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 - The long page is now three tabs: Ingredients (ingredients, swaps, allergens), Steps (steps, Ask), Notes (utensils, text seen in the video, looks, Paati's open questions). Inactive tabs stay mounted, so edits and state survive a tab switch.
 - Export stays mounted while the menu is closed, so the recipe is still recorded as recently viewed and Print still works.
 - Not yet done: the language picker still lives in the Steps tab; the tab strip is not sticky because the proof pane already owns the top of the screen on phones. Large print not yet checked by eye.
+
+## Frontend revamp, phase 4: Cook top bar (Dec 19)
+- The top bar is now: leave (✕, back to the recipe) on the left, Ingredients and Fix a problem in the middle, and a ⋯ menu on the right. It was up to six controls wrapping onto several lines.
+- Behind ⋯: language, read steps aloud, Feedback and (in a festival plan) Plan. Same actions as before; the menu closes with Esc or a tap outside.
+- The Back / read-aloud / Next dock at the bottom is unchanged, with Next on the right.
+- Large print no longer hides read-aloud, Feedback and Plan; they are one tap away in ⋯. At large size the bar wraps to two rows on a 375px phone.
+- New labels in English, Hindi and Tamil: "More" and "Leave cooking".
+- Not yet verified: Hindi and Tamil wording of the two new labels by a speaker; tablet widths; the plan flow with the menu.
