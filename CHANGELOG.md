@@ -200,3 +200,6 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 - Muted text on the yellow notice was 4.4:1; `--muted` is darker (5.6:1).
 - Together: the "Paste its link" field had no accessible name; it now has one.
 - Not checked: screen readers, tab order by hand on a real device, Live and Ask pages. A few inline links ("see it", "Ask Paati") are under 24px tall; they sit in running text.
+
+## Upload consent wording (Dec 19)
+- The agreement line used a fixed "Paati and family"; it now uses the name typed in "Who is cooking?", and reads "Everyone in the video agreed to this video being used." while that field is empty.

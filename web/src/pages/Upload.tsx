@@ -96,7 +96,7 @@ export default function Upload() {
 
       <label className="consent">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>Paati and family agreed to this video being used.</span>
+        <span>{cook.trim() ? `${cook.trim()} and family agreed` : 'Everyone in the video agreed'} to this video being used.</span>
       </label>
 
       <label className={`picker ${consent && !busy ? '' : 'picker-off'}`}>
