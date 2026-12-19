@@ -2,7 +2,6 @@
 functions."""
 import json
 import os
-import subprocess
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -14,6 +13,7 @@ from andaaz.grounding import finalise
 from andaaz.references import prefetch as prefetch_references
 from handlers import bedrock
 from handlers.models import client as _model_client
+from media.app import ffmpeg
 
 
 def watch_with_resplit(path, chunk_start: float, chunk_end: float, watch, split) -> tuple[list[dict], bool]:
@@ -134,8 +134,7 @@ def observe(client, video: Path, start_s: float, end_s: float, tmp: str) -> tupl
     def split(path, at):
         halves = Path(tmp) / "a.mp4", Path(tmp) / "b.mp4"
         for out, cut in zip(halves, (["-t", str(at)], ["-ss", str(at)])):
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *cut, "-i", str(path),
-                            "-c:v", "libx264", "-preset", "veryfast", "-c:a", "aac", str(out)], check=True)
+            ffmpeg(*cut, "-i", path, "-c:v", "libx264", "-preset", "veryfast", "-c:a", "aac", out)
         return halves
 
     def look(path, length):
@@ -198,6 +197,7 @@ def fail(event, context):
         cause = json.loads(cause).get("errorMessage", cause)
     except ValueError:
         pass
-    detail = f" ({error.get('Error', 'Error')}: {cause[:200]})" if error else ""
+    # Keep the end: for ffmpeg errors the reason is last, the head only says which command ran.
+    detail = f" ({error.get('Error', 'Error')}: {cause if len(cause) <= 240 else cause[:40] + ' ... ' + cause[-195:]})" if error else ""
     _store().update(event["id"], status="FAILED", stage=f"We could not read this video{detail}. Please try another one.")
     return {}

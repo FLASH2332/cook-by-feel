@@ -8,12 +8,13 @@ import base64
 import json
 import re
 import os
-import subprocess
 import tempfile
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+from media.app import ffmpeg, ffprobe
 
 RETRY_WAITS_S = (5, 15, 40)
 # Extra request fields for one provider, as JSON, e.g. to turn off a model's thinking:
@@ -40,12 +41,11 @@ def video_frames(video: bytes, every_s: float = FRAME_EVERY_S, limit: int = MAX_
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "clip.mp4"
         src.write_bytes(video)
-        duration = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                                                  "-of", "csv=p=0", str(src)]).strip() or 0)
-        step = max(every_s, duration / limit) if duration else every_s
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-vf",
-                        f"fps=1/{step},scale=512:-2:out_range=full,format=yuvj420p", "-q:v", "5",
-                        str(Path(tmp) / "f%03d.jpg")], check=True)
+        duration = float(ffprobe("-show_entries", "format=duration", "-of", "csv=p=0", src).strip() or 0)
+        # A clip shorter than the step would get no frame at all: sample it once, in the middle.
+        step = min(max(every_s, duration / limit), duration) if duration else every_s
+        ffmpeg("-i", src, "-vf", f"fps=1/{step},scale=512:-2:out_range=full,format=yuvj420p", "-q:v", "5",
+               Path(tmp) / "f%03d.jpg")
         # fps=1/step emits its first frame around step/2, then one every `step` seconds.
         return [(round(step / 2 + n * step, 1), p.read_bytes())
                 for n, p in enumerate(sorted(Path(tmp).glob("f*.jpg"))[:limit])]
