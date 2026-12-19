@@ -249,12 +249,19 @@ class Store:
                 return items
 
     def recipes(self, user: str | None) -> list[dict]:
-        """Your library plus the owner's finished recipes (flagged demo, to try), newest first.
-        {id, title, status, servings, created_at, demo, ingredients}. user None: only the owner's."""
+        """Your library plus the finished recipes the owner marked as samples (flagged demo, to try), newest first.
+        {id, title, status, servings, created_at, demo, ingredients}. user None: only the samples."""
         mine = self._library(_list_pk(user)) if user and user != OWNER else []
-        theirs = [{**r, "demo": True} for r in self._library(_list_pk(OWNER)) if r["status"] == "READY"] \
+        theirs = [{**r, "demo": True} for r in self._library(_list_pk(OWNER)) if r["status"] == "READY" and (r["demo"] or r["sample"])] \
             if user != OWNER else self._library(_list_pk(OWNER))
         return sorted(mine + theirs, key=lambda r: r["created_at"], reverse=True)
+
+    def set_sample(self, rid: str, on: bool) -> None:
+        """Show one of the owner's recipes to everyone as a sample, or stop."""
+        self.update(rid, sample=on)
+        self.table.update_item(Key={"pk": _list_pk(OWNER), "sk": f"RECIPE#{rid}"}, UpdateExpression="SET #s = :s",
+                               ConditionExpression="attribute_exists(pk)", ExpressionAttributeNames={"#s": "sample"},
+                               ExpressionAttributeValues={":s": on})
 
     def _library(self, pk: str) -> list[dict]:
         items = self._items(pk)
@@ -269,7 +276,7 @@ class Store:
                 request = reply.get("UnprocessedKeys")
         return sorted(({"id": i["id"], "title": i.get("title"), "status": status[i["id"]],
                         "servings": int(i["servings"]) if "servings" in i else None, "created_at": i["created_at"],
-                        "demo": i.get("demo", False), "ingredients": i.get("ingredients", [])}
+                        "demo": i.get("demo", False), "sample": i.get("sample", False), "ingredients": i.get("ingredients", [])}
                        for i in items if i["id"] in status), key=lambda r: r["created_at"], reverse=True)
 
     def count(self, key: str, limit: int, expires: int) -> bool:

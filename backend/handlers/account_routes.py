@@ -2,7 +2,7 @@
 import json
 
 from handlers.api import _error, _reply
-from handlers.identity import GUEST_ID, account
+from handlers.identity import GUEST_ID, OWNER, account
 
 
 def _claim_guest(event, store):
@@ -19,6 +19,20 @@ def _claim_guest(event, store):
     return _reply(200, {"moved": store.claim_guest(f"guest:{guest}", user["id"])})
 
 
-RECIPE: dict = {}
+def _sample(rid, item, store, event):
+    """Only the app's owner can offer a recipe to everyone (api.py already checked that it is theirs)."""
+    if account(event)["id"] != OWNER:
+        return _error(403, "Only the app's owner can share samples")
+    try:
+        on = json.loads(event.get("body") or "{}").get("sample")
+    except (json.JSONDecodeError, AttributeError):
+        on = None
+    if not isinstance(on, bool):
+        return _error(400, "sample must be true or false")
+    store.set_sample(rid, on)
+    return _reply(200, {"sample": on})
+
+
+RECIPE: dict = {"PATCH /recipes/{id}/sample": _sample}
 OTHER: dict = {"POST /account/claim-guest": _claim_guest}
 KEYLESS: set = set()

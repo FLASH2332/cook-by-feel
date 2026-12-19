@@ -34,14 +34,18 @@ def titles(store, user):
     return {r["id"]: (r["title"], r["demo"]) for r in store.recipes(user)}
 
 
-def test_each_account_sees_only_its_own_library_plus_the_owners_demos(store):
+def test_each_account_sees_only_its_own_library_plus_the_owners_samples(store):
     add(store, "o1", "default", "Owner's")
+    add(store, "o9", "default", "Private")
+    store.set_sample("o1", True)
     add(store, "a1", "acct-a", "A's")
     add(store, "b1", "acct-b", "B's")
     assert titles(store, "acct-a") == {"a1": ("A's", False), "o1": ("Owner's", True)}
     assert titles(store, "acct-b") == {"b1": ("B's", False), "o1": ("Owner's", True)}
-    assert titles(store, "default") == {"o1": ("Owner's", False)}   # old data is still there for the owner
+    assert titles(store, "default") == {"o1": ("Owner's", False), "o9": ("Private", False)}   # old data is still there for the owner
     assert titles(store, None) == {"o1": ("Owner's", True)}
+    store.set_sample("o1", False)
+    assert titles(store, None) == {}
 
 
 def test_owners_unfinished_recipes_are_not_shown_to_others(store):

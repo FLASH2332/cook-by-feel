@@ -325,6 +325,9 @@ Resources:
         ClaimGuest:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /account/claim-guest}
+        SampleSet:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: PATCH, Path: "/recipes/{id}/sample"}
         # wave B multicook routes
         # wave B notify routes
 

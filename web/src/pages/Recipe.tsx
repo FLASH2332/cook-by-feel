@@ -7,6 +7,7 @@ import { DishTabs } from '../components/DishTabs'
 import { forDish } from '../lib/dishes'
 import { byEye, clock, savedLang, saveLang } from '../components/format'
 import { Ingredients } from '../components/Ingredients'
+import { setSample } from '../services/account'
 import { Looks } from '../components/Looks'
 import { Questions } from '../components/Questions'
 import { Roles } from '../components/Roles'
@@ -119,6 +120,13 @@ export default function Recipe() {
         {canEdit && <button className="btn btn-quiet" aria-expanded={feedback} onClick={() => setFeedback(!feedback)}>How did it turn out?</button>}
       </nav>
       {feedback && <CookFeedback recipe={r} />}
+      {typeof state.sample === 'boolean' && (
+        <label className="consent">
+          <input type="checkbox" checked={state.sample}
+            onChange={(e) => setSample(id, e.target.checked).then(reload).catch((x: Error) => setError(x.message))} />
+          <span>Show this recipe to everyone as a sample, guests included.</span>
+        </label>
+      )}
 
       {r.notices.map((n) => { const u = noticeUncertainty(n); return u ? <Uncertain key={n} items={[u]} lang={lang} /> : <p key={n} className="note">{n}</p> })}
 

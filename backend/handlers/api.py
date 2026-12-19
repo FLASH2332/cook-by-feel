@@ -5,7 +5,7 @@ import uuid
 
 from andaaz import credits, limits
 from handlers import guests
-from handlers.identity import current_user, owner_of
+from handlers.identity import OWNER, current_user, owner_of
 
 EXTENSIONS = (".mp4", ".mov")
 
@@ -59,11 +59,15 @@ def _process(rid: str, item: dict, store) -> dict:
 
 def _get(rid: str, item: dict, store, event) -> dict:
     ready = item["status"] in ("READY", "ASKING")
+    user = current_user(event)
     from handlers.assist_routes import recipe_with_family  # family measures, your edits, accepted adjustments
     recipe = with_images(recipe_with_family(item, store), store)
     return _reply(200, {"status": item["status"], "stage": item["stage"],
                         "progress": {"done": int(item.get("chunks_done", 0)), "total": int(item.get("chunks_total", 0))},
-                        "recipe": recipe, "canEdit": can_edit(current_user(event), item), "videoUrl": store.video_url(rid) if ready else None,
+                        "recipe": recipe, "canEdit": can_edit(user, item),
+                        # only the app's owner sees this switch (None: no switch)
+                        "sample": bool(item.get("sample")) if user and user["id"] == OWNER and can_edit(user, item) else None,
+                        "videoUrl": store.video_url(rid) if ready else None,
                         "askLinks": item.get("ask_links", []) if item["status"] == "ASKING" else None})
 
 

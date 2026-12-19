@@ -169,3 +169,16 @@ def test_claim_needs_an_account_and_a_good_id():
     store = Store()
     assert call(store, "POST /account/claim-guest", {"guestId": GUEST_A}, **guest())[0] == 401
     assert call(store, "POST /account/claim-guest", {"guestId": "nope"}, authorization="Bearer dev:a@example.com")[0] == 400
+
+
+def test_only_the_apps_owner_can_offer_samples():
+    from handlers.account_routes import _sample
+
+    class Fake:
+        def set_sample(self, rid, on):
+            self.got = (rid, on)
+    store, body = Fake(), '{"sample": true}'
+    assert _sample("r", {}, store, {"_user": {"id": "acct-a", "email": "a@x", "guest": False}, "body": body})["statusCode"] == 403
+    assert _sample("r", {}, store, {"_user": {"id": "default", "email": "o@x", "guest": False}, "body": body})["statusCode"] == 200
+    assert store.got == ("r", True)
+    assert _sample("r", {}, store, {"_user": {"id": "default", "email": "o@x", "guest": False}, "body": '{"sample": 1}'})["statusCode"] == 400

@@ -4,6 +4,9 @@ import { call } from '../api'
 /** After signing in: the guest's recipes and family data become the account's. Safe to repeat. */
 export const claimGuest = (guestId: string) => call<{ moved: number }>('POST', '/account/claim-guest', { guestId })
 
+/** The owner offers a recipe to everyone, guests included, or stops. */
+export const setSample = (id: string, sample: boolean) => call<{ sample: boolean }>('PATCH', `/recipes/${id}/sample`, { sample })
+
 // OAuth returns: ?code=&state= arrives before the #. A state starting with "nylas." or "swiggy." belongs to that
 // feature; anything else is the login library's and stays in the address for it.
 const FEATURES = ['nylas', 'swiggy']
