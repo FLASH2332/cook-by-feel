@@ -296,8 +296,11 @@ def judge(need: dict, row: dict, avoid: list[str], prefer: list[str]) -> dict | 
     if not full:
         return None
     score += 5 if need["name"] in full else 3
-    if words[: len(_words(full[0]))] == _words(full[0]) or (row["brand"] and words[len(_words(row["brand"])):][:1] == _words(full[0])[:1]):
-        score += 1
+    shown = _words(row["name"])
+    if shown[: len(brand := _words(row["brand"]))] == brand:
+        shown = shown[len(brand):]   # "Amul Pure Ghee": the brand is not part of what it is
+    if shown[: len(_words(full[0]))] == _words(full[0]):
+        score += 1   # the product is called the thing itself ("Ghee ..."), not "... Ghee Biscuits"
     want, got = _group(list(ask)), _group(words)
     if want and got:
         score += 1.5 if want & got else -3
@@ -332,6 +335,6 @@ def choose(need: dict, rows: list[dict], avoid: list[str], prefer: list[str]) ->
         return {"status": "none", "choices": [], "reason": "Nothing suitable was found in stock.", "weak": False}
     if hits(need, avoid):
         return {"status": "ask", "choices": top, "reason": "You asked to avoid this. Check it is right for you.", "weak": False}
-    if len(top) > 1 and top[0]["score"] - top[1]["score"] < 1 and top[0]["groups"] != top[1]["groups"]:
+    if len(top) > 1 and top[0]["score"] - top[1]["score"] < 1.5 and top[0]["groups"] != top[1]["groups"]:
         return {"status": "ask", "choices": top, "reason": "These are different kinds. Pick the one you want.", "weak": False}
     return {"status": "sure", "choices": top, "reason": "", "weak": top[0]["weak"]}

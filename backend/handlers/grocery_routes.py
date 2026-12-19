@@ -164,9 +164,12 @@ def _understand(text: str, items: list[dict]) -> tuple[dict, str]:
     """The free-text box -> {skip, prefer, avoid, notes}, by the model if it works, else by keywords."""
     try:
         lines = "\n".join(f"{n['id']}: {n['name']}" for n in items)
-        return grocery.check_leave_out(_llm_json(LEAVE_OUT_PROMPT.format(lines=lines, text=json.dumps(text)), 400), items), "model"
+        got = grocery.check_leave_out(_llm_json(LEAVE_OUT_PROMPT.format(lines=lines, text=json.dumps(text)), 400), items)
+        if got["skip"] or got["prefer"] or got["avoid"]:
+            return got, "model"
     except Exception:   # a degrade path: no key, bad JSON, a provider error
-        return grocery.parse_leave_out(text, items), "keywords"
+        pass
+    return grocery.parse_leave_out(text, items), "keywords"   # the model found nothing, or could not answer
 
 
 def _photo(body):
