@@ -80,11 +80,11 @@ def test_answering_twice_or_unknown():
     live.add(state, [cand("salt")], now=0)
     live.tick(state, 0)
     assert live.answer(state, "lq1", 1, audio_key="answers/r/lq1.webm") == "ok"
-    assert live.pending_answers(state)
+    assert live.pending_answers(state, now=2) and not live.pending_answers(state, now=1 + live.ANSWER_GRACE_S)   # worker died
     assert live.answer(state, "lq1", 2, text="again") == "closed"
     assert live.answer(state, "nope", 2, text="x") == "missing"
     live.heard(state, "lq1", "", None)   # nothing heard: back to the after pool
-    assert state["questions"][0]["status"] == "after" and not live.pending_answers(state)
+    assert state["questions"][0]["status"] == "after" and not live.pending_answers(state, now=2)
 
 
 def test_offsets_with_segments_finishing_out_of_order():

@@ -1,6 +1,5 @@
 """Pantry from a photo: what is on the shelf, which family recipes it covers, and variations to cook now."""
 import base64
-import binascii
 import os
 
 from andaaz import pantry
@@ -16,7 +15,7 @@ def _pantry(event, store):
     body = _body(event) or {}
     try:
         jpeg = base64.b64decode(body.get("imageBase64") or "", validate=True)
-    except (binascii.Error, TypeError):
+    except (ValueError, TypeError):   # not base64 (binascii.Error), not ASCII, or not text
         return _error(400, "imageBase64 must be base64")
     if not jpeg.startswith(b"\xff\xd8"):
         return _error(400, "Send a JPEG photo")

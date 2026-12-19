@@ -525,7 +525,7 @@ Resources:
         Command: [handlers.pipeline.cut]
       MemorySize: !Ref MediaMemoryMb
       Timeout: 900
-      EphemeralStorage: {Size: 2048}
+      EphemeralStorage: {Size: 4096}  # a part is ~90 s, up to 150 s of 4K when the keyframes are sparse; plus its 3 outputs
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref Table}
         - S3CrudPolicy: {BucketName: !Ref MediaBucket}
@@ -555,6 +555,18 @@ Resources:
       Handler: handlers.pipeline.fail
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref Table}
+      Events:
+        # The state machine's own MarkFailed covers every error its Catch rules can see. States.DataLimitExceeded
+        # (a payload over 256 KB) and States.Runtime can't be caught, so a recipe would stay PROCESSING for ever.
+        ExecutionEnded:
+          Type: EventBridgeRule
+          Properties:
+            Pattern:
+              source: [aws.states]
+              detail-type: [Step Functions Execution Status Change]
+              detail:
+                status: [FAILED, TIMED_OUT, ABORTED]
+                stateMachineArn: [!Ref Pipeline]
 
   Pipeline:
     Type: AWS::Serverless::StateMachine

@@ -69,8 +69,7 @@ def test_expired_task_is_409(store):
 
 def test_other_errors_let_her_try_again(store):
     store.sfn = FakeSfn(RuntimeError("network"))
-    with pytest.raises(RuntimeError):
-        ask(store, "POST /ask/{token}", body={"text": "konjam"})
+    assert ask(store, "POST /ask/{token}", body={"text": "konjam"})[0] == 500   # JSON error, not a Lambda crash
     assert store.tokens["t1"]["status"] == "open"
 
 

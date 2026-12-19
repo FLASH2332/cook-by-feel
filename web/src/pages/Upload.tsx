@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api, appKey } from '../api'
+import { api, ApiError, appKey } from '../api'
 import type { RecipeState, Status, UploadLimits } from '../types'
 import './Upload.css'
 
@@ -46,16 +46,23 @@ export default function Upload() {
 
   useEffect(() => {
     if (!id) return
-    let stop = false
+    let stop = false, timer = 0
     const tick = async () => {
-      const s = await api.getRecipe(id).catch((e: Error) => { setError(e.message); return null })
+      // A dropped connection or a 5xx is not the end of the job: say so and keep polling. An unknown id is.
+      const s = await api.getRecipe(id).catch((e: ApiError) => {
+        const transient = !e.status || e.status >= 500
+        if (!stop) setError(transient ? 'Lost the connection. Retrying…' : e.message)
+        if (transient && !stop) timer = window.setTimeout(tick, 4000)
+        return null
+      })
       if (stop || !s) return
+      setError(null)
       setState(s)
       if (s.status === 'READY' || s.status === 'ASKING') nav(`/recipe/${id}`, { replace: true })
-      else if (s.status !== 'FAILED') setTimeout(tick, 2000)
+      else if (s.status !== 'FAILED') timer = window.setTimeout(tick, 2000)
     }
     tick()
-    return () => { stop = true }
+    return () => { stop = true; clearTimeout(timer) }
   }, [id, nav])
 
   async function start(file: File) {
@@ -74,7 +81,7 @@ export default function Upload() {
     } finally { setBusy(false) }
   }
 
-  if (state) return <Progress state={state} error={error} />
+  if (state) return <Progress state={state} error={error} again={() => { setState(null); setError(null); setParams({}) }} />
 
   return (
     <main className="upload">
@@ -99,6 +106,7 @@ export default function Upload() {
         <span>Paati and family agreed to this video being used.</span>
       </label>
 
+      {error && <p className="error" role="alert">{error}</p>}
       <label className={`picker ${consent && !busy ? '' : 'picker-off'}`}>
         <input type="file" accept=".mp4,.mov,video/mp4,video/quicktime" disabled={!consent || busy || (!api.demo && !key)}
           onChange={(e) => e.target.files?.[0] && start(e.target.files[0])} />
@@ -112,19 +120,21 @@ export default function Upload() {
           Use the demo video instead
         </button>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
     </main>
   )
 }
 
-function Progress({ state, error }: { state: RecipeState; error: string | null }) {
+function Progress({ state, error, again }: { state: RecipeState; error: string | null; again: () => void }) {
   const current = PIPELINE.findIndex((p) => p.status.includes(state.status))
   const pct = state.progress.total ? Math.round((state.progress.done / state.progress.total) * 100) : 0
   return (
     <main className="upload">
       <h1>{state.status === 'FAILED' ? 'This video could not be turned into a recipe' : 'Reading the video'}</h1>
       {state.status === 'FAILED' ? (
-        <p className="error" role="alert">{state.stage || 'Processing failed. Upload the video again.'}</p>
+        <>
+          <p className="error" role="alert">{state.stage || 'Processing failed. Upload the video again.'}</p>
+          <button className="btn" onClick={again}>Try another video</button>
+        </>
       ) : (
         <>
           <p className="stage" aria-live="polite">{state.stage || 'Starting'}</p>

@@ -8,14 +8,16 @@ import base64
 import json
 import re
 import os
-import subprocess
 import tempfile
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
+from media.app import ffmpeg, ffprobe
+
 RETRY_WAITS_S = (5, 15, 40)
+MAX_RETRY_AFTER_S = 60   # a longer Retry-After is not waited for here: the caller (Step Functions) retries later
 # Extra request fields for one provider, as JSON, e.g. to turn off a model's thinking:
 # LLM_EXTRA_BODY={"chat_template_kwargs": {"enable_thinking": false}}
 EXTRA_BODY = json.loads(os.environ.get("LLM_EXTRA_BODY")
@@ -40,12 +42,11 @@ def video_frames(video: bytes, every_s: float = FRAME_EVERY_S, limit: int = MAX_
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "clip.mp4"
         src.write_bytes(video)
-        duration = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                                                  "-of", "csv=p=0", str(src)]).strip() or 0)
-        step = max(every_s, duration / limit) if duration else every_s
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-vf",
-                        f"fps=1/{step},scale=512:-2:out_range=full,format=yuvj420p", "-q:v", "5",
-                        str(Path(tmp) / "f%03d.jpg")], check=True)
+        duration = float(ffprobe("-show_entries", "format=duration", "-of", "csv=p=0", src).strip() or 0)
+        # A clip shorter than the step would get no frame at all: sample it once, in the middle.
+        step = min(max(every_s, duration / limit), duration) if duration else every_s
+        ffmpeg("-i", src, "-vf", f"fps=1/{step},scale=512:-2:out_range=full,format=yuvj420p", "-q:v", "5",
+               Path(tmp) / "f%03d.jpg")
         # fps=1/step emits its first frame around step/2, then one every `step` seconds.
         return [(round(step / 2 + n * step, 1), p.read_bytes())
                 for n, p in enumerate(sorted(Path(tmp).glob("f*.jpg"))[:limit])]
@@ -74,17 +75,22 @@ class OpenAICompatClient:
         request = urllib.request.Request(f"{self.base_url}/chat/completions", data=json.dumps(body).encode(),
                                          method="POST", headers=headers)
         for wait in (*RETRY_WAITS_S, None):
+            after = 0.0
             try:
                 with self.opener(request, timeout=600) as response:
                     return json.load(response)
             except urllib.error.HTTPError as e:
                 if e.code not in (429, 500, 502, 503):
                     raise RuntimeError(f"Model API returned {e.code}: {e.read().decode(errors='replace')[:500]}") from None
-                if wait is None:
-                    raise ThrottlingException(f"Model API returned {e.code} after {len(RETRY_WAITS_S)} retries") from None
+                problem = f"returned {e.code}"
                 # A 429 may say how long to wait; never wait less than that.
-                after = (e.headers.get("retry-after") or "") if e.headers else ""
-                self.sleep(max(wait, float(after) if after.replace(".", "", 1).isdigit() else 0))
+                given = (e.headers.get("retry-after") or "") if e.headers else ""
+                after = min(float(given), MAX_RETRY_AFTER_S) if given.replace(".", "", 1).isdigit() else 0.0
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:   # the network dropped, or no answer in time
+                problem = f"could not be reached ({getattr(e, 'reason', e)})"
+            if wait is None:
+                raise ThrottlingException(f"Model API {problem} after {len(RETRY_WAITS_S)} retries") from None
+            self.sleep(max(wait, after))
 
     def converse(self, modelId: str, messages: list[dict], inferenceConfig: dict, system: list[dict] | None = None,
                  toolConfig: dict | None = None) -> dict:
@@ -95,17 +101,31 @@ class OpenAICompatClient:
                 "name": t["toolSpec"]["name"], "description": t["toolSpec"]["description"],
                 "parameters": t["toolSpec"]["inputSchema"]["json"]}} for t in toolConfig["tools"]]
         try:
-            choice = self._post(body)["choices"][0]
+            reply = self._post(body)
         except RuntimeError as e:   # a 4xx: say tools were in it, so the caller can try again with tools as text
             raise RuntimeError(f"{e} (request had tools)" if toolConfig else str(e)) from None
-        message = choice["message"]
+        if not reply.get("choices"):   # a 200 that carries an error, or nothing
+            raise ValueError(f"Model API gave no answer ({str(reply.get('error') or 'no choices')[:200]})")
+        choice = reply["choices"][0]
+        message = choice.get("message") or {}
+        text = message.get("content") or ""
+        if not isinstance(text, str):   # some servers send a list of parts
+            text = "".join(p.get("text", "") for p in text if isinstance(p, dict))
         # Reasoning models may still put their thinking in the content; it is not part of the answer.
-        content = [{"text": THINK.sub("", message.get("content") or "")}]
+        content = [{"text": THINK.sub("", text)}]
         calls = message.get("tool_calls") or []
-        content += [{"toolUse": {"toolUseId": c["id"], "name": c["function"]["name"],
-                                 "input": json.loads(c["function"]["arguments"] or "{}")}} for c in calls]
+        content += [{"toolUse": {"toolUseId": c.get("id") or f"call_{len(messages)}_{n}", "name": c["function"]["name"],
+                                 "input": _arguments(c["function"].get("arguments"))}} for n, c in enumerate(calls)]
         stop = "tool_use" if calls else "max_tokens" if choice.get("finish_reason") == "length" else "end_turn"
         return {"stopReason": stop, "output": {"message": {"role": "assistant", "content": content}}}
+
+
+def _arguments(raw) -> dict:
+    """A tool call's arguments (a JSON string) as a dict; anything else is an unusable call."""
+    args = json.loads(raw or "{}")
+    if not isinstance(args, dict):
+        raise ValueError("Model sent tool arguments that are not an object")
+    return args
 
 
 def result_text(block: dict) -> str:

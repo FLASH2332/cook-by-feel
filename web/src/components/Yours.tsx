@@ -64,11 +64,15 @@ export function IngredientYours({ i }: { i: YourIngredient }) {
   const [max, setMax] = useState(base(a.max))
   const [unit, setUnit] = useState(a.unit ?? 'g')
   const [note, setNote] = useState(i.note?.text ?? '')
+  const [error, setError] = useState('')
   async function save() {
     const lo = Number(min), hi = Number(max || min)
-    if (String(lo) !== base(a.min) || String(hi) !== base(a.max) || unit !== a.unit)
-      await api.saveEdit(recipeId, { target: 'ingredient', id: i.id, field: 'amount', value: { min: lo, max: hi, unit: unit.trim() } })
-    if (note.trim() && note.trim() !== i.note?.text) await api.saveEdit(recipeId, { target: 'note', id: i.id, field: 'text', value: note.trim() })
+    setError('')
+    try {
+      if (String(lo) !== base(a.min) || String(hi) !== base(a.max) || unit !== a.unit)
+        await api.saveEdit(recipeId, { target: 'ingredient', id: i.id, field: 'amount', value: { min: lo, max: hi, unit: unit.trim() } })
+      if (note.trim() && note.trim() !== i.note?.text) await api.saveEdit(recipeId, { target: 'note', id: i.id, field: 'text', value: note.trim() })
+    } catch (e) { return setError((e as Error).message) }
     setEditing(false)
     reload()
   }
@@ -87,6 +91,7 @@ export function IngredientYours({ i }: { i: YourIngredient }) {
             <label><span>unit</span><input value={unit} onChange={(e) => setUnit(e.target.value)} required /></label>
           </div>
           <label><span>Your note</span><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Use the dark paagu vellam" /></label>
+          {error && <p className="error" role="alert">{error}</p>}
           <div className="yf-actions"><button className="btn">Save mine</button><button type="button" className="btn btn-quiet" onClick={() => setEditing(false)}>Cancel</button></div>
         </form>
       ) : <button className="pencil" onClick={() => setEditing(true)} aria-label={`Edit ${i.name}`}>✎ edit</button>)}
@@ -101,9 +106,13 @@ export function StepYours({ s, lang }: { s: Step; lang: Lang }) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(stepText(s, lang))
   const [note, setNote] = useState(step.note?.text ?? '')
+  const [error, setError] = useState('')
   async function save() {
-    if (text.trim() && text.trim() !== stepText(s, lang)) await api.saveEdit(recipeId, { target: 'step', id: s.id, field, value: text.trim() })
-    if (note.trim() && note.trim() !== step.note?.text) await api.saveEdit(recipeId, { target: 'note', id: s.id, field: 'text', value: note.trim() })
+    setError('')
+    try {
+      if (text.trim() && text.trim() !== stepText(s, lang)) await api.saveEdit(recipeId, { target: 'step', id: s.id, field, value: text.trim() })
+      if (note.trim() && note.trim() !== step.note?.text) await api.saveEdit(recipeId, { target: 'note', id: s.id, field: 'text', value: note.trim() })
+    } catch (e) { return setError((e as Error).message) }
     setEditing(false)
     reload()
   }
@@ -117,6 +126,7 @@ export function StepYours({ s, lang }: { s: Step; lang: Lang }) {
         <form className="yours-form" onSubmit={(e) => { e.preventDefault(); void save() }}>
           <label><span>Step in your words</span><textarea lang={lang} rows={3} value={text} onChange={(e) => setText(e.target.value)} autoFocus /></label>
           <label><span>Your note</span><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Our cooker needs 6 whistles" /></label>
+          {error && <p className="error" role="alert">{error}</p>}
           <div className="yf-actions"><button className="btn">Save mine</button><button type="button" className="btn btn-quiet" onClick={() => setEditing(false)}>Cancel</button></div>
         </form>
       ) : <button className="pencil" onClick={() => { setText(stepText(s, lang)); setEditing(true) }} aria-label="Edit this step">✎ edit</button>)}

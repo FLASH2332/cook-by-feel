@@ -1,9 +1,12 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { Library } from '../components/Library'
 import './Home.css'
 
 export default function Home() {
+  const [minutes, setMinutes] = useState(30) // the API's MAX_VIDEO_MINUTES, as the Upload page shows
+  useEffect(() => { api.config().then((c) => setMinutes(c.maxVideoMinutes)).catch(() => {}) }, [])
   return (
     <main className="home">
       <h1 className="home-title">Cook Paati's food the way she does, from one video of her cooking by eye.</h1>
@@ -21,7 +24,7 @@ export default function Home() {
       <nav className="home-paths" aria-label="Start">
         <Link className="path path-upload" to="/upload">
           <strong>Upload a cooking video</strong>
-          <span>An .mp4 or .mov up to 10 minutes. We listen, watch and write the recipe.</span>
+          <span>An .mp4 or .mov up to {minutes} minutes. We listen, watch and write the recipe.</span>
         </Link>
         <Link className="path path-live" to="/live">
           <strong>Record Paati cooking live</strong>
