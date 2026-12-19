@@ -139,3 +139,8 @@ After the first AWS run failed with "JSONDecodeError: Extra data" (the model ret
 - **Browser:** upload/poll/Ask/Live/edit error states, offline messages, 404 page, Esc closes sheets, contrast and tap targets, Planner lists the library.
 - **Also:** `deploy.ps1` clears stale AWS_* variables and refreshes credentials on demand.
 - **Tests:** 1542 backend (with moto), 218 web; `cfn-lint` clean; 26/26 local flows. **Not verified:** AWS, real models, a real ffmpeg 7.1.
+## Fix: model replies with extra text (Dec 19, found on the first AWS run of exp_wave-A)
+- A Watch step failed with `JSONDecodeError: Extra data`: the model added text or a second object after its JSON, and the parser sliced from the first `{` to the last `}`.
+- `_json` in `backend/handlers/bedrock.py` now reads the first JSON object and ignores what follows; observations sent as separate objects are collected. A reply with no JSON shows its first 300 characters in the error.
+- 2 new tests. Known and not caused by this: `test_together.py::test_shared_fixture_matches_python` fails on the merged branch.
+- **Not yet verified:** a real video through the redeployed stack.

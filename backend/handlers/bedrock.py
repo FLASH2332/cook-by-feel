@@ -113,7 +113,7 @@ def _json(text: str, *want: str) -> Any:
     """The first JSON object in the reply that has one of the `want` keys (else simply the first object)."""
     objects = _objects(text)
     if not objects:
-        raise ValueError("Model did not return JSON")
+        raise ValueError(f"Model did not return JSON: {text[:300]!r}")
     return next((o for o in objects if any(k in o for k in want)), objects[0])
 
 
