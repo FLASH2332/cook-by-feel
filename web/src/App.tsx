@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { HashRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { HashRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { api } from './api'
 import Ask from './pages/Ask'
 import Cook from './pages/Cook'
@@ -12,11 +12,12 @@ import Planner from './pages/Planner'
 import Recipe from './pages/Recipe'
 import Together from './pages/Together'
 import Upload from './pages/Upload'
-import { ElderToggle } from './components/ElderToggle'
+import Recipes from './pages/Recipes'
+import { AppHeader, TabBar } from './components/AppShell'
 import { useElderRoot } from './lib/elder'
 import { registerTool } from './lib/uiTools'
 
-const PAGES: Record<string, string> = { home: '/', upload: '/upload', live: '/live', family: '/family', planner: '/planner',
+const PAGES: Record<string, string> = { home: '/', recipes: '/recipes', upload: '/upload', live: '/live', family: '/family', planner: '/planner',
   pantry: '/pantry', recipe: '/recipe/:id', plan: '/recipe/:id/plan', cook: '/recipe/:id/cook', together: '/recipe/:id/together' }
 
 /** The app shell's tool: go to a page (the recipe pages are the current recipe's). */
@@ -43,8 +44,9 @@ export default function App() {
     <HashRouter>
       <NavTools />
       {api.demo && <div className="demo-banner">Demo data: no video is processed, answers are canned.</div>}
-      <nav className="top-nav"><Link to="/">Andaaz</Link><Link to="/family">What I've learned</Link><ElderToggle /></nav>
+      <AppHeader />
       <Routes>
+        <Route path="/recipes" element={<Recipes />} />
         <Route path="/" element={<Home />} />
         <Route path="/upload" element={<Upload />} />
         <Route path="/live" element={<Live />} />
@@ -57,6 +59,7 @@ export default function App() {
         <Route path="/planner" element={<Planner />} />
         <Route path="/pantry" element={<Pantry />} />
       </Routes>
+      <TabBar />
     </HashRouter>
   )
 }

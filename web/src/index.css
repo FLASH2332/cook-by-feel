@@ -19,9 +19,16 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; }
 button { min-height: var(--tap); border-radius: var(--radius); font: inherit; cursor: pointer; }
 .demo-banner { background: var(--turmeric); color: var(--ink); padding: 4px 12px; font-size: 14px; text-align: center; }
-.top-nav { display: flex; gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.top-nav a { color: var(--ink); text-decoration: none; font-weight: 600; }
 main { max-width: 960px; margin: 0 auto; padding: 16px; }
+
+/* Shared scale (revamp): spacing, radii, shadow, type. Colours above are unchanged. */
+:root {
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 40px;
+  --radius-sm: 10px; --radius-pill: 999px;
+  --shadow-pop: 0 8px 24px rgb(43 33 24 / .16);
+  --header-h: 56px;
+  --text-s: 0.9rem; --text-m: 1.0625rem; --text-l: 1.3rem; --text-xl: 1.75rem; --text-2xl: 2.5rem;
+}
 
 /* ---- Additions (Home/Upload/Recipe/Plan/Family). Anek fonts are loaded by components/fonts.ts. ---- */
 :root {
@@ -363,7 +370,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 .steps-pager .btn-primary { background: var(--ink); color: var(--bg); }
 
 /* Phones: video and proof stay at the top together. Wide screens: steps left, proof right. */
-.proof-pane { position: sticky; top: 0; z-index: 5; margin: 0 -16px; background: var(--bg); }
+.proof-pane { position: sticky; top: var(--header-h); z-index: 5; margin: 0 -16px; background: var(--bg); }
 .proof-pane .video-dock { position: static; margin: 0; }
 .proof-pane .video-dock video { max-height: 22vh; }
 .proof-pane .proof-frame { display: none; }
@@ -373,7 +380,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
   main.recipe.has-proof { max-width: 1280px; }
   .has-proof .recipe-layout { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 24px; align-items: start; }
   .has-proof .recipe-body { grid-column: 1; grid-row: 1; min-width: 0; }
-  .proof-pane { grid-column: 2; grid-row: 1; top: 12px; margin: 0; display: grid; gap: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+  .proof-pane { grid-column: 2; grid-row: 1; top: calc(var(--header-h) + 12px); margin: 0; display: grid; gap: 12px; max-height: calc(100vh - var(--header-h) - 24px); overflow: auto; }
   .proof-pane .proof-frame { display: grid; }
   .proof-pane .proof-quote { display: grid; }
   .proof-pane .video-dock { border-radius: var(--radius); overflow: hidden; }
@@ -387,7 +394,6 @@ html.elder { --tap: 64px; --tap-big: 84px; --bg: #ffffff; --ink: #000000; --mute
 html.elder body { font-size: 25px; line-height: 1.55; overflow-wrap: anywhere; }
 html.elder h1 { font-size: 2.1rem; } html.elder h2 { font-size: 1.6rem; } html.elder h3 { font-size: 1.35rem; }
 html.elder button, html.elder .btn, html.elder a.btn, html.elder select, html.elder input { min-height: 64px; font-size: inherit; }
-html.elder .top-nav { flex-wrap: wrap; align-items: center; } html.elder .top-nav a { min-height: 64px; display: inline-flex; align-items: center; }
 html.elder .chip { font-size: 1rem; white-space: normal; } html.elder .ai-label { font-size: 0.9rem; }
 html.elder .uncertain li { font-size: 1.05rem; } html.elder .verified-badge { font-size: 1.05rem; min-height: 64px; }
 html.elder .step { grid-template-columns: 1fr; } html.elder .step-play { min-height: 84px; grid-auto-flow: column; justify-content: start; gap: 12px; padding: 8px 16px; align-items: center; }

@@ -9,7 +9,7 @@
 .count-banner .dots { height: 6px; background: radial-gradient(circle, var(--turmeric) 1.6px, transparent 2px) 0 50% / 12px 6px repeat-x; }
 
 /* The video stays at the top while reading, so tapping a step shows the clip without scrolling. */
-.video-dock { position: sticky; top: 0; z-index: 5; background: var(--ink); margin: 0 -16px; }
+.video-dock { position: sticky; top: var(--header-h); z-index: 5; background: var(--ink); margin: 0 -16px; }
 .video-dock video { display: block; width: 100%; max-height: 32vh; aspect-ratio: 16 / 9; background: #000; }
 @media (min-width: 720px) { .video-dock { margin: 0; border-radius: 0 0 var(--radius) var(--radius); overflow: hidden; } }
 

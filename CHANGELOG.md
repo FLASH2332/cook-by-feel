@@ -136,3 +136,10 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 - `_json` in `backend/handlers/bedrock.py` now reads the first JSON object and ignores what follows; observations sent as separate objects are collected. A reply with no JSON shows its first 300 characters in the error.
 - 2 new tests. Known and not caused by this: `test_together.py::test_shared_fixture_matches_python` fails on the merged branch.
 - **Not yet verified:** a real video through the redeployed stack.
+
+## Frontend revamp, phase 1: shell and tokens (Dec 19, branch `design/frontend-revamp`)
+- New header on every page: Andaaz on the left, main links in the middle, the Aa Large print switch always top-right; a back arrow top-left on inner pages.
+- Four-tab bar at the bottom on phones (Home, Recipes, What can I cook?, What I've learned); hidden on Cook, Together, Live and Ask, which bring their own controls.
+- New `/recipes` page (the family library); `navigate` tool knows it.
+- Shared spacing, radius, shadow and type tokens in `index.css`; colours unchanged. Sticky video and proof now sit below the header.
+- Not yet done: language picker in the header (needs one shared language store), later phases for Home, Recipe, Cook and the rest. Large print and Cook not yet re-checked by eye.
