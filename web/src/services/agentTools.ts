@@ -24,7 +24,7 @@ export const webSearch = (query: string): Promise<Found> => api.demo
 
 export const videosFor = (q: string): Promise<VideoResult> => api.demo
   ? Promise.resolve({ videos: [], searchUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, configured: false })
-  : call('GET', `/agent/videos?q=${encodeURIComponent(q)}`)
+  : call('POST', '/agent/videos', { q })
 
 export const lookAtVideo = (id: string, question: string, stepId: string | null): Promise<{ text: string }> => api.demo
   ? Promise.resolve({ text: 'Demo: no transcript in demo mode.' })

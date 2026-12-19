@@ -37,6 +37,17 @@ def search(store, user: dict | None, q: str = "", limit: int = 10, now: float | 
     return [{k: i[k] for k in ("at", "recipe_id", "title", "question", "reply")} for i in keep[:limit]]
 
 
+def claim(store, guest: str, user: str) -> int:
+    """A guest signed in: their questions become the account's, and no longer expire."""
+    n = 0
+    for i in store.table.query(KeyConditionExpression="pk = :pk AND begins_with(sk, :p)", Limit=500,
+                               ExpressionAttributeValues={":pk": f"USER#{guest}", ":p": "CHAT#"})["Items"]:
+        store.table.put_item(Item={k: v for k, v in {**i, "pk": f"USER#{user}"}.items() if k != "expires"})
+        store.table.delete_item(Key={"pk": i["pk"], "sk": i["sk"]})
+        n += 1
+    return n
+
+
 def clear(store, user: dict | None) -> int:
     if not user:
         return 0

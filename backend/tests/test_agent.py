@@ -142,9 +142,7 @@ def test_tavily_request_shape(monkeypatch):
 # ---- videos
 
 def videos(store, q="pressure cooker"):
-    from handlers.api import handler
-    out = handler({"routeKey": "GET /agent/videos", "headers": {}, "queryStringParameters": {"q": q}}, None, store=store)
-    return out["statusCode"], json.loads(out["body"])
+    return call(store, "POST /agent/videos", {"q": q})
 
 
 def test_videos_without_a_key_give_a_youtube_link(store, monkeypatch):
@@ -363,3 +361,19 @@ def test_wikipedia_page_image_is_the_last_fallback(monkeypatch):
     monkeypatch.setattr(references.urllib.request, "urlopen", opener)
     [r] = references.find("pressure cooker")
     assert r["url"] == "https://en.wikipedia.org/wiki/Pressure_cooker" and r["author"] == "Wikipedia contributors"
+
+
+def test_costly_routes_are_counted_for_guests_and_open_to_any_identified_user():
+    from handlers import api, guests
+    for route in ("POST /recipes/{id}/check-dish", "POST /agent/search", "POST /agent/videos"):
+        assert guests.COSTLY[route] == "calls"
+    assert {"POST /recipes/{id}/check-dish", "POST /recipes/{id}/look"} <= api.ANY_USER
+
+
+def test_signing_in_moves_a_guests_questions_to_the_account_without_expiry(store):
+    agent_store.save(store, G, "r1", "P", "salt?", "a pinch", now=1000)
+    assert agent_store.claim(store, G["id"], "u9") == 1
+    assert agent_store.search(store, G, "") == []
+    [item] = agent_store.search(store, {"id": "u9", "email": None, "guest": False}, "", now=10 ** 10)
+    assert item["question"] == "salt?"
+    assert all("expires" not in v for v in store.table.items.values())

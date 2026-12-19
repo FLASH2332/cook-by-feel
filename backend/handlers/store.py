@@ -313,6 +313,8 @@ class Store:
             except self.table.meta.client.exceptions.ConditionalCheckFailedException:
                 pass
             self.table.delete_item(Key={"pk": item["pk"], "sk": item["sk"]})
+        from handlers import agent_store   # the sous-chef's memory goes with them
+        agent_store.claim(self, guest, user)
         return moved
 
     # Edits and feedback: your overrides as one JSON document on the recipe item (read with it by GET, no extra

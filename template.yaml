@@ -413,7 +413,7 @@ Resources:
           Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/agent/search"}
         AgentVideos:
           Type: HttpApi
-          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: "/agent/videos"}
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/agent/videos"}
         AgentHistoryGet:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: GET, Path: "/agent/history"}

@@ -80,7 +80,7 @@ def embeddable(video_id: str, opener=None) -> bool:
 
 
 def _videos(event, store):
-    q = ((event.get("queryStringParameters") or {}).get("q") or "").strip()
+    q = ((_body(event) or {}).get("q") or "").strip()
     if not 0 < len(q) <= agent.MAX_QUERY:
         return _error(400, f"q must be 1 to {agent.MAX_QUERY} characters")
     link = "https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": q})
@@ -197,6 +197,6 @@ def _check_dish(rid, item, store, event):
 
 
 RECIPE = {"POST /recipes/{id}/look": _look, "POST /recipes/{id}/check-dish": _check_dish}
-OTHER = {"POST /agent/search": _search, "GET /agent/videos": _videos, "GET /agent/history": _history_get,
+OTHER = {"POST /agent/search": _search, "POST /agent/videos": _videos, "GET /agent/history": _history_get,
          "POST /agent/history": _history_add, "DELETE /agent/history": _history_clear}
 KEYLESS: set = set()
