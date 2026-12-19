@@ -121,6 +121,8 @@ export interface RecipeState {
   recipe: Recipe | null
   videoUrl: string | null
   askLinks?: { questionId: string; token: string }[]
+  sample?: boolean | null // only for the app's owner: is this recipe shown to everyone to try?
+  canEdit?: boolean // false when the recipe is someone else's; absent in demo data
 }
 
 export interface LiveState {

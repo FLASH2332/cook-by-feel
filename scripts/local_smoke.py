@@ -20,8 +20,8 @@ KEY = os.environ.get("ANDAAZ_APP_KEY", "local-dev-key-0000")
 results: list[tuple[str, bool, str]] = []
 
 
-def call(method, path, body=None, key=True):
-    headers = {"content-type": "application/json", **({"x-andaaz-key": KEY} if key else {})}
+def call(method, path, body=None, key=True, headers=None):
+    headers = {"content-type": "application/json", **({"x-andaaz-key": KEY} if key else {}), **(headers or {})}
     request = urllib.request.Request(API + path, method=method, headers=headers,
                                      data=json.dumps(body).encode() if body is not None else None)
     try:
@@ -150,6 +150,22 @@ def main():
     check("finish cooking", call("POST", f"/live/{lid}/finish")[0] == 202)
     state = wait(lid, ("ASKING", "READY", "FAILED"))
     check("live recipe written", state["status"] in ("ASKING", "READY"), state["status"])
+
+    # Accounts and guests (the app key above is the owner)
+    guest = {"x-guest-id": "ab" * 16}
+    check("guest sees the owner's recipes as examples",
+          any(r["id"] == rid and r["demo"] for r in call("GET", "/recipes", key=False, headers=guest)[1]))
+    check("guest cannot change the owner's recipe",
+          call("POST", f"/recipes/{rid}/feedback", {"aspects": ["salty"]}, key=False, headers=guest)[0] == 403)
+    check("a bad token is not a guest", call("POST", "/recipes", {}, key=False, headers={**guest, "authorization": "Bearer junk"})[0] == 401)
+    made = call("POST", "/recipes", {"consent": True, "filename": "c.mp4", "size": 10}, key=False, headers=guest)
+    check("guest can add a recipe", made[0] == 201)
+    dev = {"authorization": "Bearer dev:smoke@example.com"}
+    check("claim needs an account", call("POST", "/account/claim-guest", {"guestId": "ab" * 16}, key=False, headers=guest)[0] == 401)
+    check("signing in moves the guest's recipe",
+          call("POST", "/account/claim-guest", {"guestId": "ab" * 16}, key=False, headers=dev)[1].get("moved") == 1
+          and any(r["id"] == made[1]["id"] and not r["demo"] for r in call("GET", "/recipes", key=False, headers=dev)[1]))
+    check("claiming again moves nothing", call("POST", "/account/claim-guest", {"guestId": "ab" * 16}, key=False, headers=dev)[1].get("moved") == 0)
 
     failed = [r for r in results if not r[1]]
     print(f"\n{len(results) - len(failed)}/{len(results)} passed")

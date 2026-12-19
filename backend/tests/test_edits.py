@@ -119,13 +119,13 @@ class Store(FakeStore):
         self.recipes[rid]["overrides"] = json.dumps(doc)
         return result
 
-    def learned(self):
+    def learned(self, user):
         return list(self.adjustments.values())
 
-    def put_learned(self, adj):
+    def put_learned(self, user, adj):
         self.adjustments[adj["id"]] = adj
 
-    def family_accepted(self):
+    def family_accepted(self, user):
         return {}
 
 

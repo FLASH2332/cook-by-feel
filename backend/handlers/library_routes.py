@@ -1,5 +1,6 @@
 """The family's recipe library, and real video frames for each step."""
 from handlers.api import _reply
+from handlers.identity import current_user
 
 FIELDS = ("id", "title", "status", "servings", "created_at", "demo")
 
@@ -13,5 +14,5 @@ def with_images(recipe: dict | None, store) -> dict | None:
 
 
 OTHER = {
-    "GET /recipes": lambda event, store: _reply(200, [{k: r[k] for k in FIELDS} for r in store.recipes()]),
+    "GET /recipes": lambda event, store: _reply(200, [{k: r[k] for k in FIELDS} for r in store.recipes((current_user(event) or {}).get("id"))]),
 }

@@ -13,6 +13,7 @@ from andaaz.answers import attach_live
 from andaaz.grounding import finalise
 from andaaz.references import prefetch as prefetch_references
 from handlers import bedrock
+from handlers.identity import owner_of
 from handlers.models import client as _model_client
 
 
@@ -159,6 +160,8 @@ def watch(event, context):
 def merge(event, context):
     store, rid, live = _store(), event["id"], event.get("live", False)
     store.update(rid, stage="Writing the recipe")
+    item = store.get(rid)
+    owner = owner_of(item)   # their measures, their library
     segments, observations, notices = [], [], []
     for index, (speech, seen) in enumerate(event["results"]):
         segments += store.get_json(speech["speech_key"])
@@ -171,19 +174,19 @@ def merge(event, context):
     raw = bedrock.merge(_model_client(), os.environ["TEXT_MODEL_ID"], observations, segments, event["duration_s"],
                         answers=answers)
     recipe = finalise({**raw, "id": rid, "notices": notices, "mode": "live" if live else "upload"},
-                      segments, family=store.family_accepted())
+                      segments, family=store.family_accepted(owner))
     if not recipe["steps"]:
         raise ValueError("No cooking steps were found in this video")
     if live:
         recipe = attach_live(recipe, asked)
-    recipe["credits"] = credits.build(recipe, store.get(rid).get("cook_name"), datetime.now(timezone.utc).date().isoformat())
+    recipe["credits"] = credits.build(recipe, item.get("cook_name"), datetime.now(timezone.utc).date().isoformat())
     references = prefetch_references(recipe, store)   # PREFETCH_REFERENCES=on only
     if references:
         recipe["references"] = references
     open_ = [q["id"] for q in recipe["questions"] if q["status"] == "open"]
     store.update(rid, recipe=recipe, status="ASKING" if open_ else "READY",
                  stage="Waiting for Paati's answers" if open_ else "")
-    store.list_recipe(rid, recipe)   # library entry: title, servings, ingredient names
+    store.list_recipe(owner, rid, recipe)   # library entry: title, servings, ingredient names
     if event.get("etag"):
         store.remember(event["etag"], rid)
     return {"id": rid, "open": open_}

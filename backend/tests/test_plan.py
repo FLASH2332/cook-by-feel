@@ -167,7 +167,7 @@ class Store:
     def get(self, rid):
         return self.item if rid == "r1" else None
 
-    def learned(self):
+    def learned(self, user):
         return []
 
 
