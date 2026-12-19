@@ -225,7 +225,7 @@ def load(s3, db) -> None:
         for item in json.loads((STATE / "table.json").read_text(encoding="utf-8")):
             db.put_item(TableName=os.environ["TABLE"], Item=item)
     files = STATE / "s3"
-    types = json.loads((STATE / "s3-types.json").read_text()) if (STATE / "s3-types.json").exists() else {}
+    types = json.loads((STATE / "s3-types.json").read_text(encoding="utf-8")) if (STATE / "s3-types.json").exists() else {}
     for path in files.rglob("*") if files.exists() else []:
         if path.is_file():
             key = path.relative_to(files).as_posix()
@@ -245,7 +245,7 @@ def save(s3, db) -> None:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(got["Body"].read())
             types[o["Key"]] = got.get("ContentType", "application/octet-stream")
-    (STATE / "s3-types.json").write_text(json.dumps(types))
+    (STATE / "s3-types.json").write_text(json.dumps(types), encoding="utf-8")
     print(f"Saved {len(items)} records and {len(types)} files to {STATE}", flush=True)
 
 

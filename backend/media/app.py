@@ -198,7 +198,7 @@ def concat(parts: list[Path], dst: Path) -> None:
     if len({_spec(p) for p in parts}) == 1:
         listing = dst.with_suffix(".txt")
         # Forward slashes: Windows backslashes are escape characters in ffmpeg's concat list.
-        listing.write_text("".join(f"file '{Path(p).as_posix()}'\n" for p in parts))
+        listing.write_text("".join(f"file '{Path(p).as_posix()}'\n" for p in parts), encoding="utf-8")
         ffmpeg("-f", "concat", "-safe", "0", "-i", listing, "-c", "copy", "-movflags", "+faststart", dst)
         return
     (w, h, *_), _ = _spec(parts[0])

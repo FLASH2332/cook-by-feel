@@ -289,6 +289,6 @@ def test_together_needs_no_key_but_ready_recipes():
 def test_shared_fixture_matches_python():
     """web/src/lib/together.fixture.json is the golden plan both ports must produce (see together.test.ts)."""
     path = Path(__file__).parents[2] / "web/src/lib/together.fixture.json"
-    fx = json.loads(path.read_text())
+    fx = json.loads(path.read_text(encoding="utf-8"))
     i = fx["input"]
     assert schedule(i["dishes"], at(i["serve_at"]), i["crew"], i["equipment"], at(i["now"])) == fx["expected"]

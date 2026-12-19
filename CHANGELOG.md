@@ -144,3 +144,9 @@ After the first AWS run failed with "JSONDecodeError: Extra data" (the model ret
 - `_json` in `backend/handlers/bedrock.py` now reads the first JSON object and ignores what follows; observations sent as separate objects are collected. A reply with no JSON shows its first 300 characters in the error.
 - 2 new tests. Known and not caused by this: `test_together.py::test_shared_fixture_matches_python` fails on the merged branch.
 - **Not yet verified:** a real video through the redeployed stack.
+
+## Merge of build/andaaz into exp_wave-A (Dec 19)
+- `build/andaaz` had one commit that `exp_wave-A` lacked: the author's own fix for the "Extra data" JSON error. It takes the same approach as the QA pass's parser, so the QA parser (`_objects/_json(text, *want)`) was kept as the superset, plus the author's error text (the model's first 300 characters in "Model did not return JSON") and their two tests.
+- `exp_wave-A` is now a superset of `build/andaaz` (0 commits left unmerged).
+- **Windows fix:** `test_shared_fixture_matches_python` failed on Windows because the fixture contains "≈" and `Path.read_text()` used the system code page (cp1252) instead of UTF-8. The test, the ffmpeg concat list and the local server's types file now name `encoding="utf-8"` (verified by running the test with a cp1252 default: failed before, passes after).
+- **Tests:** 1544 backend, 218 web; `cfn-lint` clean; 26/26 local flows.
