@@ -218,3 +218,8 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 - Preview deployment failed at `cd web && npm ci` with "No such file or directory": the build ran inside `web/` (app root `web`), not the repo root.
 - Root `amplify.jsonc` commands now `cd web` only if `web/` exists, so they work from either folder.
 - Not verified: the output folder `web/dist` is relative to the config file's folder; if the publish step cannot find the output, set the app's output directory to `dist`.
+
+## Amplify output directory (Dec 19)
+- The preview build now passes (`npm ci`, `tsc`, `vite build`). Publishing failed because Amplify looked for `web/dist` relative to the app root, which is already `web/`.
+- Root `amplify.jsonc` `output_directory` changed from `web/dist` to `dist`.
+- Not verified: no deployment has run with this change yet. The console's Output directory setting still says `web/dist`; the file overrides it.
