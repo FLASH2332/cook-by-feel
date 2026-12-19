@@ -106,6 +106,7 @@ export default function Upload() {
         <span>Paati and family agreed to this video being used.</span>
       </label>
 
+      {error && <p className="error" role="alert">{error}</p>}
       <label className={`picker ${consent && !busy ? '' : 'picker-off'}`}>
         <input type="file" accept=".mp4,.mov,video/mp4,video/quicktime" disabled={!consent || busy || (!api.demo && !key)}
           onChange={(e) => e.target.files?.[0] && start(e.target.files[0])} />
@@ -119,7 +120,6 @@ export default function Upload() {
           Use the demo video instead
         </button>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
     </main>
   )
 }
