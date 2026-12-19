@@ -171,3 +171,10 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 - Removed the "Back to the recipe" links on Plan and Together, since the header arrow does the same thing in the same place. The helper's own link on Together is unchanged.
 - Moved the popup-menu styles shared by the recipe page and Cook into `index.css`.
 - Not checked by eye: Planner, Together, Live, Ask, and any page in Large print.
+
+## Frontend revamp, phase 6: checks (Dec 19)
+- Swept all 12 routes at 375px, normal and Large print: no sideways scroll on any page.
+- Small tap targets found and fixed: the Andaaz brand link in the header (30px, now 44px; 64px in Large print) and in-page link buttons in Large print (39px, now 52px). Smaller in-page links at normal size (proof, swap, edit, "a video with three dishes") are unchanged from before the revamp.
+- Checked by hand: Cook at 1280px keeps its ingredients sidebar under the new top bar; the recipe More menu closes with Esc.
+- 216 web tests and the type check pass; the production build succeeds.
+- Not done: no new automated tests for the shell, tabs or menus; Hindi and Tamil wording of the new labels not reviewed by a speaker; no real phone, tablet widths, screen reader or printing check.

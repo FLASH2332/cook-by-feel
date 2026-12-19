@@ -1,7 +1,7 @@
 /* Header: brand left, links in the middle, utilities right. */
 .app-header { position: sticky; top: 0; z-index: 12; display: flex; align-items: center; gap: 12px; padding: 6px 16px;
   min-height: 56px; background: var(--bg); border-bottom: 1px solid var(--line); }
-.app-brand { font-stretch: 125%; font-weight: 800; font-size: 1.25rem; color: var(--jaggery); text-decoration: none; margin-right: 8px; }
+.app-brand { display: inline-flex; align-items: center; min-height: 44px; font-stretch: 125%; font-weight: 800; font-size: 1.25rem; color: var(--jaggery); text-decoration: none; margin-right: 8px; }
 .app-back { min-height: 44px; min-width: 44px; padding: 0; border: 0; background: none; font-size: 1.5rem; color: var(--ink); }
 .app-links { display: none; gap: 4px; flex: 1; }
 .app-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px;
@@ -36,3 +36,8 @@ html.elder .app-header { flex-wrap: wrap; }
 html.elder .tab-bar a { min-height: 76px; font-size: 1rem; }
 html.elder .app-links a, html.elder .app-back, html.elder .elder-toggle { min-height: 64px; }
 @media print { .app-header, .tab-bar { display: none; } }
+
+/* Large print: small in-page link buttons still get a real tap target. */
+html.elder .link-btn, html.elder .proof-btn, html.elder .ingredient > .link-btn, html.elder .proof-facts button,
+html.elder .proof-screen button, html.elder .cite { min-height: 52px; }
+html.elder .app-brand { min-height: 64px; }
