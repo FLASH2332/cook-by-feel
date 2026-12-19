@@ -1,6 +1,6 @@
 // Recipe export: JSON-LD for recipe apps, text to copy or share, and a clean print sheet.
 // Mounting it also records the recipe as recently viewed (for the Planner).
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { download, ingredientLine, toJsonLd, toText } from '../lib/export'
 import type { Recipe } from '../types'
@@ -15,7 +15,17 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 export function ExportMenu({ id, recipe: r }: { id: string; recipe: Recipe }) {
   const [done, setDone] = useState('')
   const [card, setCard] = useState(false)
+  const box = useRef<HTMLDetailsElement>(null)
   useEffect(() => remember({ id, title: r.title }), [id, r.title])
+
+  // A details element stays open until told otherwise: close it on a tap outside or Esc.
+  useEffect(() => {
+    const shut = () => { if (box.current) box.current.open = false }
+    const away = (e: Event) => { if (box.current?.open && !box.current.contains(e.target as Node)) shut() }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') shut() }
+    document.addEventListener('pointerdown', away); document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc) }
+  }, [])
 
   const text = toText(r)
   const copy = () => navigator.clipboard.writeText(text).then(() => setDone('Copied'), () => setDone('Could not copy'))
@@ -23,7 +33,7 @@ export function ExportMenu({ id, recipe: r }: { id: string; recipe: Recipe }) {
   const share = () => navigator.share({ title: r.title, text }).catch(() => {})
 
   return (
-    <details className="export-menu">
+    <details className="export-menu" ref={box}>
       <summary className="btn btn-quiet">Export</summary>
       <div className="export-items">
         <button className="link-btn" onClick={() =>

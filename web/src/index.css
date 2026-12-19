@@ -353,7 +353,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
   border: 1px solid var(--turmeric); white-space: nowrap; }
 .cook-uncertain { margin: 0 0 8px; }
 
-.is-selected { box-shadow: -4px 0 0 var(--turmeric); background: #fffaf0; }
+.is-selected { background: #fffaf0; }
 .proof-btn { justify-self: start; min-height: 32px; }
 .proof-card { padding: 12px 14px; background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); display: grid; gap: 8px; }
 .proof-card h3 { margin: 0; display: flex; gap: 10px; align-items: baseline; font-size: 1.05rem; }

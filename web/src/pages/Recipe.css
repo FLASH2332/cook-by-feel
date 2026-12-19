@@ -14,6 +14,8 @@
 @media (min-width: 720px) { .video-dock { margin: 0; border-radius: 0 0 var(--radius) var(--radius); overflow: hidden; } }
 
 /* One main action, always in reach. On phones it rides above the tab bar; "More" opens upward. */
+.recipe-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; align-items: flex-start; }
+.recipe-actions > .btn, .recipe-actions .export-menu > summary { min-height: 44px; }
 .recipe-cta { display: flex; gap: 10px; margin: 16px 0; align-items: stretch; }
 .recipe-cta > .btn { flex: 1; font-size: 1.1rem; }
 .more { position: relative; display: flex; }
@@ -99,3 +101,20 @@
 .answer p:first-child { margin-top: 0; }
 .cite { border: 0; min-height: 36px; cursor: pointer; }
 .credit-line { font-size: 0.92rem; margin: 2px 0 0; }
+
+/* Space between the count banner and the video/body below it on wide screens. */
+@media (min-width: 720px) {
+  .count-banner { border-radius: var(--radius); }
+  .recipe-layout { margin-top: 20px; }
+}
+/* The selected row (proof) gets a bar and a background that reach past the text, so text never touches the bar. */
+.is-selected { box-shadow: inset 4px 0 0 var(--turmeric); margin-inline: -16px; padding-inline: 20px 16px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+
+/* Wide screens: Cook along, the other core actions and More share one row. */
+@media (min-width: 720px) {
+  .recipe-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; margin: 16px 0 8px; }
+  .recipe-cta, .recipe-actions { display: contents; }
+  .recipe-cta > .btn { flex: 0 0 auto; padding: 0 28px; }
+  .recipe-cta .more { order: 9; }
+  .recipe-actions > .btn, .recipe-actions .export-menu { flex: 0 0 auto; }
+}

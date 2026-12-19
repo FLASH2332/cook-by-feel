@@ -178,3 +178,10 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 - Checked by hand: Cook at 1280px keeps its ingredients sidebar under the new top bar; the recipe More menu closes with Esc.
 - 216 web tests and the type check pass; the production build succeeds.
 - Not done: no new automated tests for the shell, tabs or menus; Hindi and Tamil wording of the new labels not reviewed by a speaker; no real phone, tablet widths, screen reader or printing check.
+
+## Frontend revamp, fixes from review (Dec 19)
+- "Not yet verified", "What is AI-written here?" and Export now close when you tap outside them or press Esc (`useDismiss`, 1 test).
+- Cook together, Plan for a festival and Export are back on the page as visible buttons next to Cook along (one row on wide screens, a second row on phones). More now only holds Feedback and the Proof panel switch.
+- The count banner and the video no longer touch on wide screens.
+- The selected row (after Show proof) keeps its turmeric bar but its text now sits 16px clear of it instead of touching it.
+- Not yet checked: these changes in Large print and on a real phone; the in-app screenshot tool cropped phone-sized captures, so phone layout was checked by measuring element positions, not by eye.

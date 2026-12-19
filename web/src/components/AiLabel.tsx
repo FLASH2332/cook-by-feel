@@ -1,5 +1,6 @@
 // A small label on anything a model or code produced rather than Paati. Hidden by the "show AI labels" setting.
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { useDismiss } from '../lib/useDismiss'
 import { DISCLOSURE, disclosureLong, disclosureText, type DisclosureKind, type Maker } from '../lib/disclosure'
 import { useFlag } from '../lib/settings'
 import { savedLang } from './format'
@@ -23,8 +24,10 @@ export function AiLabel({ kind, lang, source }: { kind: DisclosureKind; lang?: L
 export function AiExplainer({ lang }: { lang: Lang }) {
   const [open, setOpen] = useState(false)
   const [on, setOn] = useFlag(AI_LABELS_KEY, true)
+  const box = useRef<HTMLSpanElement>(null)
+  useDismiss(open, useCallback(() => setOpen(false), []), box)
   return (
-    <span className="ai-explainer">
+    <span className="ai-explainer" ref={box}>
       <button className="btn btn-quiet" aria-expanded={open} aria-controls="ai-pop" onClick={() => setOpen(!open)}>✦ What is AI-written here?</button>
       {open && (
         <div id="ai-pop" className="ai-pop" role="dialog" aria-label="What is AI-written here?">

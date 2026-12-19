@@ -114,20 +114,23 @@ export default function Recipe() {
         : dock}
       <div className="recipe-body">
 
+      <div className="recipe-bar">
       <div className="recipe-cta">
         <Link className="btn" to={`/recipe/${id}/cook${dish ? `?dish=${dish}` : ''}`}>Cook along</Link>
         <div className="more">
           <button className="btn btn-quiet more-btn" aria-expanded={more} aria-haspopup="true" onClick={() => setMore(!more)}>More <span aria-hidden>⋯</span></button>
           {more && <button className="more-scrim" aria-label="Close menu" onClick={() => setMore(false)} />}
-          {/* Always mounted: Export records the recipe as recently viewed and holds the print sheet. */}
           <div className="more-menu" hidden={!more} onKeyDown={(e) => e.key === 'Escape' && setMore(false)}>
-              <Link className="more-item" to={`/recipe/${id}/together`}>Cook together</Link>
-              <Link className="more-item" to={`/recipe/${id}/plan`}>Plan for a festival</Link>
               <button className="more-item" onClick={() => { setFeedback(!feedback); setMore(false) }}>How did it turn out?</button>
               <button className="more-item" aria-pressed={proofOn} onClick={() => setProofOn(!proofOn)}>Proof panel: {proofOn ? 'on' : 'off'}</button>
-              <ExportMenu id={id} recipe={r} />
             </div>
         </div>
+      </div>
+      <div className="recipe-actions">
+        <Link className="btn btn-quiet" to={`/recipe/${id}/together`}>Cook together</Link>
+        <Link className="btn btn-quiet" to={`/recipe/${id}/plan`}>Plan for a festival</Link>
+        <ExportMenu id={id} recipe={r} />
+      </div>
       </div>
       <div className="recipe-tabs" role="tablist" aria-label="Recipe sections">
         {TABS.map(([k, label]) => (
