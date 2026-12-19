@@ -50,3 +50,21 @@ def find(fid: str, today: date) -> dict | None:
 
 def serve_at(festival: dict) -> datetime:
     return datetime.combine(date.fromisoformat(festival["date"]), SERVE_TIME)
+
+
+# Words in a calendar title that mean a festival, to the id prefix above.
+ALIASES = {"diwali": "diwali", "deepavali": "diwali", "pongal": "pongal", "sankranti": "pongal", "onam": "onam", "holi": "holi",
+           "eid": "eid-al-fitr", "christmas": "christmas", "xmas": "christmas", "navratri": "dussehra", "dussehra": "dussehra",
+           "dasara": "dussehra", "ganesh": "ganesh", "chaturthi": "ganesh", "ugadi": "ugadi", "gudi padwa": "ugadi",
+           "puthandu": "puthandu", "janmashtami": "janmashtami", "raksha bandhan": "raksha", "rakhi": "raksha",
+           "karthigai": "karthigai"}
+
+
+def dishes_named_in(title: str) -> tuple[str, list[str]] | None:
+    """(festival name, its dishes) if a calendar title names one of the festivals above."""
+    low = f" {' '.join(title.casefold().split())} "
+    for word, prefix in ALIASES.items():
+        if f" {word} " in low or f" {word}'s " in low:
+            f = next(f for f in FESTIVALS if f[0].startswith(prefix))
+            return f[1], f[4]
+    return None

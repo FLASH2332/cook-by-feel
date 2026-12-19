@@ -107,6 +107,23 @@ Parameters:
     Default: ""
   # wave B agent parameters
   # wave B calendar parameters
+  NylasApiKey:
+    Type: String
+    NoEcho: true
+    Default: ""
+    Description: Nylas API key (Dashboard > API keys). Empty = the calendar says it isn't set up yet
+  NylasClientId:
+    Type: String
+    Default: ""
+    Description: Nylas application client id (Dashboard > Overview)
+  NylasApiUri:
+    Type: String
+    Default: "https://api.us.nylas.com"
+    Description: Use https://api.eu.nylas.com if the Nylas application is in the EU region
+  MailFrom:
+    Type: String
+    Default: ""
+    Description: A verified SES email address that reminder emails come from. Empty = no email reminders
   # wave B grocery parameters
 
 Globals:
@@ -128,8 +145,14 @@ Globals:
         COGNITO_CLIENT_ID: !Ref UserPoolClient
         OWNER_EMAIL: !Ref OwnerEmail
         PREFETCH_REFERENCES: !Ref PrefetchReferences  # references
+        NYLAS_API_KEY: !Ref NylasApiKey  # wave B calendar
+        NYLAS_CLIENT_ID: !Ref NylasClientId
+        NYLAS_API_URI: !Ref NylasApiUri
+        MAIL_FROM: !Ref MailFrom
+        APP_URLS: !Join [",", !Ref AppUrls]
 
 Conditions:
+  HasMailFrom: !Not [!Equals [!Ref MailFrom, ""]]
   HasSousModel: !Not [!Equals [!Ref SousModelId, ""]]
   HasGoogle: !And [!Not [!Equals [!Ref GoogleClientId, ""]], !Not [!Equals [!Ref GoogleClientSecret, ""]]]
 
@@ -359,6 +382,13 @@ Resources:
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref Table}
         - S3CrudPolicy: {BucketName: !Ref MediaBucket}
+        - !If   # wave B calendar: "Check now" may send an email
+          - HasMailFrom
+          - Statement:
+              - Effect: Allow
+                Action: ses:SendEmail
+                Resource: !Sub "arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${MailFrom}"
+          - !Ref AWS::NoValue
         - Statement:
             - Effect: Allow
               Action: polly:SynthesizeSpeech
@@ -409,6 +439,27 @@ Resources:
         # end references
         # wave B agent routes
         # wave B calendar routes
+        CalendarConnect:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /calendar/connect}
+        CalendarCallback:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /calendar/callback}
+        CalendarList:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /calendar/list}
+        CalendarSettings:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: PATCH, Path: /calendar/settings}
+        CalendarUpcoming:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /calendar/upcoming}
+        CalendarDisconnect:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: DELETE, Path: /calendar/connection}
+        CalendarCheck:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /calendar/check}
         # wave B grocery routes
   # end assist
 
@@ -651,6 +702,29 @@ Resources:
       Handler: handlers.pipeline.fail
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref Table}
+
+  # wave B calendar: the daily reminder job (08:00 India time) and, on AssistFunction, "Check now"
+  RemindFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Runtime: python3.13
+      Handler: handlers.remind.handler
+      Timeout: 300
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - S3CrudPolicy: {BucketName: !Ref MediaBucket}   # Store() needs the bucket name; the job reads only the table
+        - !If
+          - HasMailFrom
+          - Statement:
+              - Effect: Allow
+                Action: ses:SendEmail
+                Resource: !Sub "arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${MailFrom}"
+          - !Ref AWS::NoValue
+      Events:
+        Daily:
+          Type: ScheduleV2
+          Properties: {ScheduleExpression: "cron(0 8 * * ? *)", ScheduleExpressionTimezone: Asia/Kolkata}
 
   Pipeline:
     Type: AWS::Serverless::StateMachine
