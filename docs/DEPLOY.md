@@ -40,13 +40,21 @@ VIDEO_MAX_FRAMES=12
 - Optional: `SOUS_MODEL_ID=<a stronger model for the voice agent>` (defaults to `TEXT_MODEL_ID`), `MODEL_CACHE=on` (replay model answers: for a repeatable demo), `MAX_VIDEO_MINUTES`, `MAX_UPLOAD_MB`, `PREFETCH_REFERENCES=on`, `TRANSCRIBE_VOCABULARY=off` (skip custom vocabularies if Transcribe rejects them), `ALLOWED_ORIGIN=https://<your amplify domain>` (after step 4).
 
 ## 2. Deploy the backend
+`exp_wave-B` holds everything: wave A, the QA fixes, wave B and the frontend revamp. Fill in section 10 first if you want accounts under your own email, web search, calendar or groceries. Then, from the repo root:
 ```powershell
-git fetch origin; git checkout local_testing; git pull
-uv run pytest                               # 340+ pass
-sam validate --lint
-.\scripts\deploy.ps1                        # builds the image, pushes it, deploys (first run: 20–40 min)
-aws cloudformation describe-stacks --stack-name andaaz --query "Stacks[0].Outputs" --output table   # ApiUrl
+git checkout exp_wave-B
 ```
+```powershell
+$env:AWS_PROFILE = "andaaz"
+```
+```powershell
+.\scripts\deploy.ps1
+```
+```powershell
+aws cloudformation describe-stacks --stack-name andaaz --region us-east-1 --query "Stacks[0].Outputs" --output table
+```
+The script uses the profile in `AWS_PROFILE` (or `default` if it isn't set). It builds the image, pushes it and deploys; the first run takes 20–40 minutes. Keep the outputs `ApiUrl`, `UserPoolId`, `UserPoolClientId` and `CognitoDomain` for step 4.
+
 Re-running `deploy.ps1` after code changes is the update path. If `sam deploy` fails, the error names the resource; the first things to check are Docker running, ECR login, and Lambda limits (below).
 
 ## 3. Smoke test the backend with one video
@@ -56,11 +64,25 @@ uv run scripts/e2e.py <ApiUrl> demo-media\clip.mp4      # a 1–2 minute clip; p
 Expect stages (Getting the video ready → Listening and watching → Writing the recipe → Waiting for Paati's answers) and the recipe JSON. A failed run now says why in the status text (`We could not read this video (ErrorType: message)`); the full trace is in CloudWatch → log group of that Lambda, and the Step Functions console shows the failed state.
 
 ## 4. Host the web app (HTTPS is needed for the camera in live mode)
-```powershell
-cd web; $env:VITE_API_URL="<ApiUrl>"; npm ci; npm run build
-Compress-Archive -Path dist\* -DestinationPath dist.zip -Force
+Put the outputs of step 2 in `web/.env.production.local` (git ignores it):
 ```
-Amplify console → Create new app → **Deploy without Git** → upload `dist.zip` → open the `*.amplifyapp.com` URL on your phone and laptop. Routes are hash-based, so no rewrite rules are needed. The first time, type the `ANDAAZ_APP_KEY` on the Upload page. Then optionally redeploy the backend with `ALLOWED_ORIGIN=https://<that domain>` to lock CORS.
+VITE_API_URL=<ApiUrl>
+VITE_COGNITO_AUTHORITY=https://cognito-idp.us-east-1.amazonaws.com/<UserPoolId>
+VITE_COGNITO_CLIENT_ID=<UserPoolClientId>
+VITE_COGNITO_DOMAIN=<CognitoDomain>
+```
+**By hand:** build, zip, then Amplify console → Create new app → **Deploy without Git** → upload `dist.zip`.
+```powershell
+cd web; npm ci; npm run build; Compress-Archive -Path dist\* -DestinationPath dist.zip -Force; cd ..
+```
+**From Git:** the revamp added `amplify.jsonc` (repo root and `web/`). Push the branch, connect it in Amplify with app root `web`, and add the four `VITE_...` values above as environment variables in the Amplify console; a build without them shows demo data.
+
+**Then tell the backend your address.** The first deploy can't know it: put `APP_URLS=https://<your amplify domain>/,http://localhost:5173/` in `.env` (trailing slashes matter) and run `.\scripts\deploy.ps1` again. Until then sign-in works only on `http://localhost:5173`. Optionally also set `ALLOWED_ORIGIN=https://<your amplify domain>` (no slash); leave it at `*` while you still test from localhost.
+
+To try the web app on your computer against AWS (needed for Swiggy until they approve the live address), put the same four lines in `web/.env.local`, then:
+```powershell
+cd web; npm run dev
+```
 
 ## 5. What you can see on AWS (feature map)
 | Feature | Runs on | How to see it |
@@ -78,15 +100,72 @@ Amplify console → Create new app → **Deploy without Git** → upload `dist.z
 
 Not on AWS / different from local: browser voice is replaced by Polly (Hindi/English only, no Tamil voice); Whisper is not used (Transcribe is); in-app reminders and calendar links are browser features.
 
-## 6. Test checklist (in this order)
-1. `e2e.py` with a short English clip → recipe appears (proves Step Functions, Lambdas, S3, DynamoDB, Transcribe, the model).
-2. Upload in the browser; tap steps (video jumps); switch languages; open provenance chips.
-3. Ask Paati link on a phone: answer by voice → graph turns green → "confirmed by Paati".
-4. Live mode on a phone for ~3 minutes; say ingredients without amounts; answer a question; Finish.
-5. Plan (Pongal, 18 people, open pot) → timeline, shopping list, `.ics`, Google Calendar link.
-6. Cook along: auto read-aloud (Polly), timers, sous-chef ("start a 2 minute timer for rice", "guests arrive at 7").
-7. Chat, pantry photo, cook together, edits, feedback.
-8. Try a 5–10 minute video, then a 30-minute one (watch Step Functions and Lambda duration).
+## 6. Test checklist (wave B and the revamp together)
+Test on a phone and on a laptop: the layout differs. You can rehearse everything except sign-in, Nylas, Polly and Transcribe for free with the fake model and fake Swiggy, see "Rehearse locally" below.
+
+**A. The pipeline (do this first)**
+1. `e2e.py` with a short clip (step 3) → a recipe. This proves Step Functions, Lambda, S3, DynamoDB, Transcribe and the model.
+2. If it fails on reading frames, check whether the model provider accepts photos at all: on Dec 19 NVIDIA answered 503 "content safety screening is temporarily unavailable" to every image.
+
+**B. The new frame (revamp)**
+1. Phone: five tabs at the bottom (Home, Recipes, What can I cook?, What I've learned, Calendar). They disappear while cooking, recording live and on Paati's Ask page.
+2. Header on every page: ← on inner pages, the bell, 👤 and Aa. On a wide window the same links are in the header and the tab bar is gone.
+3. Switch on Aa (Large print) and look at Home, a recipe and Cook: nothing is cut off, no sideways scrolling, the five tabs still fit.
+4. Open a recipe link directly in a new tab and press ←: it goes up one level.
+
+**C. Guests and accounts**
+1. Private window, not signed in: Home explains the app. No app key is asked for.
+2. Sign up from 👤 with `OWNER_EMAIL`, confirm the code from the email. Your existing recipes appear under "Your recipes".
+3. On a recipe: More → "Show to everyone as a sample". The private window now shows it under "Try one of these", and has no edit buttons on it.
+4. Upload something as a guest, then sign up in that window: the recipe moves to the new account. A second account can't see it in its library.
+
+**D. Upload and notifications**
+1. Upload a video: you land on Home at once, with a progress bar above the tabs. Move between pages; it keeps going.
+2. When it is done a popup appears and the bell counts up; tapping opens the recipe. Uploading a broken file gives a failure notice.
+
+**E. Recipe page**
+1. Cook along is docked above the tabs on a phone. The row has Cook together, Cook with other dishes, Plan for a festival, Groceries and Export.
+2. Tabs: Ingredients (with "What it looks like: pictures and videos" below), Steps, Notes. Tap "pressure cooker" → pictures; with a Tavily key, videos that play in the page.
+3. More → How did it turn out?, Proof panel. Esc or a tap outside closes every menu.
+
+**F. Cooking and the sous-chef**
+1. The bar has ✕, Ingredients, Fix a problem and ⋯ (language, read aloud, feedback, plan).
+2. Type or say: "start a timer I want to boil eggs" (a named timer really starts, with the source of the time), "I don't have jaggery", "why do we eat pongal in January?", "show me how to use a pressure cooker".
+3. "How do I do this?" and "Check my dish" on a step: take a photo, compare with Paati's frame.
+4. Leave, come back, open Past questions, then ask "what did I ask you earlier?".
+
+**G. Several recipes at once**
+1. Cook with other dishes → tick 2 or 3 recipes → Start now. Check the minutes saved, and that work on one dish falls inside another's waiting time.
+2. Cook it: every step names its dish; going past "put it on the cooker" starts that dish's timer by itself. Reload the page: you are where you left off.
+3. Cook together (the older planner, for a group of helpers) still works.
+
+**H. Calendar (Nylas)**
+1. Calendar → Connect Google or Outlook → pick ONE calendar. Add "Dinner with family" for tomorrow in it, and a "Dentist" event.
+2. Check now: a reminder with dishes for the dinner, nothing for the dentist. Pressing it again adds nothing.
+3. Turn on email (the address must be verified in SES while in the sandbox), then Disconnect.
+
+**I. Groceries (Swiggy, from `http://localhost:5173`)**
+1. Put one item of your own in the Swiggy cart first. Then Groceries → Connect Swiggy → phone and code on Swiggy's page → pick an address.
+2. "we already have rice and salt, no nuts": rice and salt are unticked. Find products, answer the questions, Add.
+3. In the Swiggy app: your own item is still there and nothing was ordered. Add again (no doubling), then Undo (only Andaaz's items go). Pay or empty the cart in Swiggy.
+
+**J. Earlier features, quickly:** Paati's answer link on a phone, live mode for 3 minutes, plan with `.ics`, pantry photo, edits and feedback, a 5–10 minute video.
+
+### Rehearse locally (no keys, no cost)
+Four terminals from the repo root. Use the local test login on the 👤 page (any email; set `OWNER_EMAIL` to the one that should own the recipes).
+```powershell
+uv run scripts/fake_model.py
+```
+```powershell
+uv run scripts/fake_swiggy.py
+```
+```powershell
+$env:LLM_PROVIDER="openai"; $env:LLM_BASE_URL="http://localhost:8001/v1"; $env:TEXT_MODEL_ID="fake"; $env:VIDEO_MODEL_ID="fake"; $env:LLM_RPM="1000"; $env:SPEECH_PROVIDER="none"; $env:SWIGGY_MCP_URL="http://localhost:8030/im"; $env:OWNER_EMAIL="me@example.com"; uv run --group local scripts/local.py
+```
+```powershell
+cd web; $env:VITE_API_URL="http://localhost:8000"; npm ci; npm run dev
+```
+To use your small real model instead, leave out the `LLM_` and `_MODEL_ID` settings; `.env` then decides. Automated tests: `uv run --group local pytest` and, in `web/`, `npm test`.
 
 ## 7. Cost and limits to expect
 See the cost table in the previous deploy message / `docs/ARCHITECTURE.md`: idle under $0.01/h; ~$0.15–0.25 per 5-minute video; live cooking about $2–2.50/hour (mostly Transcribe). Account limits: 10 concurrent Lambdas (`MapConcurrency=2` keeps a run to about 4 + the API), Lambda 3008 MB, API Gateway 30 s (chat, assist and pantry must finish within 29 s: a throttled model times out with 503).
@@ -125,8 +204,8 @@ Everything here is optional except `OWNER_EMAIL` and `APP_URLS`; a feature witho
    MAIL_FROM=<an address verified in SES>             # optional reminder emails
    GOOGLE_CLIENT_ID=...   GOOGLE_CLIENT_SECRET=...    # optional "Continue with Google", one per line
    ```
-2. Web app: from the stack outputs set `VITE_COGNITO_CLIENT_ID=<UserPoolClientId>`, `VITE_COGNITO_DOMAIN=<CognitoDomain>` and `VITE_COGNITO_AUTHORITY=https://cognito-idp.us-east-1.amazonaws.com/<UserPoolId>` next to `VITE_API_URL`, then build and upload as in step 4.
-3. Sign in with `OWNER_EMAIL`, open one or two recipes and tick "Show this recipe to everyone as a sample", or guests start with an empty list.
+2. Web app: build it with the stack outputs, see step 4.
+3. Sign in with `OWNER_EMAIL`, open one or two recipes and choose More → "Show to everyone as a sample", or guests have nothing to try.
 4. **Nylas** (dashboard-v3.nylas.com): create an application; copy the Client ID and an API key; Hosted authentication → Callback URIs: add the same addresses as `APP_URLS`; Connectors: Google with `calendar.readonly`, Microsoft with `Calendars.Read`. For an EU application set `NYLAS_API_URI=https://api.eu.nylas.com`.
 5. **Swiggy**: works from `http://localhost:5173` (it may talk to the AWS API). For the live address, apply at https://mcp.swiggy.com/builders/access/ or email builders@swiggy.in with your `APP_URLS` address.
 6. **Google sign-in**: in Google Cloud create an OAuth client with redirect URI `<CognitoDomain>/oauth2/idpresponse`.

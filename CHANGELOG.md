@@ -245,3 +245,9 @@ After the first AWS run failed with "JSONDecodeError: Extra data" (the model ret
 - Uploads continue in the background; bell, popups and opt-in email; Nylas calendar and festival suggestions.
 - Swiggy Instamart cart from a recipe, scaled, minus what you have; asks when unsure; never pays.
 - Fixed: "start a timer, I want to boil eggs" started the wrong timer; empty picture results were cached for ever; a busy model provider now gives a clear message; a test that only failed on Windows.
+
+## Merge of design/frontend-revamp into exp_wave-B (Dec 19)
+- The revamp's layout is kept. New features were placed in it: Calendar is a fifth tab, the bell and account sit in the header, references moved from Notes to the Ingredients tab, Groceries is in the visible row, the sample switch is in More.
+- Cook together is shown again, beside Cook with other dishes.
+- Brass stays as the revamp has it, with `--brass-ink` for text, instead of the QA pass's darker brass everywhere.
+- **Checked:** types, build, 269 web tests. **Not checked:** the merged pages in a browser; steps in `docs/DEPLOY.md` section 6.
