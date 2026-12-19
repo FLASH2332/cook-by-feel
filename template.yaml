@@ -228,8 +228,7 @@ Resources:
 
   UserPoolClient:
     Type: AWS::Cognito::UserPoolClient
-    DependsOn: [UserPoolDomain, GoogleProvider]  # Google must exist before the client lists it (skipped when there is none)
-    Metadata: {cfn-lint: {config: {ignore_checks: [E3005]}}}
+    DependsOn: UserPoolDomain
     Properties:
       UserPoolId: !Ref UserPool
       GenerateSecret: false
@@ -238,7 +237,7 @@ Resources:
       AllowedOAuthScopes: [openid, email, profile, aws.cognito.signin.user.admin]
       CallbackURLs: !Ref AppUrls
       LogoutURLs: !Ref AppUrls
-      SupportedIdentityProviders: !If [HasGoogle, [COGNITO, Google], [COGNITO]]
+      SupportedIdentityProviders: !If [HasGoogle, [COGNITO, !Ref GoogleProvider], [COGNITO]]  # the Ref also makes Google exist first
       ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH, ALLOW_USER_SRP_AUTH]
       PreventUserExistenceErrors: ENABLED
       RefreshTokenValidity: 30
