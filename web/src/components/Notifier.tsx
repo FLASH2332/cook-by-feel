@@ -1,6 +1,8 @@
 // The bell in the top nav, popups for new notifications, and the upload bar. Mounted once in the nav.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { onOAuthReturn } from '../services/account'
+import { finishConnect } from '../services/calendar'
 import { uploads } from '../lib/uploads'
 import { fresh, listNotes, markRead, safeLink, type Note } from '../services/notifications'
 import './Notifier.css'
@@ -40,6 +42,8 @@ export function Notifier() {
     void tick()
     return () => { stop = true; clearTimeout(timer); document.removeEventListener('visibilitychange', wake) }
   }, [])
+
+  useEffect(() => onOAuthReturn('nylas', (p) => { nav('/calendar'); void finishConnect(p) }), [nav])   // Nylas returns to the home address
 
   useEffect(() => {
     if (!toasts.length) return

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { household, metric } from '../components/format'
 import { CalendarLinks } from '../components/CalendarLinks'
@@ -17,6 +17,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday:
 
 export default function Plan() {
   const { id = '' } = useParams()
+  const [q] = useSearchParams()   // ?date=&servings=&festival= from a calendar reminder
   const [festivals, setFestivals] = useState<Festival[]>([])
   const [festival, setFestival] = useState('')
   const [servings, setServings] = useState(18)
@@ -31,8 +32,11 @@ export default function Plan() {
   useEffect(() => {
     api.festivals().then((fs) => {
       setFestivals(fs)
-      const f = fs.find((x) => x.name === 'Thai Pongal') ?? fs[0]
+      const f = fs.find((x) => x.id === q.get('festival')) ?? fs.find((x) => x.name === 'Thai Pongal') ?? fs[0]
       if (f) pick(f)
+      const d = q.get('date'), n = Number(q.get('servings'))
+      if (d && /^\d{4}-\d\d-\d\d$/.test(d)) { setDate(d); if (!q.get('festival')) setFestival('') }
+      if (Number.isInteger(n) && n >= 1 && n <= 500) setServings(n)
     }).catch((e: Error) => setError(e.message))
   }, [])
 
