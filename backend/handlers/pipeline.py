@@ -2,7 +2,7 @@
 functions."""
 import json
 import os
-import subprocess
+import re
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,6 +15,7 @@ from andaaz.references import prefetch as prefetch_references
 from handlers import bedrock, notify_store
 from handlers.identity import owner_of
 from handlers.models import client as _model_client
+from media.app import ffmpeg
 
 
 def watch_with_resplit(path, chunk_start: float, chunk_end: float, watch, split) -> tuple[list[dict], bool]:
@@ -135,8 +136,7 @@ def observe(client, video: Path, start_s: float, end_s: float, tmp: str) -> tupl
     def split(path, at):
         halves = Path(tmp) / "a.mp4", Path(tmp) / "b.mp4"
         for out, cut in zip(halves, (["-t", str(at)], ["-ss", str(at)])):
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *cut, "-i", str(path),
-                            "-c:v", "libx264", "-preset", "veryfast", "-c:a", "aac", str(out)], check=True)
+            ffmpeg(*cut, "-i", path, "-c:v", "libx264", "-preset", "veryfast", "-c:a", "aac", out)
         return halves
 
     def look(path, length):
@@ -194,7 +194,13 @@ def merge(event, context):
 
 
 def fail(event, context):
-    error = event.get("error") or {}
+    """Mark a recipe FAILED with the failing step's message. Called by the state machine's MarkFailed, and by an
+    EventBridge rule when an execution ends without reaching it (States.DataLimitExceeded and States.Runtime
+    can't be caught); then the recipe is only marked if it is still PROCESSING."""
+    ended = event.get("detail")
+    rid = ended["name"] if ended else event["id"]
+    error = {"Error": ended.get("error") or ended["status"], "Cause": ended.get("cause") or ""} if ended \
+        else event.get("error") or {}
     print(error)
     # Name the failing step's error, so a failed run can be fixed without digging through logs.
     cause = str(error.get("Cause") or "")
@@ -202,8 +208,12 @@ def fail(event, context):
         cause = json.loads(cause).get("errorMessage", cause)
     except ValueError:
         pass
-    detail = f" ({error.get('Error', 'Error')}: {cause[:200]})" if error else ""
+    if tool := re.match(r"Command '\[.?'([^']+)'", cause):   # a bare CalledProcessError: its command line says nothing to a cook
+        cause = f"{os.path.basename(tool[1])} could not process the file; it may be damaged or not a video"
+    # Keep the end: for ffmpeg errors the reason is last, the head only says which command ran.
+    detail = f" ({error.get('Error', 'Error')}: {cause if len(cause) <= 240 else cause[:40] + ' ... ' + cause[-195:]})" if error else ""
     store = _store()
-    store.update(event["id"], status="FAILED", stage=f"We could not read this video{detail}. Please try another one.")
-    notify_store.recipe_outcome(store, event["id"], None, False)
+    if not ended or store.claim(rid, old="PROCESSING", new="FAILED"):
+        store.update(rid, status="FAILED", stage=f"We could not read this video{detail}. Please try another one.")
+        notify_store.recipe_outcome(store, rid, None, False)
     return {}

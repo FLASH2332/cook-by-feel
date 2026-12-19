@@ -118,6 +118,7 @@ export default function App() {
         <Route path="/groceries" element={<Groceries />} />
         <Route path="/cook-many" element={<CookMany />} />
         <Route path="/cook-many/run" element={<CookManyRun />} />
+        <Route path="*" element={<main><h1>Page not found</h1><p><Link to="/">Back to the start</Link></p></main>} />
       </Routes>
     </HashRouter></Auth>
   )

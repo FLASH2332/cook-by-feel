@@ -19,7 +19,7 @@ def _rescue(rid, item, store, event):
     problem, lang, step_id = body.get("problem"), body.get("lang", "en"), body.get("stepId")
     if not isinstance(problem, str) or not 0 < len(problem.strip()) <= MAX_PROBLEM:
         return _error(400, f"Say what went wrong in up to {MAX_PROBLEM} characters")
-    if lang not in rescue.NOTE:
+    if not isinstance(lang, str) or lang not in rescue.NOTE:
         return _error(400, "lang must be en, hi or ta")
     if not item["recipe"]:
         return _error(409, "The recipe is not ready yet")

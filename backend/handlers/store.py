@@ -56,12 +56,12 @@ class Store:
             raise
         return {"size": r["ContentLength"], "etag": r["ETag"].strip('"')}
 
-    def claim(self, rid: str, old: str = "UPLOADING") -> bool:
+    def claim(self, rid: str, old: str = "UPLOADING", new: str = "PROCESSING") -> bool:
         try:
             self.table.update_item(
                 Key=_meta(rid), UpdateExpression="SET #s = :new",
                 ConditionExpression="#s = :old", ExpressionAttributeNames={"#s": "status"},
-                ExpressionAttributeValues={":new": "PROCESSING", ":old": old})
+                ExpressionAttributeValues={":new": new, ":old": old})
             return True
         except self.table.meta.client.exceptions.ConditionalCheckFailedException:
             return False

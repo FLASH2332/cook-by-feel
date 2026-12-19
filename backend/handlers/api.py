@@ -1,6 +1,7 @@
 """HTTP API: create a recipe, start processing it, read it back."""
 import json
 import os
+import traceback
 import uuid
 
 from andaaz import credits, limits
@@ -45,9 +46,14 @@ def can_edit(user: dict | None, item: dict) -> bool:
 
 
 def _process(rid: str, item: dict, store) -> dict:
+    if item["status"] != "UPLOADING":   # also a live session, which has no upload to look for
+        return _error(409, "This video is already being processed" if item["status"] == "PROCESSING"
+                      else "This recipe has no upload waiting to be processed")
     uploaded = store.head(item["upload_key"])
     if not uploaded:
         return _error(409, "The video has not finished uploading")
+    if uploaded["size"] == 0:
+        return _error(400, "The uploaded file is empty. Please upload the video again")
     if uploaded["size"] > limits.max_upload_mb() * 1024 * 1024:
         return _error(400, f"Videos can be up to {limits.max_upload_mb()} MB")
     if not store.claim(rid):
@@ -90,18 +96,19 @@ ANY_USER = {"POST /recipes/{id}/chat", "POST /recipes/{id}/assist", "POST /recip
             "POST /recipes/{id}/together", "POST /recipes/{id}/check-dish", "POST /recipes/{id}/look"}
 
 
-def _or_busy(reply) -> dict:
-    """The reply, or a plain "try again" when the model provider is overloaded or down."""
-    try:
-        return reply()
-    except Exception as e:
-        if type(e).__name__ != "ThrottlingException":   # one name for every provider, see openai_compat
-            raise
-        print(f"[model] {e}")
-        return _error(503, "The AI service is busy or down just now. Please try again in a minute.")
-
-
 def handler(event, context, store=None):
+    """Routes the request. Whatever goes wrong inside, the answer is JSON with an "error" the web app can show
+    (a Lambda crash would give API Gateway's plain-text 500 instead)."""
+    try:
+        return _route(event, store)
+    except Exception as e:
+        print(f"[api] {event.get('routeKey')} failed: {e!r}\n{traceback.format_exc()}", flush=True)
+        if type(e).__name__ == "ThrottlingException":   # the model's API kept saying "slow down"
+            return _error(503, "The model is busy right now. Please try again in a minute.")
+        return _error(500, "Something went wrong on our side. Please try again.")
+
+
+def _route(event, store):
     if store is None:
         from handlers.store import Store
         store = Store()
@@ -111,10 +118,17 @@ def handler(event, context, store=None):
     if checked and not user:
         return _error(401, "Please sign in again" if (event.get("headers") or {}).get("authorization")
                       else "Sign in, or use the app as a guest")
+    if route.startswith(("POST ", "PATCH ")):   # every route reads its body as an object; "[]", "5" or "null" are not
+        try:
+            valid = isinstance(json.loads(event.get("body") or "{}"), dict)
+        except ValueError:
+            valid = False
+        if not valid:
+            return _error(400, "Body must be a JSON object")
     if route in OTHER_ROUTES:
         if checked and guests.over_limit(store, user, route):
             return _error(429, guests.MESSAGE)
-        return _or_busy(lambda: OTHER_ROUTES[route](event, store))
+        return OTHER_ROUTES[route](event, store)
     if route not in RECIPE_ROUTES:
         return _error(404, "Not found")
     rid = (event.get("pathParameters") or {}).get("id", "")
@@ -125,7 +139,7 @@ def handler(event, context, store=None):
         return _error(403, "Only the person who added this recipe can change it")
     if checked and guests.over_limit(store, user, route):
         return _error(429, guests.MESSAGE)
-    return _or_busy(lambda: RECIPE_ROUTES[route](rid, item, store, event))
+    return RECIPE_ROUTES[route](rid, item, store, event)
 
 
 from handlers import plan_routes  # noqa: E402

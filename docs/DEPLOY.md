@@ -16,6 +16,7 @@ Region `us-east-1`, stack `andaaz`. Account facts: `docs/account-probe.md` (Paid
 ## 0. Prerequisites (your Windows machine)
 AWS CLI v2 signed in (`aws login` or SSO), SAM CLI, Docker Desktop running, uv, Node ≥ 22.12, PowerShell.
 Set a **budget alarm first** (Billing → Budgets → $10 and $30). The first build pushes a ~5 GB image to ECR (takes a while).
+The deploy script uses the AWS CLI profile named `andaaz`. Configure and verify it before deploying, for example with `aws configure --profile andaaz` (or your usual SSO login flow for that profile) and `aws sts get-caller-identity --profile andaaz`.
 
 ## 1. `.env` (repo root, never commit)
 Gemini:
@@ -102,6 +103,11 @@ See the cost table in the previous deploy message / `docs/ARCHITECTURE.md`: idle
 | Camera doesn't start in live mode | Needs HTTPS (use the Amplify URL, not `http://`) |
 | Chat/pantry/assist returns 503 | Model slower than 29 s (API Gateway cap) |
 | Docker build fails or is very slow | Docker Desktop memory ≥ 8 GB, disk ≥ 20 GB free |
+
+## 8b. After a deploy, check the new pieces
+- **EventBridge rule on the Fail function** (new): if a run ends without a message in the recipe, check CloudWatch for the Fail function; the rule's event field names are unverified.
+- A failed video now shows ffmpeg's reason in the status text (`We could not read this video (RuntimeError: ffmpeg failed ...)`).
+- Use `FAKE_MODEL_MODE` only locally; on AWS the same bad-reply cases are covered by the parser and one retry.
 
 ## 9. Tear down
 Empty the bucket, then `sam delete --stack-name andaaz`; delete the ECR repository `andaaz/preparefunction` and the SAM artifacts bucket (`andaaz-sam-artifacts-<account>`). The Amplify app is deleted in its console.

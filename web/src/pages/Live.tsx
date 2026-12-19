@@ -131,7 +131,7 @@ export default function Live() {
     await lastSegment.current
     await pump(id!)
     stream?.getTracks().forEach((t) => t.stop())
-    await api.finishLive(id!)
+    try { await api.finishLive(id!) } catch (e) { setError(`${(e as Error).message}. Tap to try again.`); return setFinishing('no') }
     nav(`/recipe/${id}`)
   }
 
@@ -171,6 +171,7 @@ export default function Live() {
       {q && <LiveQuestion key={q.id} q={q} stream={stream!} onAnswer={(a) => answer(q, a)}
         onLater={() => { setLater((l) => [...l, q.id]); api.laterLive(id!, q.id).catch(() => {}) }} />}
 
+      {error && <p className="error" role="alert">{error}</p>}
       <button className={`live-finish${finishing === 'confirm' ? ' is-confirm' : ''}`} onClick={finish}
         disabled={finishing === 'yes'}>
         {finishing === 'yes' ? 'Sending the last piece…' : finishing === 'confirm' ? 'Tap again to finish' : 'Finished cooking'}

@@ -7,7 +7,9 @@ It recognises each Andaaz prompt by its opening words and answers in the right J
 the same for every video: this tests the plumbing and the UI, not the model.
 """
 import json
+import os
 import re
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 STEP = {"text_hi": "", "text_ta": ""}
@@ -136,18 +138,30 @@ def sous_chef(system: str, messages: list[dict]) -> dict:
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+        mode = os.environ.get("FAKE_MODEL_MODE", "")   # failure paths: garbage, empty, two_json_blocks, slow, error500
+        if mode == "slow":
+            time.sleep(8)
+        if mode == "error500":
+            return self.reply(500, b'{"error":"boom"}')
+        if mode in ("garbage", "empty") and not body.get("tools"):
+            message = {"role": "assistant", "content": "I cannot help with that." if mode == "garbage" else ""}
+            return self.reply(200, json.dumps({"choices": [{"finish_reason": "stop", "message": message}]}).encode())
         if body.get("tools"):
             message = sous_chef(body["messages"][0]["content"], body["messages"][1:])
         else:
             texts = [p["text"] for p in body["messages"][-1]["content"] if p.get("type") == "text"]
             # The Andaaz prompt is the last text part (video frames come first).
-            message = {"role": "assistant", "content": json.dumps(answer(texts[-1] if texts else ""), ensure_ascii=False)}
+            text = json.dumps(answer(texts[-1] if texts else ""), ensure_ascii=False)
+            message = {"role": "assistant", "content": text + "\n" + text if mode == "two_json_blocks" else text}
         out = json.dumps({"choices": [{"finish_reason": "tool_calls" if message.get("tool_calls") else "stop",
                                        "message": message}]})
-        self.send_response(200)
+        self.reply(200, out.encode())
+
+    def reply(self, status, data):
+        self.send_response(status)
         self.send_header("content-type", "application/json")
         self.end_headers()
-        self.wfile.write(out.encode())
+        self.wfile.write(data)
 
     def log_message(self, fmt, *args):
         pass

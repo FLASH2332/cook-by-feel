@@ -6,7 +6,7 @@ import uuid
 
 from andaaz import credits, live
 from handlers.api import _error, _reply
-from handlers.ask_routes import audio_upload
+from handlers.ask_routes import answer_fields, audio_upload
 from handlers.identity import current_user
 
 MAX_SEGMENTS = 40   # about 30-40 minutes of cooking
@@ -52,7 +52,10 @@ def _segment_url(rid, item, store, event):
 
 
 def _segment_done(rid, item, store, event):
-    index = int((event.get("pathParameters") or {}).get("index", "-1"))
+    given = (event.get("pathParameters") or {}).get("index", "")
+    if not (given.isascii() and given.isdigit()):
+        return _error(400, "Segment index must be a number")
+    index = int(given)
     name = json.loads(item["live"]).get("files", {}).get(str(index))
     if not name or not store.head(f"live/{rid}/{name}"):
         return _error(409, "The segment has not finished uploading")
@@ -85,7 +88,7 @@ def _answer_audio(rid, item, store, event):
 
 def _answer(rid, item, store, event):
     body = _body(event)
-    qid, text, audio_key = body.get("questionId", ""), (body.get("text") or "").strip(), body.get("audioKey")
+    qid, text, audio_key = body.get("questionId", ""), *answer_fields(body)
     if audio_key and not audio_key.startswith(f"answers/{rid}/{qid}."):
         return _error(400, "Unknown recording")
     if not text and not (audio_key and store.head(audio_key)):

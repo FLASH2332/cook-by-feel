@@ -1,6 +1,7 @@
 """Model calls: read a video chunk, merge observations with the transcript, and Ask Paati prompts."""
 import json
 import os
+import re
 from typing import Any
 
 from andaaz.answers import UNITS, amount_from_reply
@@ -82,11 +83,38 @@ def _converse(client, model_id: str, content: list[dict], max_tokens: int) -> tu
     return text, response["stopReason"] == "max_tokens"
 
 
-def _json(text: str) -> Any:
-    start, end = text.find("{"), text.rfind("}")
-    if start < 0 or end < start:
-        raise ValueError("Model did not return JSON")
-    return json.loads(text[start:end + 1])
+_THINK = re.compile(r"<think>.*?</think>", re.S)
+_TRAILING_COMMA = re.compile(r",\s*([}\]])")
+
+
+def _scan(text: str, strict: bool) -> list | None:
+    """Complete top-level JSON objects in `text`, in order. With `strict`, None if an object can't be parsed."""
+    found, i, decoder = [], 0, json.JSONDecoder()
+    while (i := text.find("{", i)) >= 0:
+        try:
+            obj, i = decoder.raw_decode(text, i)
+            found.append(obj)
+        except ValueError:
+            if strict:
+                return None
+            i += 1
+    return found
+
+
+def _objects(text: str) -> list[dict]:
+    """Every JSON object in a model reply. Models wrap JSON in prose or code fences, add <think> text, send one
+    object per line, or leave a trailing comma; none of that should lose the answer."""
+    text = _THINK.sub("", text)
+    found = _scan(text, True) or _scan(_TRAILING_COMMA.sub(r"\1", text), True) or _scan(text, False) or []
+    return [o for o in found if isinstance(o, dict)]
+
+
+def _json(text: str, *want: str) -> Any:
+    """The first JSON object in the reply that has one of the `want` keys (else simply the first object)."""
+    objects = _objects(text)
+    if not objects:
+        raise ValueError(f"Model did not return JSON: {text[:300]!r}")
+    return next((o for o in objects if any(k in o for k in want)), objects[0])
 
 
 def watch_chunk(client, model_id: str, video: bytes, length_s: float) -> dict:
@@ -96,7 +124,9 @@ def watch_chunk(client, model_id: str, video: bytes, length_s: float) -> dict:
     ], max_tokens=4000)
     if truncated:
         return {"observations": [], "resplit": True}
-    observations = _json(text).get("observations", [])
+    observations = []
+    for o in _objects(text):   # one block, several blocks, or one bare observation per block
+        observations += o["observations"] if isinstance(o.get("observations"), list) else ([o] if "start_s" in o or "what" in o else [])
     return {"observations": [o for o in observations if isinstance(o, dict)], "resplit": False}
 
 
@@ -127,7 +157,7 @@ def merge(client, model_id: str, observations: list, segments: list, duration_s:
                                     max_tokens=int(os.environ.get("MERGE_RETRY_MAX_TOKENS", "16000")))
     if truncated:
         raise ValueError("The merged recipe was cut off by the model's output limit")
-    return {**_json(text), "duration_s": duration_s}
+    return {**_json(text, "steps", "ingredients", "title"), "duration_s": duration_s}
 
 
 LANGUAGES = {"en": "English", "hi": "Hindi (Devanagari script)", "ta": "Tamil (Tamil script)"}
@@ -169,7 +199,7 @@ def answer_follower(client, model_id: str, question: str, lang: str, recipe: dic
         recipe=json.dumps(recipe, ensure_ascii=False), segments=json.dumps(segments, ensure_ascii=False),
         observations=json.dumps(observations, ensure_ascii=False), question=json.dumps(question, ensure_ascii=False))
     text, _ = _converse(client, model_id, [{"text": prompt}], max_tokens=600)
-    return _json(text)
+    return _json(text, "answer", "citations")
 
 LIVE_QUESTIONS_PROMPT = """A grandmother is cooking an Indian dish right now and the camera is recording.
 She measures by eye and speaks Tamil, Hindi and English. Someone will later cook from this recording.
@@ -215,14 +245,14 @@ def live_questions(client, model_id: str, observations: list, segments: list, al
     text, truncated = _converse(client, model_id, [{"text": prompt}], max_tokens=1500)
     if truncated:
         return []
-    return [q for q in _json(text).get("questions", []) if isinstance(q, dict)][:limit]
+    return [q for q in _json(text, "questions").get("questions", []) if isinstance(q, dict)][:limit]
 
 
 def parse_answer(client, model_id: str, question: dict, answer_text: str) -> dict:
     """Her words as an Amount fragment; unparseable answers keep her words and leave min/max None."""
     prompt = PARSE_ANSWER_PROMPT.format(question=question["text_en"], answer=answer_text, units=", ".join(UNITS))
     text, truncated = _converse(client, model_id, [{"text": prompt}], max_tokens=300)
-    return amount_from_reply({} if truncated else _json(text), answer_text)
+    return amount_from_reply({} if truncated else _json(text, "understood"), answer_text)
 
 
 # Pantry from a photo: the model lists what it sees and suggests variations; andaaz.pantry decides.
@@ -258,7 +288,7 @@ def pantry_items(client, model_id: str, jpeg: bytes) -> list[dict]:
     ], max_tokens=1500)
     if truncated:
         raise ValueError("The pantry list was cut off by the model's output limit")
-    return [i for i in _json(text).get("items", []) if isinstance(i, dict)]
+    return [i for i in _json(text, "items").get("items", []) if isinstance(i, dict)]
 
 
 def pantry_variations(client, model_id: str, recipe: dict, pantry: list[str], missing: list[str]) -> list[dict]:
@@ -267,7 +297,7 @@ def pantry_variations(client, model_id: str, recipe: dict, pantry: list[str], mi
     prompt = VARIATIONS_PROMPT.format(recipe=json.dumps(brief, ensure_ascii=False),
                                       pantry=", ".join(pantry), missing=", ".join(missing) or "nothing")
     text, truncated = _converse(client, model_id, [{"text": prompt}], max_tokens=800)
-    return [] if truncated else [v for v in _json(text).get("variations", []) if isinstance(v, dict)][:3]
+    return [] if truncated else [v for v in _json(text, "variations").get("variations", []) if isinstance(v, dict)][:3]
 
 
 # sous-chef: the cook-along agent loop, one model step per request. The tools are the phone's UI (registered in
@@ -399,12 +429,12 @@ def _sous_message(client, model_id: str, system: str, messages: list[dict], tool
                                system=[{"text": system + TOOLS_AS_TEXT.format(tools=listing)}])
     text = "".join(b.get("text", "") for b in response["output"]["message"]["content"])
     try:
-        raw = _json(text)
+        raw = _json(text, "calls", "say")
     except ValueError:
         raw = {"say": text, "calls": []}
     calls = [c for c in raw.get("calls") or [] if isinstance(c, dict) and isinstance(c.get("name"), str)]
     return {"role": "assistant", "content": [{"text": str(raw.get("say") or "")}] + [
-        {"toolUse": {"toolUseId": f"text_{len(messages)}_{n}", "name": c["name"], "input": c.get("input") or {}}}
+        {"toolUse": {"toolUseId": f"text_{len(messages)}_{n}", "name": c["name"], "input": c["input"] if isinstance(c.get("input"), dict) else {}}}
         for n, c in enumerate(calls)]}
 
 
@@ -441,7 +471,7 @@ def rescue_options(client, model_id: str, problem: str, lang: str, recipe: dict,
         focus=f"They are on step {step['id']}: {step['text_en']}\n" if step else "",
         options=json.dumps([{k: o[k] for k in keep} for o in candidates], ensure_ascii=False))
     text, _ = _converse(client, model_id, [{"text": prompt}], max_tokens=700)
-    return _json(text)
+    return _json(text, "options", "picks", "choices")
 
 
 DISH_PROMPT = """A cook is making {title} and took a photo of their dish at this step. Compare it with the step.
@@ -473,4 +503,4 @@ def check_dish(client, model_id: str, jpeg: bytes, frame: bytes | None, recipe: 
     text, truncated = _converse(client, model_id, [*content, {"text": prompt}], max_tokens=700)
     if truncated:
         raise ValueError("The answer was cut off")
-    return _json(text)
+    return _json(text, "verdict")

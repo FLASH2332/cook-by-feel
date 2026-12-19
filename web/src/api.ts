@@ -59,6 +59,9 @@ export class ApiError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status }
 }
 
+// fetch rejects with a bare "Failed to fetch" when the phone is offline or the API is unreachable.
+const offline = () => new ApiError(0, 'No connection to Andaaz. Check your internet and try again.')
+
 export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   // Signed in: the access token (renewed if it ran out). Otherwise a guest id. A stored app key still works.
   const token = await bearer().catch(() => { throw new ApiError(401, SIGN_IN_AGAIN) })
@@ -68,7 +71,7 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
     headers: { 'content-type': 'application/json', ...(key && { 'x-andaaz-key': key }),
       ...(token ? { authorization: `Bearer ${token}` } : { 'x-guest-id': guestId() }) },
     body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  }).catch(() => { throw offline() })
   const data = await res.json().catch(() => ({}))
   if (res.status === 401 && token) { signInNeeded(); throw new ApiError(401, SIGN_IN_AGAIN) }
   if (!res.ok) throw new ApiError(res.status, data.error ?? `Request failed (${res.status})`)
@@ -76,7 +79,7 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
 }
 
 async function put(url: string, blob: Blob) {
-  const res = await fetch(url, { method: 'PUT', body: blob })
+  const res = await fetch(url, { method: 'PUT', body: blob }).catch(() => { throw offline() })
   if (!res.ok) throw new Error(`Upload failed (${res.status})`)
 }
 

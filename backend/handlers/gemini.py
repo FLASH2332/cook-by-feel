@@ -51,9 +51,12 @@ class GeminiClient:
                 if e.code not in (429, 500, 503):
                     detail = e.read().decode(errors="replace")[:500]
                     raise RuntimeError(f"Gemini returned {e.code}: {detail}") from None
-                if wait is None:
-                    raise ThrottlingException(f"Gemini returned {e.code} after {len(RETRY_WAITS_S)} retries") from None
-                self.sleep(wait)
+                problem = f"returned {e.code}"
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:   # the network dropped, or no answer in time
+                problem = f"could not be reached ({getattr(e, 'reason', e)})"
+            if wait is None:
+                raise ThrottlingException(f"Gemini {problem} after {len(RETRY_WAITS_S)} retries") from None
+            self.sleep(wait)
 
     def converse(self, modelId: str, messages: list[dict], inferenceConfig: dict, system: list[dict] | None = None,
                  toolConfig: dict | None = None) -> dict:
@@ -76,7 +79,7 @@ class GeminiClient:
         reply = self._post(modelId, body)
         candidates = reply.get("candidates") or []
         if not candidates:
-            reason = (reply.get("promptFeedback") or {}).get("blockReason", "unknown reason")
+            reason = (reply.get("promptFeedback") or {}).get("blockReason") or str(reply.get("error") or "unknown reason")[:200]
             raise ValueError(f"Gemini gave no answer ({reason})")
         parts = (candidates[0].get("content") or {}).get("parts") or []
         content = [{"text": "".join(p.get("text", "") for p in parts if not p.get("thought"))}]

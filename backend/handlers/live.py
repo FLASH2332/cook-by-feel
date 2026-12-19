@@ -82,9 +82,13 @@ def segment(event, context):
     _, state = store.mutate_live(rid, record)
     if info.get("failed") or store.get(rid)["status"] != "LIVE":
         return {}
-    observations, speech = _so_far(store, state)
-    already = [q["text_en"] for q in state.get("questions", [])]
-    candidates = bedrock.live_questions(_model_client(), os.environ["TEXT_MODEL_ID"], observations, speech, already)
+    try:   # questions are a bonus: a model hiccup here must not make Lambda re-run the whole segment
+        observations, speech = _so_far(store, state)
+        already = [q["text_en"] for q in state.get("questions", [])]
+        candidates = bedrock.live_questions(_model_client(), os.environ["TEXT_MODEL_ID"], observations, speech, already)
+    except Exception as e:
+        print(f"segment {index}: no questions this time: {e!r}")
+        return {"questions": 0}
     store.mutate_live(rid, lambda s: live.add(s, candidates, time.time()))
     return {"questions": len(candidates)}
 
@@ -94,8 +98,8 @@ def stitch(event, context):
     from media.app import concat
     store, rid = _store(), event["id"]
     state = json.loads(store.get(rid)["live"])
-    if set(map(str, state.get("uploaded", []))) - set(state.get("segments", {})) or live.pending_answers(state):
-        raise SegmentsPending(rid)
+    if set(map(str, state.get("uploaded", []))) - set(state.get("segments", {})) or live.pending_answers(state, time.time()):
+        raise SegmentsPending("Some parts of the recording are still being processed")
     store.update(rid, stage="Joining the recording")
     timeline = _timeline(state)
     if not timeline:

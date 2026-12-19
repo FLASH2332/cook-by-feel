@@ -5,7 +5,7 @@
   --ink: #2b2118;         /* roasted cumin */
   --muted: #7a6a58;
   --turmeric: #e3a018;    /* primary accent */
-  --brass: #b9832f;
+  --brass: #8a5d12;
   --leaf: #2f6b3a;        /* confirmed / good */
   --chilli: #b3361f;      /* warnings, allergens */
   --line: #eadfcd;
@@ -245,7 +245,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 .cook-aloud { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
 .cook-aloud input { width: 20px; height: 20px; accent-color: var(--leaf); }
 .kolam li { position: relative; }
-.kolam li button { position: absolute; inset: -12px; min-height: 0; border: 0; background: none; padding: 0; border-radius: 50%; }
+.kolam li button { position: absolute; inset: -16px; min-height: 0; border: 0; background: none; padding: 0; border-radius: 50%; }
 .kolam li.is-gather { border-radius: 4px; }
 .cook-text-small { font-size: clamp(26px, 6vw, 34px); }
 .cook-dish { margin-left: 8px; font-family: var(--font-body); background: var(--turmeric); color: var(--ink); font-weight: 700; }
