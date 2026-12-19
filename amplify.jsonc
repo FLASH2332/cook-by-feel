@@ -1,9 +1,10 @@
 {
   "name": "andaaz",
-  // Repo-root config: the web app lives in web/. Paths are relative to this file.
+  // The web app lives in web/. Amplify may run these from the repo root or from web/
+  // (when the app root is set to web), so cd only if web/ exists below the current folder.
   "deploy": {
-    "install": "cd web && npm ci",
-    "build": "cd web && npm run build",
+    "install": "if [ -d web ]; then cd web; fi && npm ci",
+    "build": "if [ -d web ]; then cd web; fi && npm run build",
     "output_directory": "web/dist"
   },
   "spa_fallback": "/index.html"

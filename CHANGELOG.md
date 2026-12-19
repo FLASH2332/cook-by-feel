@@ -213,3 +213,8 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 - The preview deployment failed again with `BUILD_CONFIG_NOT_FOUND`. Amplify reads `amplify.jsonc` from the app root, and the app root is the repo root unless set to `web`.
 - Added a repo-root `amplify.jsonc` that builds from `web/` (`cd web && npm ci`, `cd web && npm run build`, output `web/dist`). `web/amplify.jsonc` stays for an app root of `web`.
 - Not verified: no deployment has run with this file yet.
+
+## Amplify build runs from web/ (Dec 19)
+- Preview deployment failed at `cd web && npm ci` with "No such file or directory": the build ran inside `web/` (app root `web`), not the repo root.
+- Root `amplify.jsonc` commands now `cd web` only if `web/` exists, so they work from either folder.
+- Not verified: the output folder `web/dist` is relative to the config file's folder; if the publish step cannot find the output, set the app's output directory to `dist`.
