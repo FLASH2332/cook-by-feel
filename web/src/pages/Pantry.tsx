@@ -2,21 +2,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import { base64Of, toJpeg } from '../lib/photo'
 import type { PantryResult } from '../types'
 import './Pantry.css'
-
-const MAX_SIDE = 1280   // big enough to read packet labels, small enough to send (well under 3 MB)
-
-// Downscale in the browser with a canvas, so phone photos (5–15 MB) fit the API's limit.
-async function toJpeg(file: File): Promise<string> {
-  const img = await createImageBitmap(file)
-  const k = Math.min(1, MAX_SIDE / Math.max(img.width, img.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(img.width * k)
-  canvas.height = Math.round(img.height * k)
-  canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
-  return canvas.toDataURL('image/jpeg', 0.82)
-}
 
 export default function Pantry() {
   const [preview, setPreview] = useState<string | null>(null)
@@ -30,7 +18,7 @@ export default function Pantry() {
     try {
       const url = await toJpeg(file)
       setPreview(url)
-      setResult(await api.pantry(url.slice(url.indexOf(',') + 1)))
+      setResult(await api.pantry(base64Of(url)))
     } catch (e) {
       setError((e as Error).message)
     } finally {

@@ -14,6 +14,8 @@ import { isTogetherPlan } from '../lib/planParam'
 import { cookProgress } from '../lib/togetherRun'
 import { SafeSwaps } from '../components/Swaps'
 import { CookFeedback } from '../components/Feedback'
+import { CheckButton, HelpSheets, HowButton } from '../components/CookHelp'
+import { swapsText } from '../lib/sousChef/swaps'
 import { clock as videoClock } from '../components/format'
 import { forDish } from '../lib/dishes'
 import type { CookAction, Panel } from '../lib/cookActions'
@@ -191,13 +193,14 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
   // The sous-chef's handle: always reads the latest render (and the session as of the last action).
   const snapshot = () => ({ ...cookState(id, lang, sessionRef.current, steps, plan, Date.now(), (s) => textIn(s, lang),
     `${t(lang, 'gather')}: ${view?.ingredients.map((x) => x.name).join(', ')}`), read_aloud: aloud && lang !== 'ta' })
-  const latest = useRef({ run, state: snapshot, plan, steps, pictures, ask, playVideo, rescue })
-  useEffect(() => { latest.current = { run, plan, state: snapshot, steps, pictures, ask, playVideo, rescue } })
+  const swaps = (name: string) => (view ? swapsText(view, name) : 'The recipe is not loaded yet.')
+  const latest = useRef({ run, state: snapshot, plan, steps, pictures, ask, playVideo, rescue, swaps })
+  useEffect(() => { latest.current = { run, plan, state: snapshot, steps, pictures, ask, playVideo, rescue, swaps } })
   const controller = useMemo<CookControllerApi>(() => ({
     state: () => latest.current.state(), run: (a) => latest.current.run(a), plan: () => latest.current.plan, setPlan,
     steps: () => latest.current.steps.map((x) => x.step), playVideo: (s) => latest.current.playVideo(s),
     pictures: (q) => latest.current.pictures(q), ask: (q) => latest.current.ask(q),
-    rescue: (p) => latest.current.rescue(p),
+    rescue: (p) => latest.current.rescue(p), swaps: (n) => latest.current.swaps(n),
   }), [])
   useEffect(() => (started ? registerTools(cookTools(controller)) : undefined), [started, controller])
 
@@ -267,6 +270,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
   ) : !step ? (
     <section className="cook-end">
       <h1>{t(lang, 'servedWarm')}</h1>
+      <CheckButton lang={lang} />
       <CookFeedback recipe={view} />
       <Link className="btn-link" to={`/recipe/${id}`}>{view.title}</Link>
     </section>
@@ -303,6 +307,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
         )}
         <button className="timer-new" onClick={() => setPanel('timers')}>+ {t(lang, 'newTimer')}</button>
       </div>
+      <div className="help-row"><HowButton step={step} utensils={view.utensils} lang={lang} /><CheckButton lang={lang} /></div>
       {step.ingredient_ids.length > 0 && (
         <section className="cook-ings">
           <h2>{t(lang, 'youNeed')}</h2>
@@ -373,6 +378,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
           </div>
         </main>
 
+        <HelpSheets recipeId={id} step={step} lang={lang} onRescue={(p) => void rescue(p)} />
         {pics && <Sheet title={pics.q} onClose={() => setPics(null)} lang={lang}>
           <div className="cook-pics">{pics.refs.slice(0, 3).map((r) => (
             <figure key={r.url}><img src={r.thumb} alt={r.title} loading="lazy" /><figcaption>{r.author} · {r.license} <AiLabel kind="reference" lang={lang} /></figcaption></figure>))}
@@ -461,6 +467,7 @@ function CookCheckin({ step, recipeId, lang, phase, cues, onYes, onNotYet }: {
         <button className="btn-primary" onClick={onYes}>{t(lang, 'yes')}</button>
         <button onClick={onNotYet}>{t(lang, 'notYet')}</button>
       </div>
+      <CheckButton lang={lang} />
       {phase === 'wait' && (
         <>
           <p className="checkin-wait">{t(lang, 'waitMore')}</p>

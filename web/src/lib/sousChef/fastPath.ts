@@ -24,6 +24,7 @@ export const norm = (s: string) => ` ${s.toLowerCase()
   .replace(/[.,!?।]/g, ' ').replace(/\s+/g, ' ').trim()} `
 
 const has = (text: string, re: string) => new RegExp(re, 'u').test(text)
+const POLITE = new Set(['please', 'now', 'ok', 'okay', 'again', 'karo', 'kar', 'do', 'dijiye', 'kijiye', 'pannunga', 'pannu', 'seyyungal', 'thanks', 'करो', 'कर', 'दो', 'दीजिए', 'कीजिए', 'செய்', 'செய்யுங்கள்', 'பண்ணு', 'பண்ணுங்கள்'])
 const FILLER = new Set(['the', 'my', 'a', 'that', 'this', 'please', 'timer', 'टाइमर', 'டைமர்', 'for', 'ka', 'ki', 'ke'])
 const cleanName = (s: string | undefined) => s?.split(' ').filter((w) => w && !FILLER.has(w)).join(' ') || undefined
 
@@ -69,16 +70,19 @@ export function matchFast(said: string): CookAction[] | null {
     ['cancel', '(cancel|delete|remove|clear|band|बंद|hatao|हटाओ|vendam|வேண்டாம்)'],
     ['start', '(start|begin|set|laga|lagao|लगाओ|shuru|शुरू|vai|வை|aarambi)'],
   ]
+  // Complete only when nothing but politeness follows: "start a timer I want to boil eggs" has no time, so the model decides.
   if (has(text, TIMER)) for (const [op, re] of OPS) {
-    if ((m = text.match(new RegExp(`${re} (?:the |my )?(?<name>.*?)\\s?${TIMER}`, 'u')) ?? text.match(new RegExp(`(?<name>.*?)\\s?${TIMER} (?:ko )?${re}`, 'u'))))
-      return [{ type: 'timer', op, name: cleanName(m.groups!.name.trim()) }]
+    if ((m = text.match(new RegExp(`${re} (?:the |my )?(?<name>.*?)\\s?${TIMER}`, 'u')) ?? text.match(new RegExp(`(?<name>.*?)\\s?${TIMER} (?:ko )?${re}`, 'u')))) {
+      const rest = text.slice(m.index! + m[0].length).trim().split(' ').filter(Boolean)
+      return rest.every((w) => POLITE.has(w)) ? [{ type: 'timer', op, name: cleanName(m.groups!.name.trim()) }] : null
+    }
   }
 
   if (has(text, '(play|start|chalao|चलाओ|podu|போடு|dikhao).*(video|clip|वीडियो|வீடியோ)|(video|वीडियो|வீடியோ) (play|chalao|चलाओ|podu|போடு)'))
     return [{ type: 'video', op: 'play' }]
   if (has(text, '(pause|stop|roko|रोको|niruthu).*(video|clip|वीडियो|வீடியோ)|(video|वीडियो|வீடியோ) (pause|stop|roko|रोको)'))
     return [{ type: 'video', op: 'pause' }]
-  if (has(text, '(replay|again|phir se|dobara|marubadiyum).*(video|clip|वीडियो|வீடியோ)|(video|clip) (again|phir se|dobara)|show me how|kaise karte'))
+  if (has(text, '(replay|again|phir se|dobara|marubadiyum).*(video|clip|वीडियो|வீடியோ)|(video|clip) (again|phir se|dobara)|^ show me how( (it|this|that|she does it|paati does it|to do (it|this|that)))? $|^ (kaise karte|kaise karti) $'))
     return [{ type: 'video', op: 'replay' }]
 
   if ((m = text.match(/ (?:go to |goto |jump to )?(?:step|चरण|padi|படி) (\d+) /u))) return [{ type: 'goto_step', to: Number(m[1]) }]
@@ -113,4 +117,11 @@ export function yesNo(said: string): boolean | null {
 const WAKE = /\b(chef|sous|paati|patti|paatti|andaaz|helper|assistant|dost)\b|पाटी|பாட்டி/u
 const KITCHEN = /\b(timer|minutes?|step|burn\w*|smok\w*|stuck|help|wait|late|guests?|serve|serving|ready|done|leave|hurry|slow|deadline|salt|ghee|heat|flame|stove|recipe|ingredients?|jal|jala|namak|aanch|mehman|uppu|nei|adupu|mudinjiduchu)\b|जल|नमक|आँच|मेहमान|உப்பு|நெய்|அடுப்பு|தீ/u
 /** Worth sending to the model: addressed to the sous-chef, a question, or about the cooking. Kitchen chatter isn't. */
-export const addressed = (said: string) => WAKE.test(said.toLowerCase()) || QUESTION.test(said.toLowerCase()) || KITCHEN.test(said.toLowerCase())
+// A missing ingredient or a doubt is for the sous-chef too ("I don't have jaggery", "can I use honey instead").
+const DOUBT = new RegExp([
+  "\\b(don'?t have|do not have|haven'?t (got|any)|have no|i'?m out of|ran out of|run out of|running out of|out of \\w+|no more|(am|i'?m) missing)\\b",
+  "\\b(instead of|in place of|substitute|replace\\w*|swap\\w*|alternative|is it (ok|okay|fine|alright)|will it (work|do)|can i (use|skip|add|replace|leave|make|put)|show me|tell me|explain|how (to|do|can)|what (if|can|do)|why)\\b",
+  "nahi hai|nahin hai|nahi hain|khatam|ke bajay|ki jagah|chalega|chalegi|नहीं है|नहीं हैं|खत्म|खतम|की जगह|चलेगा|चलेगी",
+  "\\billa(i|ye)?\\b|theernthu|theerndhu|mudinjiduchu|pathila|badhila|iruntha|இல்லை|இல்ல|தீர்ந்து|முடிந்து|பதிலாக|ஆகுமா|சரியா",
+].join('|'), 'u')
+export const addressed = (said: string) => { const t = said.toLowerCase(); return WAKE.test(t) || QUESTION.test(t) || KITCHEN.test(t) || DOUBT.test(t) }

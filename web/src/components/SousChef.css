@@ -31,3 +31,8 @@
 .sous-type input { min-width: 0; }
 .sous-type button { padding: 0 16px; border: 0; background: var(--jaggery); color: var(--bg); font-weight: 600; }
 .sous-type button:disabled { opacity: 0.45; }
+.sous-sources { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+.sous-sources a { color: var(--ink); text-decoration: underline; }
+.sous-past { margin: 6px 0; }
+.sous-past ul { padding-left: 18px; margin: 6px 0; }
+.help-row { display: flex; flex-wrap: wrap; margin: 6px 0; }
