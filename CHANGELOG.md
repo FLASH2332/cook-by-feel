@@ -185,3 +185,11 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 - The count banner and the video no longer touch on wide screens.
 - The selected row (after Show proof) keeps its turmeric bar but its text now sits 16px clear of it instead of touching it.
 - Not yet checked: these changes in Large print and on a real phone; the in-app screenshot tool cropped phone-sized captures, so phone layout was checked by measuring element positions, not by eye.
+
+## Frontend revamp, UX sweep of the other pages (Dec 19)
+- Method: a script that looked for text touching the edge of a box and for filled boxes touching each other, run on 11 routes (the recipe page in all three tabs), plus screenshots at 1280px.
+- Ingredient rows: Swaps, See the frame, Show proof and edit now share one row (edit on the right) instead of a stack of four lines; an open swap panel takes its own full row.
+- Recipe header: the verified badge and "What is AI-written here?" sit on one row and keep a gap above the count banner.
+- Plan, Together and Planner: after Make the plan, the page scrolls to the result (it used to appear below the fold with no sign); smooth, or instant with reduced motion.
+- No findings on Home, Recipes, Upload, Family, Pantry, Cook or the plan result tables.
+- Not checked: Live and Ask (need a camera and a link), Pantry results (need a photo), Large print on these changes, phone-width views by eye (the screenshot tool crops them).

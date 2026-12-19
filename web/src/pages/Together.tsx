@@ -1,6 +1,6 @@
 // Cook together: several dishes on one timeline for a crew, with a lane per helper and per-helper links.
 // The form lives in the URL, so "?helper=Name" links recompute the same plan on the helper's phone.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import TogetherNow from '../components/TogetherNow'
@@ -37,6 +37,8 @@ export default function Together() {
   const [nowMs] = useState(() => Date.now())
   const [other, setOther] = useState('')
   const [plan, setPlan] = useState<TogetherPlan | null>(null)
+  const results = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (plan) results.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }) }, [plan])
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState('')
 
@@ -140,6 +142,7 @@ export default function Together() {
       {error && <p className="error" role="alert">{error}</p>}
 
       {plan && (<>
+        <div ref={results} className="results-anchor" />
         {plan.notices.map((n) => <p key={n} className="note">{n}</p>)}
         {plan.warnings.map((n) => <p key={n} className="note tg-warning">{n}</p>)}
         <div className="tg-start">

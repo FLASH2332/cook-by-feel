@@ -1,5 +1,5 @@
 // Weekly planner: put recently viewed recipes on days, then one calendar file and one shopping list for the week.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { CalendarLinks } from '../components/CalendarLinks'
@@ -24,6 +24,8 @@ export default function Planner() {
   const [festivals, setFestivals] = useState<Festival[]>([])
   const [plans, setPlans] = useState<{ entry: Entry; date: string; plan: Plan }[] | null>(null)
   const [errors, setErrors] = useState<string[]>([])
+  const results = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (plans?.length) results.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }) }, [plans])
   const [busy, setBusy] = useState(false)
   const recent: Recent[] = loadRecent()
   if (!recent.length && api.demo) recent.push({ id: 'demo-pongal', title: 'Sakkarai pongal' })
@@ -95,6 +97,7 @@ export default function Planner() {
       {errors.map((e) => <p key={e} className="error" role="alert">{e}</p>)}
 
       {plans && plans.length > 0 && (<>
+        <div ref={results} className="results-anchor" />
         <section>
           <h2>Shopping for the week</h2>
           <ul className="scaled">

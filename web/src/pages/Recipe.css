@@ -118,3 +118,16 @@
   .recipe-cta .more { order: 9; }
   .recipe-actions > .btn, .recipe-actions .export-menu { flex: 0 0 auto; }
 }
+
+/* An ingredient's small actions (swaps, frame, proof, edit) share one row instead of a tall stack. */
+.item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 4px; }
+.item-actions > .yours-line, .item-actions > .yours-note, .item-actions > .yours-form, .item-actions > .chip-adjusted,
+.item-actions > .swaps[open] { flex-basis: 100%; }
+.item-actions .link-btn, .item-actions .swaps summary { min-height: 36px; }
+.item-actions .swaps summary { font-weight: 500; text-decoration: underline; text-underline-offset: 3px; font-size: 0.9em; list-style-position: inside; }
+.item-actions .pencil { margin-left: auto; }
+
+/* Header: the verified badge and the AI explainer sit on one row with even spacing. */
+.recipe-head .verified { display: inline-block; margin: 8px 8px 16px 0; vertical-align: top; }
+.recipe-head .head-tools { display: inline-flex; margin: 8px 0 16px; vertical-align: top; }
+.recipe-head .head-tools .btn { min-height: 36px; }

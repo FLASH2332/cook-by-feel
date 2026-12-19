@@ -447,3 +447,4 @@ html.elder .cook-top { flex-wrap: wrap; }
   color: var(--ink); font-weight: 600; text-align: left; text-decoration: none; }
 .more-item:hover { background: var(--turmeric-wash); }
 .more-item[aria-pressed="true"] { color: var(--leaf); }
+.results-anchor { scroll-margin-top: calc(var(--header-h) + 8px); height: 0; }
