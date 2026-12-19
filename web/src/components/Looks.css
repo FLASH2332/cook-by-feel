@@ -5,3 +5,12 @@
 .looks-result figure { margin: 0; }
 .looks-result img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--paper, #f3e6cf); }
 .looks-result figcaption { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
+.looks-videos { grid-column: 1 / -1; display: grid; gap: 10px; }
+.yt { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; background: #000; }
+.yt-play { text-align: left; padding: 14px; border-radius: 8px; border: 2px solid var(--ink); background: var(--surface); font-weight: 600; }
+.help-btn { margin: 4px 8px 4px 0; }
+.dish-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dish-pair img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
+.dish-verdict { padding: 10px 12px; border-radius: 10px; font-weight: 700; background: var(--brass-soft); }
+.dish-verdict.is-problem { background: #f6d8d2; }
+.dish-verdict.is-looks_right { background: #dcebd2; }

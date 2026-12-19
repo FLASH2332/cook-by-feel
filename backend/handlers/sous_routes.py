@@ -6,7 +6,8 @@ import os
 
 from andaaz import pace, sous
 from andaaz.safety import check_text
-from handlers import bedrock
+from handlers import agent_store, bedrock
+from handlers.identity import current_user
 from handlers.api import _error, _reply
 from handlers.assist_routes import _body, recipe_with_family
 from handlers.models import client as model_client
@@ -42,6 +43,16 @@ def _in_order(steps: list[dict], order) -> list[dict]:
     return sorted(steps, key=lambda s: rank.get(s["id"], len(rank)))
 
 
+def _memory(store, event, messages) -> list[dict]:
+    """A few of this cook's earlier questions that share words with what they just said; never fails the answer."""
+    try:
+        said = " ".join(b.get("text", "") for b in messages[-1]["content"])[:300]
+        return agent_store.search(store, current_user(event), said, limit=3) if said.strip() else []
+    except Exception as e:
+        print(f"[memory] {e}")
+        return []
+
+
 def _assist(rid, item, store, event):
     body = _body(event)
     if body is None:
@@ -64,7 +75,8 @@ def _assist(rid, item, store, event):
     recipe = many or _for_dish(recipe_with_family(item, store), body.get("dish"))
     steps = _in_order(recipe["steps"], body.get("order"))
     system = bedrock.sous_system(recipe, steps, state, pace.facts(state, steps), lang, body.get("localNow") or state["now"],
-                                 {} if many else quotes(rid, recipe, store), (body.get("said") or [])[-MAX_SAID:])
+                                 {} if many else quotes(rid, recipe, store), (body.get("said") or [])[-MAX_SAID:],
+                                 _memory(store, event, messages))
     try:
         message = bedrock.sous_step(model_client(), os.environ.get("SOUS_MODEL_ID") or os.environ["TEXT_MODEL_ID"],
                                     system, messages, tools)

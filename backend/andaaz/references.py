@@ -11,6 +11,8 @@ import urllib.parse
 import urllib.request
 from html import unescape
 
+from andaaz import names
+
 API = "https://commons.wikimedia.org/w/api.php"
 USER_AGENT = "Andaaz/0.1 (hackathon demo; recipe app)"
 KINDS = ("ingredient", "utensil")
@@ -37,6 +39,8 @@ def _plain(html: str) -> str:
 
 
 def parse(data: dict) -> list[dict]:
+    if data.get("error"):   # Commons answers HTTP 200 with an error body when busy: that is a failure, not "no pictures"
+        raise RuntimeError(f"Commons: {data['error'].get('code', 'error')}")
     pages = sorted(data.get("query", {}).get("pages", []), key=lambda p: p.get("index", 0))
     out = []
     for p in pages:
@@ -53,7 +57,7 @@ def parse(data: dict) -> list[dict]:
 
 def fetch(q: str, opener=None) -> list[dict]:
     request = urllib.request.Request(search_url(q), headers={"user-agent": USER_AGENT})
-    with (opener or urllib.request.urlopen)(request, timeout=8) as response:
+    with (opener or urllib.request.urlopen)(request, timeout=6) as response:
         return parse(json.load(response))
 
 
@@ -71,12 +75,57 @@ def wanted(recipe: dict) -> list[tuple[str, str]]:
     return out[:MAX_PREFETCH]
 
 
+ADJECTIVES = {"brass", "steel", "stainless", "copper", "iron", "cast", "clay", "wooden", "big", "small", "large", "heavy",
+              "traditional", "old", "indian", "fresh", "raw", "dry", "dried", "whole", "ground", "non-stick", "nonstick"}
+WIKI = "https://en.wikipedia.org/w/api.php"
+
+
+def variants(q: str) -> list[str]:
+    """The query, then simpler words (no adjectives like brass), then the app's own canonical name for it."""
+    plain = " ".join(w for w in q.split() if w.lower() not in ADJECTIVES)
+    out = [q]
+    for v in (plain, names.canonical(plain or q)):
+        if v and v.lower() not in {x.lower() for x in out}:
+            out.append(v)
+    return out
+
+
+def wiki_images(q: str, opener=None) -> list[dict]:
+    """Fallback: the lead picture of the best-matching Wikipedia pages."""
+    params = {"action": "query", "format": "json", "formatversion": "2", "generator": "search", "gsrsearch": q,
+              "gsrlimit": "3", "prop": "pageimages", "piprop": "thumbnail", "pithumbsize": str(THUMB_PX)}
+    request = urllib.request.Request(f"{WIKI}?{urllib.parse.urlencode(params)}", headers={"user-agent": USER_AGENT})
+    with (opener or urllib.request.urlopen)(request, timeout=6) as response:
+        data = json.load(response)
+    pages = sorted(data.get("query", {}).get("pages", []), key=lambda p: p.get("index", 0))
+    return [{"title": p["title"], "thumb": p["thumbnail"]["source"],
+             "url": f"https://en.wikipedia.org/wiki/{urllib.parse.quote(p['title'].replace(' ', '_'))}",
+             "license": "see the Wikipedia page", "author": "Wikipedia contributors"} for p in pages if p.get("thumbnail")]
+
+
+def find(q: str, opener=None) -> list[dict]:
+    """Commons for each simpler wording, then Wikipedia. Raises if nothing was found and any request failed."""
+    tries = [(fetch, v) for v in variants(q)] + [(wiki_images, variants(q)[-1])]
+    errors = 0
+    for fn, text in tries:
+        try:
+            if found := fn(text, opener):
+                return found
+        except Exception as e:
+            errors += 1
+            print(f"[references] {text}: {e}")
+    if errors:   # some lookups failed and none found anything: say so, rather than claim there are no pictures
+        raise RuntimeError("Wikimedia could not be reached")
+    return []
+
+
 def lookup(store, q: str, kind: str, opener=None) -> list[dict]:
     key = f"cache/refs/{hashlib.sha256(f'{kind}:{q.strip().lower()}'.encode()).hexdigest()}.json"
     if store.head(key):
         return store.get_json(key)
-    found = fetch(q.strip(), opener)
-    store.put_json(key, found)
+    found = find(q.strip(), opener)
+    if found:   # never remember "nothing": it may only have been a busy moment
+        store.put_json(key, found)
     return found
 
 

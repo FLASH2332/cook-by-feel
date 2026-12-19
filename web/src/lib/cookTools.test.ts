@@ -14,7 +14,7 @@ function ui(s: Partial<CookState> = {}) {
   let current = state(s)
   const ran: CookAction[] = []
   const c = { state: () => current, steps: () => FULL_STEPS, plan: () => null, setPlan() {}, playVideo: () => 'playing',
-    pictures: async () => 'shown', ask: async () => 'answer', rescue: async (p: string) => `fixes for ${p}`,
+    pictures: async () => 'shown', swaps: () => 'swaps', ask: async () => 'answer', rescue: async (p: string) => `fixes for ${p}`,
     run: (a: CookAction) => {
       ran.push(a)
       if (a.type === 'timer' && a.op === 'start') current = { ...current, timers: [...current.timers, timer(a.name ?? 'Step 2', 's2', (a.minutes ?? 5) * 60)] }

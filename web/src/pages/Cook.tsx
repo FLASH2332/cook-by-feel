@@ -16,6 +16,8 @@ import { advance, byOrder, contexts, JOINT_COLOR, jumpTo, manyProgress, type Mer
 import './CookMany.css'
 import { SafeSwaps } from '../components/Swaps'
 import { CookFeedback } from '../components/Feedback'
+import { CheckButton, HelpSheets, HowButton } from '../components/CookHelp'
+import { swapsText } from '../lib/sousChef/swaps'
 import { clock as videoClock } from '../components/format'
 import { forDish } from '../lib/dishes'
 import type { CookAction, Panel } from '../lib/cookActions'
@@ -103,7 +105,7 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
   const cur = steps[i - 1]
   const step: Step | undefined = cur?.step
   const clipUrl = step?.src ? step.src.video_url : videoUrl // each step plays its own recipe's video
-  const real = { rid: step?.src?.recipe_id ?? id, sid: step?.src?.step_id ?? step?.id ?? null } // ids the API knows
+  const real = { rid: step?.src?.recipe_id ?? merged?.primary ?? id, sid: step?.src?.step_id ?? step?.id ?? null } // ids the API knows
   const dishColor = (d: string | null) => (d && merged?.colors[d]) || JOINT_COLOR
   const checkCues = step?.cues.filter((c) => CHECK_KINDS.includes(c.kind)) ?? []
   const stepOf = (stepId: string | null) => steps.findIndex((x) => x.step.id === stepId) + 1
@@ -215,13 +217,14 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
   // The sous-chef's handle: always reads the latest render (and the session as of the last action).
   const snapshot = () => ({ ...cookState(merged?.primary ?? id, lang, sessionRef.current, steps, plan, Date.now(), (s) => textIn(s, lang),
     `${t(lang, 'gather')}: ${view?.ingredients.map((x) => x.name).join(', ')}`), read_aloud: aloud && lang !== 'ta' })
-  const latest = useRef({ run, state: snapshot, plan, steps, pictures, ask, playVideo, rescue })
-  useEffect(() => { latest.current = { run, plan, state: snapshot, steps, pictures, ask, playVideo, rescue } })
+  const swaps = (name: string) => (view ? swapsText(view, name) : 'The recipe is not loaded yet.')
+  const latest = useRef({ run, state: snapshot, plan, steps, pictures, ask, playVideo, rescue, swaps })
+  useEffect(() => { latest.current = { run, plan, state: snapshot, steps, pictures, ask, playVideo, rescue, swaps } })
   const controller = useMemo<CookControllerApi>(() => ({
     state: () => latest.current.state(), run: (a) => latest.current.run(a), plan: () => latest.current.plan, setPlan,
     steps: () => latest.current.steps.map((x) => x.step), playVideo: (s) => latest.current.playVideo(s),
     pictures: (q) => latest.current.pictures(q), ask: (q) => latest.current.ask(q),
-    rescue: (p) => latest.current.rescue(p),
+    rescue: (p) => latest.current.rescue(p), swaps: (n) => latest.current.swaps(n),
     recipes: () => (merged ? contexts(merged, latest.current.steps.map((x) => x.step)) : undefined),
   }), [])
   useEffect(() => (started ? registerTools(cookTools(controller)) : undefined), [started, controller])
@@ -292,6 +295,7 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
   ) : !step ? (
     <section className="cook-end">
       <h1>{t(lang, 'servedWarm')}</h1>
+      <CheckButton lang={lang} />
       {merged ? merged.sources.map((s) => <p key={s.id}><Link className="btn-link" to={`/recipe/${s.id}`}>{s.title}</Link></p>)
         : <><CookFeedback recipe={view} /><Link className="btn-link" to={`/recipe/${id}`}>{view.title}</Link></>}
     </section>
@@ -330,6 +334,7 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
         )}
         <button className="timer-new" onClick={() => setPanel('timers')}>+ {t(lang, 'newTimer')}</button>
       </div>
+      <div className="help-row"><HowButton step={step} utensils={view.utensils} lang={lang} /><CheckButton lang={lang} /></div>
       {step.ingredient_ids.length > 0 && (
         <section className="cook-ings">
           <h2>{t(lang, 'youNeed')}</h2>
@@ -400,6 +405,7 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
           </div>
         </main>
 
+        <HelpSheets recipeId={real.rid} step={step && { ...step, id: real.sid! }} lang={lang} onRescue={(p) => void rescue(p)} />
         {pics && <Sheet title={pics.q} onClose={() => setPics(null)} lang={lang}>
           <div className="cook-pics">{pics.refs.slice(0, 3).map((r) => (
             <figure key={r.url}><img src={r.thumb} alt={r.title} loading="lazy" /><figcaption>{r.author} · {r.license} <AiLabel kind="reference" lang={lang} /></figcaption></figure>))}
@@ -488,6 +494,7 @@ function CookCheckin({ step, recipeId, lang, phase, cues, onYes, onNotYet }: {
         <button className="btn-primary" onClick={onYes}>{t(lang, 'yes')}</button>
         <button onClick={onNotYet}>{t(lang, 'notYet')}</button>
       </div>
+      <CheckButton lang={lang} />
       {phase === 'wait' && (
         <>
           <p className="checkin-wait">{t(lang, 'waitMore')}</p>

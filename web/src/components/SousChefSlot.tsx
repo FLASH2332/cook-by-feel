@@ -10,6 +10,7 @@ import { Recognition, listenOnce, useListening } from '../lib/sousChef/listen'
 import { registerTools } from '../lib/uiTools'
 import type { Lang } from '../types'
 import { AiLabel } from './AiLabel'
+import { PastQuestions } from './PastQuestions'
 import './SousChef.css'
 
 const L = {
@@ -23,8 +24,9 @@ const L = {
   keep: ['Leave it', 'रहने दें', 'விடு'],
   thinking: ['Thinking…', 'सोच रही हूँ…', 'யோசிக்கிறேன்…'],
   notForMe: ['not for me', 'मेरे लिए नहीं', 'எனக்கு அல்ல'],
+  sources: ['Sources', 'स्रोत', 'ஆதாரங்கள்'],
   readyBy: ['Ready by', 'तैयार', 'தயார்'],
-  hint: ['Try: "show ingredients", "start a 5 minute timer for rice", "guests at 7".',
+  hint: ['Ask me anything: "start a timer to boil eggs", "I don\'t have jaggery", "how do I use the cooker?".',
     'कहें: "सामान दिखाओ", "पाँच मिनट का टाइमर", "मेहमान 7 बजे"।',
     'சொல்லுங்கள்: "பொருட்கள் காட்டு", "5 நிமிடம் டைமர்", "விருந்தினர் 7 மணிக்கு".'],
 } satisfies Record<string, [string, string, string]>
@@ -78,6 +80,9 @@ export function SousChefSlot() {
         {recent.map((e) => (
           <li key={e.id} className={`sous-${e.who}${e.level ? ` sous-${e.level}` : ''}${e.ignored ? ' sous-ignored' : ''}`}>
             {e.text}{e.ignored && <small> · {tr(lang, 'notForMe')}</small>}
+            {e.sources && e.sources.length > 0 && (
+              <small className="sous-sources">{tr(lang, 'sources')}: {e.sources.map((x) => (
+                <a key={x.url} href={x.url} target="_blank" rel="noreferrer noopener">{x.title.slice(0, 40)}</a>))}</small>)}
           </li>
         ))}
         {a.busy && <li className="sous-chef sous-busy">{tr(lang, 'thinking')}</li>}
@@ -90,6 +95,7 @@ export function SousChefSlot() {
         </div>
       )}
 
+      <PastQuestions lang={lang} />
       <form className="sous-type" onSubmit={(e) => { e.preventDefault(); void a.hear(typed, true); setTyped('') }}>
         <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={tr(lang, 'type')} aria-label={tr(lang, 'type')} lang={lang} />
         <button disabled={!typed.trim()}>{tr(lang, 'send')}</button>

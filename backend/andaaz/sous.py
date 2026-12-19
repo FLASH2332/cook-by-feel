@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 PANELS = ("ingredients", "swaps", "video", "timers", "feedback", "plan", "none")
 TIMER_OPS = ("start", "pause", "resume", "reset", "cancel", "add_time")
 LEVELS = ("info", "warn", "urgent")
-MAX_ACTIONS, MAX_TEXT, MAX_MINUTES = 6, 300, 600
+MAX_ACTIONS, MAX_TEXT, MAX_MINUTES = 6, 700, 600
 MAX_DEADLINE = timedelta(hours=24)
 
 

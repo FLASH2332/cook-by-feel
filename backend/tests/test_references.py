@@ -113,5 +113,5 @@ def test_prefetch_skips_everyday_things_and_failures(monkeypatch):
         return io.BytesIO(json.dumps(COMMONS).encode())
 
     out = references.prefetch(RECIPE, FakeStore(), opener=flaky)
-    assert asked == ["Brass uruli filetype:bitmap", "jaggery filetype:bitmap"]
+    assert [q for q in asked if "filetype" in q] == ["Brass uruli filetype:bitmap", "jaggery filetype:bitmap"]  # then Wikipedia as a fallback
     assert list(out) == ["brass uruli"] and len(out["brass uruli"]) == 2

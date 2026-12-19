@@ -2,7 +2,7 @@
 import type { Lang } from '../types'
 
 export type DisclosureKind =
-  | 'translation' | 'suggestion' | 'hint' | 'reference' | 'frame' | 'chat' | 'sous' | 'rescue' | 'estimate'
+  | 'translation' | 'suggestion' | 'hint' | 'reference' | 'frame' | 'chat' | 'sous' | 'rescue' | 'estimate' | 'dish'
 export type Maker = 'model' | 'code' | 'video' | 'other'
 
 export const DISCLOSURE: Record<DisclosureKind, { maker: Maker; text: [string, string, string]; long: [string, string, string] }> = {
@@ -26,6 +26,11 @@ export const DISCLOSURE: Record<DisclosureKind, { maker: Maker; text: [string, s
     long: ['Reference pictures come from Wikimedia Commons with their author and licence. They show what a thing is.',
       'संदर्भ चित्र Wikimedia Commons से हैं, लेखक और लाइसेंस के साथ।',
       'குறிப்புப் படங்கள் விக்கிமீடியா காமன்ஸிலிருந்து, ஆசிரியர் உரிமத்துடன்.'] },
+  dish: { maker: 'model',
+    text: ['AI look at your photo', 'आपकी फ़ोटो पर AI की नज़र', 'உங்கள் படத்தை AI பார்த்தது'],
+    long: ["A model compared your photo with the step and Paati's frame. It judges looks only, not taste or safety.",
+      'मॉडल ने आपकी फ़ोटो को चरण और पाटी की फ़्रेम से मिलाया। यह सिर्फ़ दिखावट देखता है, स्वाद या सुरक्षा नहीं।',
+      'மாடல் உங்கள் படத்தை படியுடனும் பாட்டியின் படத்துடனும் ஒப்பிட்டது. தோற்றத்தை மட்டுமே பார்க்கும், சுவை அல்லது பாதுகாப்பை அல்ல.'] },
   frame: { maker: 'video',
     text: ['Frame from the video', 'वीडियो की फ़्रेम', 'வீடியோவிலிருந்து எடுத்த படம்'],
     long: ['Step pictures are real frames cut from Paati’s video. Nothing is generated.',

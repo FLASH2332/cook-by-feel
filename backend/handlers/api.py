@@ -85,7 +85,7 @@ OTHER_ROUTES = {
 KEYLESS_POSTS: set[str] = set()
 # Mutating routes on a recipe that any identified user (a guest too) may use on any recipe; the rest are the owner's.
 ANY_USER = {"POST /recipes/{id}/chat", "POST /recipes/{id}/assist", "POST /recipes/{id}/rescue", "POST /recipes/{id}/plan",
-            "POST /recipes/{id}/together"}
+            "POST /recipes/{id}/together", "POST /recipes/{id}/check-dish", "POST /recipes/{id}/look"}
 
 
 def handler(event, context, store=None):

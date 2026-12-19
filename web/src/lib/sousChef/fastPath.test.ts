@@ -52,6 +52,21 @@ describe('matchFast', () => {
   })
 })
 
+describe('what is not a complete command goes to the model', () => {
+  it.each(['start a timer I want to boil eggs', 'start a timer to boil eggs', 'set a timer for boiling eggs',
+    'show me how to use a cooker', 'show me how to fry the onions', 'pause the timer for a bit while I check', 'टाइमर लगाओ अंडा उबालने के लिए'])('%s', (said) =>
+    expect(matchFast(said)).toBeNull())
+
+  it('still takes plain commands in three languages', () => {
+    expect(matchFast('start a timer')).toEqual([{ type: 'timer', op: 'start' }])
+    expect(matchFast('start the dal timer please')).toEqual([{ type: 'timer', op: 'start', name: 'dal' }])
+    expect(matchFast('show me how')).toEqual([{ type: 'video', op: 'replay' }])
+    expect(matchFast('timer shuru karo')).toEqual([{ type: 'timer', op: 'start' }])
+    expect(matchFast('टाइमर शुरू करो')).toEqual([{ type: 'timer', op: 'start' }])
+    expect(matchFast('டைமர் வை')).toEqual([{ type: 'timer', op: 'start' }])
+  })
+})
+
 describe('yesNo', () => {
   it.each([['yes', true], ['haan kar do', true], ['சரி', true], ['do it anyway', true],
     ['no', false], ['nahi rehne do', false], ['keep it', false], ['the rice is boiling', null]])('%s', (s, v) => expect(yesNo(s)).toBe(v))
@@ -62,5 +77,11 @@ describe('addressed', () => {
     for (const s of ['chef, I need more time', 'kitna namak?', 'guests at 7', 'it is burning', 'என்ன செய்வது'])
       expect(addressed(s), s).toBe(true)
     for (const s of ['call me back later mom', 'haha that is funny']) expect(addressed(s), s).toBe(false)
+  })
+
+  it('a missing ingredient or a doubt is for the sous-chef, in three languages', () => {
+    for (const s of ["I don't have jaggery", 'I ran out of ghee', 'can I use honey instead of sugar', 'is it ok if I skip the cashews',
+      'show me how to use a cooker', 'ghee nahi hai', 'गुड़ नहीं है', 'நெய் இல்லை', 'sakkarai theernthu pochu', 'चीनी की जगह शहद चलेगा'])
+      expect(addressed(s), s).toBe(true)
   })
 })

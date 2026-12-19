@@ -7,6 +7,7 @@ import type { CookAction, CookState, Panel } from './cookActions'
 import type { CookControllerApi } from './cookController'
 import { conflict, targetTimer, type PaceStep } from './sousChef/pace'
 import type { Args, InputSchema, Prop, UiTool, Verdict } from './uiTools'
+import { openHelp } from './sousChef/help'
 import type { Lang } from '../types'
 
 const TIMER_OPS = ['start', 'pause', 'resume', 'reset', 'cancel', 'add_time'] as const
@@ -57,8 +58,8 @@ const timerRun = (op: TimerOp) => (ui: CookControllerApi, a: Args, before: CookS
 }
 
 const TABLE: Record<string, Row> = {
-  get_state: { description: 'Where the cook is, their timers, and the time facts (plan, serve time).',
-    run: (ui) => JSON.stringify(ui.state()) },
+  get_state: { description: 'Where the cook is, their timers, the current local time, and the time facts (plan, serve time).',
+    run: (ui) => JSON.stringify({ ...ui.state(), local_time: new Date().toString() }) },
   next_step: { description: 'Go to the next step.', action: () => ({ type: 'goto_step', to: 'next' }), run: (ui) => whereText(ui.state()) },
   previous_step: { description: 'Go back one step.', action: () => ({ type: 'goto_step', to: 'back' }), run: (ui) => whereText(ui.state()) },
   goto_step: { description: 'Go to a step by number.', props: { step: STEP }, required: ['step'],
@@ -93,6 +94,13 @@ const TABLE: Record<string, Row> = {
     run: (ui) => { const s = ui.state(); return s.serve_at ? `Replanned; serve at ${s.serve_at}, projected ${s.projected_finish ?? 'on time'}.` : 'No plan to rework; noted.' } },
   show_pictures: { description: 'Show reference pictures of an ingredient or utensil (what it looks like).',
     props: { name: { type: 'string' } }, required: ['name'], run: (ui, a) => ui.pictures(a.name as string) },
+  show_reference: { description: 'Open pictures or an embedded YouTube video on screen for a technique, utensil or ingredient ("how to use a pressure cooker", "what is tamarind").',
+    props: { query: { type: 'string' }, kind: { type: 'string', enum: ['picture', 'video'] } }, required: ['query', 'kind'],
+    run: (_, a) => { openHelp({ kind: 'reference', query: a.query as string, media: a.kind as 'picture' | 'video' }); return `Showing ${a.kind}s for "${a.query}" on screen.` } },
+  check_dish: { description: 'Open the camera sheet so the cook can photograph the dish; it is compared with this step and Paati\'s frame, and the result shows on screen.',
+    run: () => { openHelp({ kind: 'check' }); return 'Camera sheet opened. The cook takes a photo and sees the verdict on screen.' } },
+  find_swaps: { description: "The recipe's checked substitutes for an ingredient (with effect and allergens). Use when the cook is missing something.",
+    props: { ingredient: { type: 'string' } }, required: ['ingredient'], run: (ui, a) => ui.swaps(a.ingredient as string) },
   ask_recipe: { description: 'Look up an answer in Paati\'s recipe, her words and the video (slower; use when the answer is not in your notes).',
     props: { question: { type: 'string' } }, required: ['question'], run: (ui, a) => ui.ask(a.question as string) },
   rescue: { description: 'The cook made a mistake (too salty, too sweet, too spicy, too runny, burnt, lumps, undercooked, bland...): get checked rescue options for this recipe, shown on screen. Say them briefly and tell them to taste and add little by little.',
