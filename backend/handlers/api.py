@@ -1,10 +1,11 @@
 """HTTP API: create a recipe, start processing it, read it back."""
-import hmac
 import json
 import os
 import uuid
 
 from andaaz import credits, limits
+from handlers import guests
+from handlers.identity import current_user, owner_of
 
 EXTENSIONS = (".mp4", ".mov")
 
@@ -16,12 +17,6 @@ def _reply(status: int, body: dict) -> dict:
 
 def _error(status: int, message: str) -> dict:
     return _reply(status, {"error": message})
-
-
-def _has_key(event: dict) -> bool:
-    expected = os.environ.get("APP_KEY", "")
-    given = (event.get("headers") or {}).get("x-andaaz-key", "")
-    return bool(expected) and hmac.compare_digest(given.encode(), expected.encode())
 
 
 def _create(event: dict, store) -> dict:
@@ -39,10 +34,14 @@ def _create(event: dict, store) -> dict:
         return _error(400, f"Videos can be up to {limits.max_upload_mb()} MB")
     rid = uuid.uuid4().hex
     # The client's filename never becomes part of the key; only its extension does.
-    url = store.create(rid, f"source{extension}")
+    url = store.create(rid, f"source{extension}", current_user(event)["id"])
     if cook := credits.cook_name(body.get("cookName")):
         store.update(rid, cook_name=cook)
     return _reply(201, {"id": rid, "uploadUrl": url})
+
+
+def can_edit(user: dict | None, item: dict) -> bool:
+    return bool(user) and user["id"] == owner_of(item)
 
 
 def _process(rid: str, item: dict, store) -> dict:
@@ -64,7 +63,7 @@ def _get(rid: str, item: dict, store, event) -> dict:
     recipe = with_images(recipe_with_family(item, store), store)
     return _reply(200, {"status": item["status"], "stage": item["stage"],
                         "progress": {"done": int(item.get("chunks_done", 0)), "total": int(item.get("chunks_total", 0))},
-                        "recipe": recipe, "videoUrl": store.video_url(rid) if ready else None,
+                        "recipe": recipe, "canEdit": can_edit(current_user(event), item), "videoUrl": store.video_url(rid) if ready else None,
                         "askLinks": item.get("ask_links", []) if item["status"] == "ASKING" else None})
 
 
@@ -80,6 +79,9 @@ OTHER_ROUTES = {
 }
 # Mutating routes that authenticate with something other than the app key (e.g. Paati's question token).
 KEYLESS_POSTS: set[str] = set()
+# Mutating routes on a recipe that any identified user (a guest too) may use on any recipe; the rest are the owner's.
+ANY_USER = {"POST /recipes/{id}/chat", "POST /recipes/{id}/assist", "POST /recipes/{id}/rescue", "POST /recipes/{id}/plan",
+            "POST /recipes/{id}/together"}
 
 
 def handler(event, context, store=None):
@@ -87,9 +89,14 @@ def handler(event, context, store=None):
         from handlers.store import Store
         store = Store()
     route = event.get("routeKey", "")
-    if route.startswith(("POST ", "PATCH ", "DELETE ")) and route not in KEYLESS_POSTS and not _has_key(event):
-        return _error(401, "Wrong or missing app key")
+    user = current_user(event)
+    checked = route.startswith(("POST ", "PATCH ", "DELETE ")) and route not in KEYLESS_POSTS
+    if checked and not user:
+        return _error(401, "Please sign in again" if (event.get("headers") or {}).get("authorization")
+                      else "Sign in, or use the app as a guest")
     if route in OTHER_ROUTES:
+        if checked and guests.over_limit(store, user, route):
+            return _error(429, guests.MESSAGE)
         return OTHER_ROUTES[route](event, store)
     if route not in RECIPE_ROUTES:
         return _error(404, "Not found")
@@ -97,6 +104,10 @@ def handler(event, context, store=None):
     item = store.get(rid)
     if not item:
         return _error(404, "Recipe not found")
+    if checked and route not in ANY_USER and not can_edit(user, item):
+        return _error(403, "Only the person who added this recipe can change it")
+    if checked and guests.over_limit(store, user, route):
+        return _error(429, guests.MESSAGE)
     return RECIPE_ROUTES[route](rid, item, store, event)
 
 

@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { AuthProvider } from 'react-oidc-context'
 import { HashRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { api } from './api'
 import Account from './pages/Account'
@@ -20,6 +21,9 @@ import Upload from './pages/Upload'
 import { ElderToggle } from './components/ElderToggle'
 import { useElderRoot } from './lib/elder'
 import { registerTool } from './lib/uiTools'
+import { forgetGuest, hasGuest, onSignInNeeded, userManager } from './lib/auth'
+import { useAccount } from './lib/useAccount'
+import { claimGuest } from './services/account'
 
 const PAGES: Record<string, string> = { home: '/', upload: '/upload', live: '/live', family: '/family', planner: '/planner',
   pantry: '/pantry', recipe: '/recipe/:id', plan: '/recipe/:id/plan', cook: '/recipe/:id/cook',
@@ -42,14 +46,54 @@ function NavTools() {
   return null
 }
 
+/** Top-nav link: "Sign in" for guests, the email once signed in. */
+function AccountLink() {
+  const a = useAccount()
+  return <Link to="/account">{a.kind === 'guest' ? 'Sign in' : a.email}</Link>
+}
+
+/** Once someone signs in, the recipes they made as a guest move to their account (safe to repeat). */
+function ClaimGuest() {
+  const { kind } = useAccount()
+  useEffect(() => {
+    if (api.demo || kind === 'guest' || !hasGuest()) return
+    const id = localStorage.getItem('andaaz-guest')!
+    claimGuest(id).then(forgetGuest).catch(() => {}) // not claimed: try again next time
+  }, [kind])
+  return null
+}
+
+/** A request came back 401 for a signed-in person: say so instead of showing a raw error. */
+function SignInPrompt() {
+  const [open, setOpen] = useState(false)
+  useEffect(() => onSignInNeeded(() => setOpen(true)), [])
+  if (!open) return null
+  return (
+    <p className="note" role="alert">
+      Your sign-in has run out. <Link to="/account" onClick={() => setOpen(false)}>Sign in again</Link>{' '}
+      <button className="link-btn" onClick={() => setOpen(false)}>Dismiss</button>
+    </p>
+  )
+}
+
+// After Cognito sends the browser back with ?code=&state=, the library finishes the sign-in; then tidy the address.
+const signedIn = (user: { url_state?: unknown } | void) => {
+  window.history.replaceState({}, '', window.location.pathname)
+  if (user && typeof user.url_state === 'string') window.location.hash = user.url_state
+}
+const Auth = ({ children }: { children: ReactNode }) =>
+  userManager ? <AuthProvider userManager={userManager} onSigninCallback={signedIn}>{children}</AuthProvider> : <>{children}</>
+
 // Hash routes so any static host (Amplify, S3) serves deep links without rewrites.
 export default function App() {
   useElderRoot()
   return (
-    <HashRouter>
+    <Auth><HashRouter>
       <NavTools />
+      <ClaimGuest />
       {api.demo && <div className="demo-banner">Demo data: no video is processed, answers are canned.</div>}
-      <nav className="top-nav"><Link to="/">Andaaz</Link><Link to="/family">What I've learned</Link><ElderToggle /></nav>
+      <nav className="top-nav"><Link to="/">Andaaz</Link><Link to="/family">What I've learned</Link><AccountLink /><ElderToggle /></nav>
+      <SignInPrompt />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/upload" element={<Upload />} />
@@ -68,6 +112,6 @@ export default function App() {
         <Route path="/groceries" element={<Groceries />} />
         <Route path="/cook-many" element={<CookMany />} />
       </Routes>
-    </HashRouter>
+    </HashRouter></Auth>
   )
 }

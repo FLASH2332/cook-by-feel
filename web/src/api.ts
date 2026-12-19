@@ -5,6 +5,7 @@ import type {
 } from './types'
 import { mockApi } from './demo/mock'
 import type { SousReply, SousRequest } from './lib/sousChef/types'
+import { bearer, guestId, SIGN_IN_AGAIN, signInNeeded } from './lib/auth'
 
 export interface Api {
   demo: boolean
@@ -59,12 +60,17 @@ export class ApiError extends Error {
 }
 
 export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  // Signed in: the access token (renewed if it ran out). Otherwise a guest id. A stored app key still works.
+  const token = await bearer().catch(() => { throw new ApiError(401, SIGN_IN_AGAIN) })
+  const key = appKey.get()
   const res = await fetch(`${BASE}${path}`, {
     method,
-    headers: { 'content-type': 'application/json', 'x-andaaz-key': appKey.get() },
+    headers: { 'content-type': 'application/json', ...(key && { 'x-andaaz-key': key }),
+      ...(token ? { authorization: `Bearer ${token}` } : { 'x-guest-id': guestId() }) },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
+  if (res.status === 401 && token) { signInNeeded(); throw new ApiError(401, SIGN_IN_AGAIN) }
   if (!res.ok) throw new ApiError(res.status, data.error ?? `Request failed (${res.status})`)
   return data as T
 }

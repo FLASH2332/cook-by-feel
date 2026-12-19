@@ -2,8 +2,8 @@
 import { createContext } from 'react'
 import type { Adjustment, Recipe, YourIngredient, YourStep } from '../types'
 
-export interface Ctx { recipeId: string; reload: () => void; paatis: boolean }
-export const YoursContext = createContext<Ctx>({ recipeId: '', reload: () => {}, paatis: false })
+export interface Ctx { recipeId: string; reload: () => void; paatis: boolean; canEdit: boolean }
+export const YoursContext = createContext<Ctx>({ recipeId: '', reload: () => {}, paatis: false, canEdit: true })
 
 export const pctText = (p: number) => `${p > 0 ? '+' : '−'}${Math.abs(p)}%`
 

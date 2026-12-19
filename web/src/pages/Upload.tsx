@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api, appKey } from '../api'
+import { api } from '../api'
 import type { RecipeState, Status, UploadLimits } from '../types'
 import './Upload.css'
 
@@ -34,7 +34,6 @@ export default function Upload() {
   const [params, setParams] = useSearchParams()
   const id = params.get('id')
   const nav = useNavigate()
-  const [key, setKey] = useState(appKey.get())
   const [consent, setConsent] = useState(false)
   const [cook, setCook] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -64,7 +63,6 @@ export default function Upload() {
     try {
       const problem = api.demo ? null : await check(file, limits)
       if (problem) return setError(problem)
-      if (!api.demo) appKey.set(key)
       setState({ status: 'UPLOADING', stage: 'Uploading the video', progress: { done: 0, total: 1 }, recipe: null, videoUrl: null })
       const r = await api.createRecipe(file, consent, cook.trim() || undefined)
       setParams({ id: r.id })
@@ -81,14 +79,6 @@ export default function Upload() {
       <h1>Upload a cooking video</h1>
       <p className="muted">One dish, filmed while it is cooked. Up to {limits.maxVideoMinutes} minutes and {limits.maxUploadMb >= 1024 ? `${+(limits.maxUploadMb / 1024).toFixed(1)} GB` : `${limits.maxUploadMb} MB`}, as .mp4 or .mov. A big file takes a while to upload on a phone; Wi-Fi helps.</p>
 
-      {!api.demo && (
-        <label className="field">
-          <span>App key</span>
-          <input type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off"
-            placeholder="The key you were given for Andaaz" />
-        </label>
-      )}
-
       <label className="field">
         <span>Who is cooking? <small className="muted">(shown as the recipe's credit)</small></span>
         <input value={cook} maxLength={40} onChange={(e) => setCook(e.target.value)} placeholder="Paati" />
@@ -100,10 +90,10 @@ export default function Upload() {
       </label>
 
       <label className={`picker ${consent && !busy ? '' : 'picker-off'}`}>
-        <input type="file" accept=".mp4,.mov,video/mp4,video/quicktime" disabled={!consent || busy || (!api.demo && !key)}
+        <input type="file" accept=".mp4,.mov,video/mp4,video/quicktime" disabled={!consent || busy}
           onChange={(e) => e.target.files?.[0] && start(e.target.files[0])} />
         <strong>{busy ? 'Checking the video…' : 'Choose the video'}</strong>
-        <span>{consent ? (api.demo || key ? 'From your phone or computer' : 'Enter the app key first') : 'Tick the agreement first'}</span>
+        <span>{consent ? 'From your phone or computer' : 'Tick the agreement first'}</span>
       </label>
 
       {api.demo && (

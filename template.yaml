@@ -89,6 +89,22 @@ Parameters:
     AllowedValues: ["on", "off"]
   # end limits + references
   # wave B login parameters
+  OwnerEmail:
+    Type: String
+    Default: ""
+    Description: The verified sign-in email whose recipes and measures are the original ones (the owner's); empty = nobody
+  AppUrls:
+    Type: CommaDelimitedList
+    Default: "http://localhost:5173/"
+    Description: Web app addresses (with the trailing slash), comma separated; used as sign-in return and sign-out addresses
+  GoogleClientId:
+    Type: String
+    Default: ""
+    Description: Google OAuth client id for "Continue with Google" (leave empty to sign in with email only)
+  GoogleClientSecret:
+    Type: String
+    NoEcho: true
+    Default: ""
   # wave B agent parameters
   # wave B calendar parameters
   # wave B grocery parameters
@@ -108,10 +124,14 @@ Globals:
         VIDEO_MAX_FRAMES: !Ref VideoMaxFrames
         MAX_VIDEO_MINUTES: !Ref MaxVideoMinutes  # limits
         MAX_UPLOAD_MB: !Ref MaxUploadMb
+        COGNITO_POOL_ID: !Ref UserPool  # login
+        COGNITO_CLIENT_ID: !Ref UserPoolClient
+        OWNER_EMAIL: !Ref OwnerEmail
         PREFETCH_REFERENCES: !Ref PrefetchReferences  # references
 
 Conditions:
   HasSousModel: !Not [!Equals [!Ref SousModelId, ""]]
+  HasGoogle: !And [!Not [!Equals [!Ref GoogleClientId, ""]], !Not [!Equals [!Ref GoogleClientSecret, ""]]]
 
 Resources:
   MediaBucket:
@@ -138,6 +158,60 @@ Resources:
       KeySchema:
         - {AttributeName: pk, KeyType: HASH}
         - {AttributeName: sk, KeyType: RANGE}
+      TimeToLiveSpecification: {AttributeName: expires, Enabled: true}  # guest daily counters
+
+  # login: accounts. Self sign-up with a verified email (or Google); the web app uses the hosted sign-in page.
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "${AWS::StackName}-users"
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      AdminCreateUserConfig: {AllowAdminCreateUserOnly: false}
+      Policies:
+        PasswordPolicy: {MinimumLength: 10, RequireLowercase: true, RequireNumbers: true, RequireUppercase: false, RequireSymbols: false}
+      AccountRecoverySetting:
+        RecoveryMechanisms: [{Name: verified_email, Priority: 1}]
+      Schema:
+        - {Name: email, AttributeDataType: String, Required: true, Mutable: true}
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      Domain: !Sub "andaaz-${AWS::AccountId}"
+
+  GoogleProvider:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Condition: HasGoogle
+    Properties:
+      UserPoolId: !Ref UserPool
+      ProviderName: Google
+      ProviderType: Google
+      ProviderDetails:
+        client_id: !Ref GoogleClientId
+        client_secret: !Ref GoogleClientSecret
+        authorize_scopes: "openid email profile"
+      AttributeMapping: {email: email, email_verified: email_verified, name: name}
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    DependsOn: [UserPoolDomain, GoogleProvider]  # Google must exist before the client lists it (skipped when there is none)
+    Metadata: {cfn-lint: {config: {ignore_checks: [E3005]}}}
+    Properties:
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email, profile, aws.cognito.signin.user.admin]
+      CallbackURLs: !Ref AppUrls
+      LogoutURLs: !Ref AppUrls
+      SupportedIdentityProviders: !If [HasGoogle, [COGNITO, Google], [COGNITO]]
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH, ALLOW_USER_SRP_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      RefreshTokenValidity: 30
+      TokenValidityUnits: {RefreshToken: days}
+  # end login
 
   HttpApi:
     Type: AWS::Serverless::HttpApi
@@ -248,6 +322,9 @@ Resources:
           Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /config}
         # end limits
         # wave B login routes
+        ClaimGuest:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /account/claim-guest}
         # wave B multicook routes
         # wave B notify routes
 
@@ -595,6 +672,12 @@ Resources:
         - LambdaInvokePolicy: {FunctionName: !Ref JoinFunction}
 
 Outputs:
+  UserPoolId:
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Value: !Ref UserPoolClient
+  CognitoDomain:  # VITE_COGNITO_DOMAIN; the authority (VITE_COGNITO_AUTHORITY) is https://cognito-idp.<region>.amazonaws.com/<UserPoolId>
+    Value: !Sub "https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com"
   ApiUrl:
     Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
   MediaBucketName:

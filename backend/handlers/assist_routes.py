@@ -8,6 +8,7 @@ from andaaz import assist
 from andaaz.safety import check_text
 from handlers import bedrock
 from handlers.api import _error, _reply
+from handlers.identity import current_user, owner_of
 from handlers.models import client as model_client
 
 MAX_QUESTION = 500
@@ -29,7 +30,7 @@ def _body(event):
 
 def recipe_with_family(item, store):
     recipe = item["recipe"]
-    recipe = assist.apply_family(recipe, store.family_accepted()) if assist.needs_family(recipe) else recipe
+    recipe = assist.apply_family(recipe, store.family_accepted(owner_of(item))) if assist.needs_family(recipe) else recipe
     from handlers.edits_routes import personalise  # your edits and accepted adjustments, after family measures
     return personalise(recipe, item, store)
 
@@ -95,7 +96,7 @@ def _family_add(event, store):
         return _error(400, "Give the measure a name of up to 30 letters")
     if not assist.valid_ml(ml):
         return _error(400, f"ml must be more than 0 and at most {assist.MAX_ML}")
-    if not store.propose_family(name, ml, "cook"):
+    if not store.propose_family(current_user(event)["id"], name, ml, "cook"):
         return _error(409, "This measure is already accepted; edit it instead")
     return _reply(201, {"name": name, "ml": ml, "status": "proposed", "source": "cook"})
 
@@ -110,7 +111,7 @@ def _family_edit(event, store):
         return _error(400, "status must be proposed, accepted or rejected")
     if "ml" in fields and not assist.valid_ml(fields["ml"]):
         return _error(400, f"ml must be more than 0 and at most {assist.MAX_ML}")
-    measure = store.update_family(name, **fields)
+    measure = store.update_family(current_user(event)["id"], name, **fields)
     return _reply(200, measure) if measure else _error(404, "No such measure")
 
 
@@ -119,7 +120,8 @@ RECIPE = {
     "GET /recipes/{id}/steps/{stepId}/audio": _audio,
 }
 OTHER = {
-    "GET /family": lambda event, store: _reply(200, sorted(store.family(), key=lambda m: m["name"])),
+    "GET /family": lambda event, store: _reply(200, sorted(store.family(current_user(event)["id"]), key=lambda m: m["name"]))
+    if current_user(event) else _reply(200, []),
     "POST /family": _family_add,
     "PATCH /family/{name}": _family_edit,
 }

@@ -24,19 +24,19 @@ class Store(BaseStore):
     def url(self, key):
         return f"https://s3.example/{key}"
 
-    def family(self):
+    def family(self, user):
         return list(self.units.values())
 
-    def family_accepted(self):
+    def family_accepted(self, user):
         return {n: m["ml"] for n, m in self.units.items() if m["status"] == "accepted"}
 
-    def propose_family(self, name, ml, source):
+    def propose_family(self, user, name, ml, source):
         if self.units.get(name, {}).get("status") == "accepted":
             return False
         self.units[name] = {"name": name, "ml": ml, "status": "proposed", "source": source}
         return True
 
-    def update_family(self, name, **fields):
+    def update_family(self, user, name, **fields):
         if name not in self.units:
             return None
         self.units[name].update(fields)

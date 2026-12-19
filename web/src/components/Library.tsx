@@ -36,7 +36,7 @@ export function Library() {
               <strong>{r.title ?? 'Untitled recipe'}</strong>
               <span className="muted">
                 {r.servings ? `serves ${r.servings} · ` : ''}{new Date(r.created_at).toLocaleDateString()}
-                {r.demo ? ' · demo' : ''}
+                {r.demo ? ' · Try this one' : ''}
               </span>
               {r.status === 'READY' && <VerifiedChip id={r.id} />}
               <span className={`library-status s-${r.status.toLowerCase()}`}>{STATUS[r.status] ?? r.status}</span>

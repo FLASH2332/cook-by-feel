@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 from andaaz import credits, edits, feedback
 from handlers.api import _error, _reply
+from handlers.identity import current_user, owner_of
 
 
 def _now():
@@ -23,7 +24,7 @@ def personalise(recipe, item, store):
         return recipe
     doc = json.loads(item.get("overrides") or "{}")
     mine = edits.apply_edits(recipe, doc.get("edits", []))
-    return credits.at_read(feedback.apply_adjustments(mine, store.learned(), _now()), doc.get("edits", []))
+    return credits.at_read(feedback.apply_adjustments(mine, store.learned(owner_of(item)), _now()), doc.get("edits", []))
 
 
 def _edit(rid, item, store, event):
@@ -60,9 +61,9 @@ def _feedback(rid, item, store, event):
         return _error(400, f"Pick how it turned out or write up to {feedback.MAX_TEXT} characters")
     now = _now()
     from handlers.assist_routes import recipe_with_family
-    proposals = feedback.propose(recipe_with_family(item, store), aspects, store.learned(), now)
+    proposals = feedback.propose(recipe_with_family(item, store), aspects, store.learned(owner_of(item)), now)
     for p in proposals:
-        store.put_learned(p)
+        store.put_learned(owner_of(item), p)
 
     def save(doc):
         doc.setdefault("feedback", []).append(
@@ -72,16 +73,17 @@ def _feedback(rid, item, store, event):
 
 
 def _learned(event, store):
-    now = _now()
+    now, user = _now(), current_user(event)
     items = [{**a, "status": a["status"] if now < datetime.fromisoformat(a["expires_at"]) else "expired"}
-             for a in store.learned()]
+             for a in (store.learned(user["id"]) if user else [])]
     return _reply(200, sorted(items, key=lambda a: a["created_at"], reverse=True))
 
 
 def _learned_edit(event, store):
     body = _body(event)
     aid = (event.get("pathParameters") or {}).get("id", "")
-    adj = next((a for a in store.learned() if a["id"] == aid), None)
+    uid = current_user(event)["id"]
+    adj = next((a for a in store.learned(uid) if a["id"] == aid), None)
     if not adj:
         return _error(404, "No such adjustment")
     if not isinstance(body, dict) or not {"status", "pct"} & body.keys():
@@ -95,7 +97,7 @@ def _learned_edit(event, store):
     adj = {**adj, "pct": pct, "status": body.get("status", adj["status"])}
     if body.get("status") == "accepted":  # accepting (again) starts a fresh expiry window
         adj.update(accepted_at=now.isoformat(), expires_at=feedback.expires(now))
-    store.put_learned(adj)
+    store.put_learned(uid, adj)
     return _reply(200, adj)
 
 
