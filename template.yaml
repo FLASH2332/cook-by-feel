@@ -330,6 +330,12 @@ Resources:
           Properties: {ApiId: !Ref HttpApi, Method: PATCH, Path: "/recipes/{id}/sample"}
         # wave B multicook routes
         # wave B notify routes
+        NotifyList:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /notifications}
+        NotifyRead:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /notifications/read}
 
   # assist: follower questions, step audio, family measures. Same code as ApiFunction (handlers.api routes
   # by routeKey); a separate function so it gets the model, Polly and a timeout just under HTTP API's 30 s.

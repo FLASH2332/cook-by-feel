@@ -12,7 +12,7 @@ from andaaz import credits
 from andaaz.answers import attach_live
 from andaaz.grounding import finalise
 from andaaz.references import prefetch as prefetch_references
-from handlers import bedrock
+from handlers import bedrock, notify_store
 from handlers.identity import owner_of
 from handlers.models import client as _model_client
 
@@ -189,6 +189,7 @@ def merge(event, context):
     store.list_recipe(owner, rid, recipe)   # library entry: title, servings, ingredient names
     if event.get("etag"):
         store.remember(event["etag"], rid)
+    notify_store.recipe_outcome(store, rid, {**item, "recipe": recipe}, True, bool(open_))
     return {"id": rid, "open": open_}
 
 
@@ -202,5 +203,7 @@ def fail(event, context):
     except ValueError:
         pass
     detail = f" ({error.get('Error', 'Error')}: {cause[:200]})" if error else ""
-    _store().update(event["id"], status="FAILED", stage=f"We could not read this video{detail}. Please try another one.")
+    store = _store()
+    store.update(event["id"], status="FAILED", stage=f"We could not read this video{detail}. Please try another one.")
+    notify_store.recipe_outcome(store, event["id"], None, False)
     return {}
