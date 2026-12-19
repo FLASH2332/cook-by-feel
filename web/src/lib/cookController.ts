@@ -2,6 +2,7 @@
 // on it; the agent reads state() and steps().
 import { createContext, useContext } from 'react'
 import type { CookController } from './cookActions'
+import type { DishContext } from './cookMany'
 import type { CookPlan } from './cookState'
 import type { Step } from '../types'
 
@@ -13,6 +14,7 @@ export interface CookControllerApi extends CookController {
   pictures(name: string): Promise<string> // show reference pictures of an ingredient or utensil
   ask(question: string): Promise<string>  // answer from the recipe, Paati's words and the video (POST /chat)
   rescue(problem: string): Promise<string> // fixes for a cooking mistake, shown in a sheet (POST /rescue); what they are
+  recipes?(): DishContext[] | undefined // cooking several recipes at once: each dish and its step ids in order (sent to /assist)
 }
 
 export const CookControllerContext = createContext<CookControllerApi | null>(null)

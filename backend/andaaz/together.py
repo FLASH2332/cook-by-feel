@@ -150,10 +150,12 @@ def hm(t: datetime, tz) -> str:
 
 
 def schedule(dishes: list[dict], serve_at: datetime, crew: list[dict], equipment: dict | None = None,
-             now: datetime | None = None) -> dict:
+             now: datetime | None = None, pick=None, at_night: bool = True) -> dict:
     """dishes: [{id, title, steps, prep_ahead?}]; crew: [{name, beginner}]; equipment: {burners, cookers}.
     Returns {timeline, perHelper, dishes: [{id, title, ready_at}], start_at, serve_at, equipment, crew, warnings};
-    raises ValueError if a step has nobody who may do it."""
+    raises ValueError if a step has nobody who may do it. `pick(todo_entry) -> sort key` replaces the rule that
+    chooses which dish is placed next (largest key wins; default: latest deadline, then most work left);
+    at_night=False switches off the evening-before soaks and night warnings (a cook starting now)."""
     tz = serve_at.tzinfo
     equipment = {**EQUIPMENT, **(equipment or {})}
     caps = {"burner": equipment["burners"], "cooker": equipment["cookers"]}
@@ -186,7 +188,7 @@ def schedule(dishes: list[dict], serve_at: datetime, crew: list[dict], equipment
                            "timer": {"name": f"{dish['title']}: {p['timer']}", "minutes": p["minutes"]} if p["timer"] else None})
 
     while open_ := [t for t in todo if t["k"] >= 0]:
-        t = max(open_, key=lambda x: (x["deadline"], x["left"]))
+        t = max(open_, key=pick or (lambda x: (x["deadline"], x["left"])))
         step = t["dish"]["steps"][t["k"]]
         ps, safety = parts(step), bool(step["safety"])
         able = able_for(safety, step["text_en"])
@@ -201,7 +203,7 @@ def schedule(dishes: list[dict], serve_at: datetime, crew: list[dict], equipment
             helper = (t["helper"] if t["helper"] in tied and load[t["helper"]] - least <= BALANCE_SLACK_MIN
                       else min(tied, key=load.get))
         start = end - timedelta(minutes=sum(p["minutes"] for p in ps))
-        if ps[0]["part"] == "start" and ps[1]["stretch"] and _night(start, tz):
+        if at_night and ps[0]["part"] == "start" and ps[1]["stretch"] and _night(start, tz):
             # a soak may run longer: put it to soak the evening before instead of in the night
             first = _latest(ps[:1], _evening(start, tz), used, caps, busy[helper])
             longer = int((end - first).total_seconds() // 60) - sum(p["minutes"] for p in ps[2:])
@@ -237,7 +239,7 @@ def schedule(dishes: list[dict], serve_at: datetime, crew: list[dict], equipment
         warnings.append(f"The plan starts at {hm(placed[0]['start_at'], tz)}, "
                         f"{fmt(int((now - placed[0]['start_at']).total_seconds() // 60))} ago ({len(late)} step{'s' if len(late) > 1 else ''} already due): start now and follow"
                         " the live plan, or move the serving time.")
-    night = [p for p in placed if not p["passive"] and _night(p["start_at"], tz)]
+    night = [p for p in placed if at_night and not p["passive"] and _night(p["start_at"], tz)]
     if night:
         warnings.append(f"{len(night)} hands-on step{'s' if len(night) > 1 else ''} fall between {NIGHT_FROM}:00 and "
                         f"0{NIGHT_TO}:00, the first at {hm(night[0]['start_at'], tz)} ({night[0]['label']}).")

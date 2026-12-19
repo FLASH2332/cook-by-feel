@@ -21,7 +21,7 @@ export type Level = 'info' | 'warn' | 'urgent'
 export interface Entry { id: number; who: 'you' | 'chef' | 'alert'; text: string; level?: Level; ignored?: boolean }
 
 export interface AgentDeps {
-  controller: () => Pick<CookControllerApi, 'state' | 'run' | 'steps'>
+  controller: () => Pick<CookControllerApi, 'state' | 'run' | 'steps' | 'recipes'>
   assist: (req: SousRequest) => Promise<SousReply>
   dish?: string | null
   now?: () => number
@@ -190,7 +190,7 @@ export class SousChef {
     return {
       messages: this.messages, lang: s.lang, state: s, dish: this.deps.dish ?? null, localNow: localIso(this.now()),
       tools: listTools().map((t) => ({ name: t.name, description: t.description, inputSchema: { json: t.inputSchema } })),
-      order: this.deps.controller().steps().map((x) => x.id), said: this.voice.recent(),
+      order: this.deps.controller().steps().map((x) => x.id), recipes: this.deps.controller().recipes?.(), said: this.voice.recent(),
     }
   }
 

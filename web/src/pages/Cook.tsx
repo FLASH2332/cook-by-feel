@@ -12,6 +12,8 @@ import { SousChefSlot } from '../components/SousChefSlot'
 import TogetherNow from '../components/TogetherNow'
 import { isTogetherPlan } from '../lib/planParam'
 import { cookProgress } from '../lib/togetherRun'
+import { advance, byOrder, contexts, JOINT_COLOR, jumpTo, manyProgress, type Merged } from '../lib/cookMany'
+import './CookMany.css'
 import { SafeSwaps } from '../components/Swaps'
 import { CookFeedback } from '../components/Feedback'
 import { clock as videoClock } from '../components/format'
@@ -35,19 +37,21 @@ interface Alert { id: number; level: 'info' | 'warn' | 'urgent'; text: string; s
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 // Keyed so another recipe, dish or plan in the URL starts a fresh cook-along rather than reusing this one's state.
-export default function CookPage({ plan }: { plan?: CookPlan }) {
+export default function CookPage({ plan, merged }: { plan?: CookPlan; merged?: Merged }) {
   const { id = '' } = useParams()
   const [params] = useSearchParams()
-  return <Cook key={`${id}|${params.get('dish')}|${params.get('plan')}`} plan={plan} />
+  return <Cook key={`${merged?.recipe.id ?? id}|${params.get('dish')}|${params.get('plan')}`} plan={plan} merged={merged} />
 }
 
-function Cook({ plan: planProp }: { plan?: CookPlan }) {
-  const { id = '' } = useParams()
+// `merged`: several recipes cooked at once (pages/CookManyRun.tsx): one recipe made of their parts, each step with its dish.
+function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) {
+  const { id: routeId = '' } = useParams()
+  const id = merged?.recipe.id ?? routeId
   const [params] = useSearchParams()
   const dish = params.get('dish')  // cook one dish of a multi-dish video
   const storeKey = `andaaz-cook-${id}${dish ? `-${dish}` : ''}`
   const [lang, setLang] = useLang()
-  const [recipe, setRecipe] = useState<Recipe | null>(null)
+  const [recipe, setRecipe] = useState<Recipe | null>(merged?.recipe ?? null)
   const [videoUrl, setVideoUrl] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [session, setSession] = useState(() => loadSession(localStorage.getItem(storeKey), Date.now()))
@@ -70,6 +74,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
   const clip = useRef<ClipHandle | null>(null)
 
   useEffect(() => {
+    if (merged) return
     api.getRecipe(id).then((r) => {
       if (r.recipe) { setRecipe(r.recipe); setVideoUrl(r.videoUrl) }
       else setError('The recipe is still being written. Come back when it is ready.')
@@ -88,11 +93,18 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
   }, [])
 
   const view = useMemo(() => (recipe ? forDish(recipe, dish) : null), [recipe, dish])
-  const steps = useMemo(() => (recipe ? orderSteps(view!, plan, dish) : []), [recipe, view, plan, dish])
+  const steps = useMemo(() => {
+    if (!recipe) return []
+    const base = orderSteps(view!, plan, dish)
+    return merged ? byOrder(base, session.order).map((x) => ({ ...x, dish: x.step.src?.dish ?? x.dish })) : base
+  }, [recipe, view, plan, dish, session.order]) // eslint-disable-line react-hooks/exhaustive-deps
   const n = steps.length
   const i = Math.min(session.step, n + 1)
   const cur = steps[i - 1]
   const step: Step | undefined = cur?.step
+  const clipUrl = step?.src ? step.src.video_url : videoUrl // each step plays its own recipe's video
+  const real = { rid: step?.src?.recipe_id ?? id, sid: step?.src?.step_id ?? step?.id ?? null } // ids the API knows
+  const dishColor = (d: string | null) => (d && merged?.colors[d]) || JOINT_COLOR
   const checkCues = step?.cues.filter((c) => CHECK_KINDS.includes(c.kind)) ?? []
   const stepOf = (stepId: string | null) => steps.findIndex((x) => x.step.id === stepId) + 1
   const own = cur ? session.timers.find((x) => x.label === stepTimerName(i, cur.dish)) : undefined
@@ -128,12 +140,12 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
     silence()
     if (lang === 'ta' || !view) return
     const mine = speech.current
-    const url = step ? await api.stepAudio(id, step.id, lang).catch(() => null) : null
+    const url = step && !merged ? await api.stepAudio(id, step.id, lang).catch(() => null) : null // Polly's clip doesn't say the dish
     if (mine !== speech.current) return
     // In the page (not detached) so the sous-chef's echo filter sees it playing.
     if (url) { player.current?.remove(); player.current = document.body.appendChild(new Audio(url)); void player.current.play() }
     else speak(i === 0 ? `${t(lang, 'gather')}: ${view.ingredients.map((x) => x.name).join(', ')}`
-      : step ? textIn(step, lang) : t(lang, 'servedWarm'), lang)
+      : step ? `${merged && cur.dish ? `${cur.dish}: ` : ''}${textIn(step, lang)}` : t(lang, 'servedWarm'), lang)
   }
   // Each step is read when you arrive at it; a step change stops whatever was being said.
   useEffect(() => {
@@ -145,8 +157,11 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
     if (a.type === 'goto_step' || a.type === 'timer' || a.type === 'ask_paati_note') {
       if (a.type === 'timer' && a.op === 'start' && 'Notification' in window && Notification.permission === 'default') void Notification.requestPermission()
       if (a.type === 'goto_step') { setCheckin(null); window.scrollTo(0, 0) }
-      sessionRef.current = cookReducer(sessionRef.current, a, steps, Date.now())
-      setSession(sessionRef.current)
+      const before = sessionRef.current, at = Date.now()
+      let after = cookReducer(before, a, steps, at)
+      if (merged && isTogetherPlan(plan)) after = advance(before, after, steps, plan, at) // log it, start the dish's timer, reorder
+      sessionRef.current = after
+      setSession(after)
     }
     else if (a.type === 'read_step') void readAloud()
     else if (a.type === 'stop_speaking') silence()
@@ -162,6 +177,15 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
     else if (a.type === 'replan') { if (plan) setPlan(replan(plan, steps, sessionRef.current, Date.now())); pushAlert('info', a.reason) }
   }
   const go = (to: number) => run({ type: 'goto_step', to })
+  // A dish's timer ended: do its next part before the step you're on (which stays next), nothing is skipped.
+  function jump(n: number) {
+    const target = steps[n - 1]
+    if (!target || n === i) return
+    const order = jumpTo(steps.map((x) => x.step.id), i - 1, target.step.id)
+    sessionRef.current = { ...sessionRef.current, order, stepAt: Date.now() }
+    setSession(sessionRef.current)
+    window.scrollTo(0, 0)
+  }
   function next() {
     if (checkCues.length && checkin === null) setCheckin('ask')
     else go(i + 1)
@@ -173,11 +197,11 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
     return refs.length ? `Showing ${Math.min(3, refs.length)} pictures of ${name}.` : `No pictures of ${name} found.`
   }
   async function ask(question: string) {
-    const r = await api.chat(id, question, step?.id ?? null, lang)
+    const r = await api.chat(real.rid, question, real.sid, lang)
     return [r.answer, ...r.safety].join(' ')
   }
   async function rescue(problem: string) {
-    const r = await api.rescue(id, problem, lang, step?.id ?? null, sessionRef.current.allergic !== false)
+    const r = await api.rescue(real.rid, problem, lang, real.sid, sessionRef.current.allergic !== false)
     setFix(r)
     return [r.options.map((x) => `${x.text}${x.caution ? ` (${x.caution})` : ''}`).join(' / ') || 'No safe option for this recipe.', r.note, ...r.safety].join(' ')
   }
@@ -189,7 +213,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
   }
 
   // The sous-chef's handle: always reads the latest render (and the session as of the last action).
-  const snapshot = () => ({ ...cookState(id, lang, sessionRef.current, steps, plan, Date.now(), (s) => textIn(s, lang),
+  const snapshot = () => ({ ...cookState(merged?.primary ?? id, lang, sessionRef.current, steps, plan, Date.now(), (s) => textIn(s, lang),
     `${t(lang, 'gather')}: ${view?.ingredients.map((x) => x.name).join(', ')}`), read_aloud: aloud && lang !== 'ta' })
   const latest = useRef({ run, state: snapshot, plan, steps, pictures, ask, playVideo, rescue })
   useEffect(() => { latest.current = { run, plan, state: snapshot, steps, pictures, ask, playVideo, rescue } })
@@ -198,6 +222,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
     steps: () => latest.current.steps.map((x) => x.step), playVideo: (s) => latest.current.playVideo(s),
     pictures: (q) => latest.current.pictures(q), ask: (q) => latest.current.ask(q),
     rescue: (p) => latest.current.rescue(p),
+    recipes: () => (merged ? contexts(merged, latest.current.steps.map((x) => x.step)) : undefined),
   }), [])
   useEffect(() => (started ? registerTools(cookTools(controller)) : undefined), [started, controller])
 
@@ -267,19 +292,20 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
   ) : !step ? (
     <section className="cook-end">
       <h1>{t(lang, 'servedWarm')}</h1>
-      <CookFeedback recipe={view} />
-      <Link className="btn-link" to={`/recipe/${id}`}>{view.title}</Link>
+      {merged ? merged.sources.map((s) => <p key={s.id}><Link className="btn-link" to={`/recipe/${s.id}`}>{s.title}</Link></p>)
+        : <><CookFeedback recipe={view} /><Link className="btn-link" to={`/recipe/${id}`}>{view.title}</Link></>}
     </section>
   ) : (
     <>
       <p className="cook-num">{t(lang, 'step')} {i} <span>{t(lang, 'of')} {n}</span>
-        {cur.dish && <span className="chip cook-dish">{cur.dish}</span>}</p>
-      {cur.plan && <p className="cook-plan-line">{hhmm(cur.plan.planned_start)}{cur.plan.helper ? ` · ${cur.plan.helper}` : ''}
+        {cur.dish && !merged && <span className="chip cook-dish">{cur.dish}</span>}</p>
+      {merged && cur.dish && <p className="cook-dishbar" style={{ background: dishColor(cur.dish) }}>{cur.dish}</p>}
+      {cur.plan && <p className="cook-plan-line">{hhmm(cur.plan.planned_start)}{cur.plan.helper && !merged ? ` · ${cur.plan.helper}` : ''}
         {' · '}{tm.behind_s > 60 ? <b className="is-behind">{Math.round(tm.behind_s / 60)} min {t(lang, 'behind')}</b> : t(lang, 'onTrack')}</p>}
-      {isTogetherPlan(plan) && <TogetherNow plan={plan} now={new Date(now)} progress={cookProgress(plan, id, steps.slice(0, i - 1).map((x) => x.step.id), cur.step.id, session.stepAt, new Date(now))}
+      {isTogetherPlan(plan) && <TogetherNow plan={plan} now={new Date(now)} progress={merged ? manyProgress(plan, session.doneAt ?? {}, cur.step.id, session.stepAt) : cookProgress(plan, id, steps.slice(0, i - 1).map((x) => x.step.id), cur.step.id, session.stepAt, new Date(now))}
         onReplan={(r) => { if (r.suggestions[0]) run({ type: "alert", level: "info", text: r.suggestions[0] }) }} />}
-      {videoUrl
-        ? <ClipPlayer key={`clip-${step.id}`} src={videoUrl} start={step.start_s} end={step.end_s} poster={step.imageUrl} ref={clip}
+      {clipUrl
+        ? <ClipPlayer key={`clip-${step.id}`} src={clipUrl} start={step.start_s} end={step.end_s} poster={step.imageUrl} ref={clip}
             label={`${t(lang, 'watchPaati')} · ${videoClock(step.start_s)}`} />
         : step.imageUrl && <img className="cook-img" src={step.imageUrl} alt="" width={480} height={270} />}
       <h1 className="cook-text" lang={lang}>{textIn(step, lang)}</h1>
@@ -296,6 +322,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
         </ul>
       )}
       {whistle && <CookWhistle key={step.id} target={whistle.count!} lang={lang} />}
+      {step.src?.wait && <p className="cook-note">⏱ {step.src.wait.name} · {step.src.wait.minutes} min: {t(lang, 'autoTimer')}</p>}
       <div className="timer-row">
         {step.duration_min && (!own || own.pausedAt || timerLeft(own, now) === 0) && (
           <button className="timer-start" onClick={() => run({ type: 'timer', op: 'start' })}>
@@ -331,7 +358,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
             {langBar}
             <button className="chip-btn" onClick={() => setPanel(panel === 'ingredients' ? 'none' : 'ingredients')} aria-pressed={panel === 'ingredients'}>
               🧺 {t(lang, 'ingredients')}</button>
-            <button className="chip-btn cook-secondary" onClick={() => setPanel('feedback')}>★ {t(lang, 'feedbackBtn')}</button>
+            {!merged && <button className="chip-btn cook-secondary" onClick={() => setPanel('feedback')}>★ {t(lang, 'feedbackBtn')}</button>}
             <button className="chip-btn" onClick={() => setPicking(true)}>🛟 {t(lang, 'fixBtn')}</button>
             {plan && <button className="chip-btn cook-secondary" onClick={() => setPanel('plan')}>🗓 {t(lang, 'plan')}</button>}
             <label className="cook-aloud"><input type="checkbox" checked={aloud}
@@ -344,7 +371,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
               {alerts.map((a) => (
                 <p key={a.id} className={`cook-alert is-${a.level}`}>
                   <span>{a.text}</span>
-                  {a.step !== null && <button onClick={() => { go(a.step!); setAlerts((xs) => xs.filter((x) => x !== a)) }}>{t(lang, 'goToStep')}</button>}
+                  {a.step !== null && <button onClick={() => { (merged ? jump : go)(a.step!); setAlerts((xs) => xs.filter((x) => x !== a)) }}>{t(lang, 'goToStep')}</button>}
                   <button onClick={() => setAlerts((xs) => xs.filter((x) => x !== a))} aria-label={t(lang, 'close')}>✕</button>
                 </p>
               ))}
@@ -362,7 +389,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
           {body}
 
           <div className="cook-dock">
-            {checkin && step && <CookCheckin step={step} recipeId={id} lang={lang} phase={checkin} cues={checkCues.map((c) => textIn(c, lang))}
+            {checkin && step && <CookCheckin step={step} recipeId={real.rid} lang={lang} phase={checkin} cues={checkCues.map((c) => textIn(c, lang))}
               onYes={() => go(i + 1)} onNotYet={() => setCheckin('wait')} />}
             <CookTimers timers={session.timers} now={now} lang={lang} stepOf={stepOf} here={i} run={run} goTo={go} />
             <nav className="cook-nav">
@@ -400,7 +427,7 @@ function Cook({ plan: planProp }: { plan?: CookPlan }) {
             <ul>{fix.filtered.map((x) => <li key={x.id}>{x.do} <small>{x.why}</small></li>)}</ul></details>}
           <small>{fix.disclosure}</small> <AiLabel kind="rescue" lang={lang} />
         </Sheet>}
-        {panel === 'feedback' && <Sheet title={t(lang, 'feedbackBtn')} onClose={close} lang={lang}><CookFeedback recipe={view} /></Sheet>}
+        {panel === 'feedback' && !merged && <Sheet title={t(lang, 'feedbackBtn')} onClose={close} lang={lang}><CookFeedback recipe={view} /></Sheet>}
         {panel === 'timers' && <Sheet title={t(lang, 'newTimer')} onClose={close} lang={lang}>
           <NewTimer lang={lang} minutes={step?.duration_min ?? 5} start={(name, minutes) => { run({ type: 'timer', op: 'start', name, minutes, step_id: step?.id }); close() }} />
         </Sheet>}
@@ -450,7 +477,7 @@ function CookCheckin({ step, recipeId, lang, phase, cues, onYes, onNotYet }: {
   const [busy, setBusy] = useState(false)
   async function ask() {
     setBusy(true)
-    setReply(await api.chat(recipeId, q, step.id, lang).catch((e: Error) => ({ answer: e.message, citations: [], safety: [] })))
+    setReply(await api.chat(recipeId, q, step.src?.step_id ?? step.id, lang).catch((e: Error) => ({ answer: e.message, citations: [], safety: [] })))
     setBusy(false)
   }
   return (

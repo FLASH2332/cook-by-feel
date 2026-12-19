@@ -58,6 +58,7 @@ const L = {
   fixBtn: ['Fix a problem', 'समस्या ठीक करें', 'சிக்கலைச் சரிசெய்'],
   fixAsk: ['What went wrong?', 'क्या गड़बड़ हुई?', 'என்ன தவறு நடந்தது?'],
   rescueSkipped: ['Left out for your allergy', 'एलर्जी के कारण छोड़ा', 'ஒவ்வாமையால் தவிர்க்கப்பட்டது'],
+  autoTimer: ['Tap Next: the timer starts by itself', 'आगे दबाते ही टाइमर अपने आप चालू होगा', 'அடுத்து அழுத்தினால் டைமர் தானாகத் தொடங்கும்'],
 } satisfies Record<string, [string, string, string]>
 
 export type Label = keyof typeof L

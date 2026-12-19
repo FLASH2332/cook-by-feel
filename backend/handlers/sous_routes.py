@@ -10,6 +10,7 @@ from handlers import bedrock
 from handlers.api import _error, _reply
 from handlers.assist_routes import _body, recipe_with_family
 from handlers.models import client as model_client
+from handlers.multicook_routes import assist_recipe
 
 MAX_MESSAGES, MAX_TOOLS, MAX_SAID, QUOTE_CHARS = 40, 64, 12, 160
 SAY_FALLBACK = {"en": "Sorry, I didn't catch that. Say it again?", "hi": "माफ़ कीजिए, समझ नहीं आया। फिर से कहेंगे?",
@@ -56,10 +57,14 @@ def _assist(rid, item, store, event):
         return _error(400, "Send the cook state")
     if not item["recipe"]:
         return _error(409, "The recipe is not ready yet")
-    recipe = _for_dish(recipe_with_family(item, store), body.get("dish"))
+    try:
+        many = assist_recipe(body.get("recipes"), store)   # cooking several recipes at once: every dish, one recipe
+    except ValueError as e:
+        return _error(400, str(e))
+    recipe = many or _for_dish(recipe_with_family(item, store), body.get("dish"))
     steps = _in_order(recipe["steps"], body.get("order"))
     system = bedrock.sous_system(recipe, steps, state, pace.facts(state, steps), lang, body.get("localNow") or state["now"],
-                                 quotes(rid, recipe, store), (body.get("said") or [])[-MAX_SAID:])
+                                 {} if many else quotes(rid, recipe, store), (body.get("said") or [])[-MAX_SAID:])
     try:
         message = bedrock.sous_step(model_client(), os.environ.get("SOUS_MODEL_ID") or os.environ["TEXT_MODEL_ID"],
                                     system, messages, tools)
