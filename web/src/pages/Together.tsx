@@ -133,7 +133,7 @@ export default function Together() {
         <label><span>People</span><input type="number" min={1} max={500} value={people} placeholder="as in video" onChange={(e) => setPeople(e.target.value)} /></label>
         <div className="tg-wide tg-other">
           <span>Also cook another recipe</span>
-          <div><input value={other} placeholder="Paste its link" onChange={(e) => setOther(e.target.value)} />
+          <div><input aria-label="Link to another recipe" value={other} placeholder="Paste its link" onChange={(e) => setOther(e.target.value)} />
             <button type="button" className="btn btn-quiet" onClick={addOther} disabled={!other.trim()}>Add</button></div>
           {withIds.map((w) => <button type="button" key={w} className="chip chip-plain" onClick={() => setWithIds(withIds.filter((x) => x !== w))}>{w} ×</button>)}
         </div>

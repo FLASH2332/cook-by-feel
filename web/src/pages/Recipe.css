@@ -47,7 +47,7 @@
 .ing-amount .measure { font-size: 1.35rem; }
 .ing-meta, .step-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
 .household { font-weight: 600; margin-right: 4px; }
-.quote { margin: 0; font-stretch: 87%; color: var(--brass); }
+.quote { margin: 0; font-stretch: 87%; color: var(--brass-ink); }
 .ing-detail, .role { margin: 0; font-size: 0.95rem; }
 .role { color: var(--muted); }
 .ingredient > .link-btn { justify-self: start; min-height: 32px; }

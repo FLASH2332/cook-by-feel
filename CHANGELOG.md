@@ -193,3 +193,10 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 - Plan, Together and Planner: after Make the plan, the page scrolls to the result (it used to appear below the fold with no sign); smooth, or instant with reduced motion.
 - No findings on Home, Recipes, Upload, Family, Pantry, Cook or the plan result tables.
 - Not checked: Live and Ask (need a camera and a link), Pantry results (need a photo), Large print on these changes, phone-width views by eye (the screenshot tool crops them).
+
+## Frontend revamp, accessibility pass (Dec 19)
+- Checked 9 routes, normal and Large print, for text contrast, unnamed buttons and links, unlabeled fields, images without alt text, heading order and landmarks.
+- Brass text (quotes, dish phrases, section labels, cook step numbers) was 3.1:1 on cream; it now uses a darker `--brass-ink` (5:1). Brass stays for borders and dots.
+- Muted text on the yellow notice was 4.4:1; `--muted` is darker (5.6:1).
+- Together: the "Paste its link" field had no accessible name; it now has one.
+- Not checked: screen readers, tab order by hand on a real device, Live and Ask pages. A few inline links ("see it", "Ask Paati") are under 24px tall; they sit in running text.

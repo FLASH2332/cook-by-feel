@@ -3,7 +3,8 @@
   --bg: #fbf6ec;          /* kolam rice-flour white */
   --surface: #ffffff;
   --ink: #2b2118;         /* roasted cumin */
-  --muted: #7a6a58;
+  --muted: #6b5b49;
+  --brass-ink: #8a5d12;
   --turmeric: #e3a018;    /* primary accent */
   --brass: #b9832f;
   --leaf: #2f6b3a;        /* confirmed / good */
@@ -59,7 +60,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 
 /* Paati's phrase, a kolam dot line, the measured range. The app's one signature device. */
 .andaaz-line { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 10px; margin: 0; }
-.andaaz-line .phrase { font-stretch: 75%; font-weight: 500; color: var(--brass); }
+.andaaz-line .phrase { font-stretch: 75%; font-weight: 500; color: var(--brass-ink); }
 .andaaz-line .dots { align-self: center; height: 6px;
   background: radial-gradient(circle, var(--brass) 1.6px, transparent 2px) 0 50% / 12px 6px repeat-x; }
 .andaaz-line .measure { font-stretch: 125%; font-weight: 750; white-space: nowrap; }
@@ -184,7 +185,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 .kolam li { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--brass); background: var(--bg); }
 .kolam li.done { background: var(--brass); }
 .kolam li.now { width: 24px; height: 24px; background: var(--turmeric); border-color: var(--ink); }
-.cook-num { font-family: var(--font-display); font-size: 20px; color: var(--brass); font-weight: 700; margin: 8px 0; }
+.cook-num { font-family: var(--font-display); font-size: 20px; color: var(--brass-ink); font-weight: 700; margin: 8px 0; }
 .cook-num span { color: var(--muted); font-weight: 400; }
 .cook-text { font-size: clamp(30px, 8.4vw, 46px); line-height: 1.25; margin: 0 0 14px; }
 .cook-text:lang(ta), .cook-text:lang(hi) { font-family: var(--font-body); font-weight: 700; line-height: 1.45; }
@@ -264,7 +265,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 .cook-ing-list li.is-now { background: var(--turmeric-wash, #fbeac2); border-left: 5px solid var(--turmeric); padding-left: 10px; font-weight: 600; }
 .cook-ing-list li.is-allergen { border-left: 5px solid var(--chilli); padding-left: 10px; }
 .ing-swap { grid-column: 1 / -1; color: var(--leaf); font-size: 15px; }
-.cook-prep { padding-left: 0; list-style: none; color: var(--brass); font-weight: 600; }
+.cook-prep { padding-left: 0; list-style: none; color: var(--brass-ink); font-weight: 600; }
 .cook-utensils { color: var(--muted); }
 .clip { position: relative; margin: 0 0 12px; }
 .clip video { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 34vh; object-fit: contain; border-radius: 10px; background: var(--ink); }
@@ -389,7 +390,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 }
 
 /* Large-print elder mode: html.elder (setting, or ?elder=1). Tokens first, then the places that hard-code sizes. */
-html.elder { --tap: 64px; --tap-big: 84px; --bg: #ffffff; --ink: #000000; --muted: #2e2822; --line: #6b5d4d; --brass: #7a5410;
+html.elder { --tap: 64px; --tap-big: 84px; --bg: #ffffff; --ink: #000000; --muted: #2e2822; --line: #6b5d4d; --brass: #7a5410; --brass-ink: #7a5410;
   --jaggery: #2a1206; --turmeric-wash: #ffe9a8; --leaf: #1b5026; --chilli: #8f1d0b; --radius: 10px; }
 html.elder body { font-size: 25px; line-height: 1.55; overflow-wrap: anywhere; }
 html.elder h1 { font-size: 2.1rem; } html.elder h2 { font-size: 1.6rem; } html.elder h3 { font-size: 1.35rem; }
