@@ -203,3 +203,8 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 
 ## Upload consent wording (Dec 19)
 - The agreement line used a fixed "Paati and family"; it now uses the name typed in "Who is cooking?", and reads "Everyone in the video agreed to this video being used." while that field is empty.
+
+## Amplify build config (Dec 19)
+- Added `web/amplify.jsonc`: `deploy` section (`npm ci`, `npm run build`, output `dist`) plus `spa_fallback` to `/index.html`, so Amplify can build the app and client-side routes load.
+- Fixes the preview failure `BUILD_CONFIG_NOT_FOUND`. In Amplify the app root must be `web`.
+- Not verified: no deployment has run with this file yet.
