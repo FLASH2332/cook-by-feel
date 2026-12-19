@@ -90,6 +90,17 @@ ANY_USER = {"POST /recipes/{id}/chat", "POST /recipes/{id}/assist", "POST /recip
             "POST /recipes/{id}/together", "POST /recipes/{id}/check-dish", "POST /recipes/{id}/look"}
 
 
+def _or_busy(reply) -> dict:
+    """The reply, or a plain "try again" when the model provider is overloaded or down."""
+    try:
+        return reply()
+    except Exception as e:
+        if type(e).__name__ != "ThrottlingException":   # one name for every provider, see openai_compat
+            raise
+        print(f"[model] {e}")
+        return _error(503, "The AI service is busy or down just now. Please try again in a minute.")
+
+
 def handler(event, context, store=None):
     if store is None:
         from handlers.store import Store
@@ -103,7 +114,7 @@ def handler(event, context, store=None):
     if route in OTHER_ROUTES:
         if checked and guests.over_limit(store, user, route):
             return _error(429, guests.MESSAGE)
-        return OTHER_ROUTES[route](event, store)
+        return _or_busy(lambda: OTHER_ROUTES[route](event, store))
     if route not in RECIPE_ROUTES:
         return _error(404, "Not found")
     rid = (event.get("pathParameters") or {}).get("id", "")
@@ -114,7 +125,7 @@ def handler(event, context, store=None):
         return _error(403, "Only the person who added this recipe can change it")
     if checked and guests.over_limit(store, user, route):
         return _error(429, guests.MESSAGE)
-    return RECIPE_ROUTES[route](rid, item, store, event)
+    return _or_busy(lambda: RECIPE_ROUTES[route](rid, item, store, event))
 
 
 from handlers import plan_routes  # noqa: E402

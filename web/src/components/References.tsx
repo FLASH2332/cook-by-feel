@@ -45,17 +45,19 @@ export function ReferenceView({ q, kind, lang = 'en', ready, media = 'both' }: {
   const [refs, setRefs] = useState<Reference[] | null>(ready ?? null)
   const [error, setError] = useState('')
   const [vids, setVids] = useState<VideoResult | null>(null)
+  // Asked for a video but none was found (or search isn't set up): pictures still help.
+  const pictures = media !== 'video' || (vids !== null && !vids.videos.length)
   useEffect(() => {
     let live = true
     setError(''); setVids(null)
-    if (media !== 'video' && !ready) { setRefs(null); api.references(q, kind).then((r) => live && setRefs(r)).catch((e: Error) => { if (live) { setRefs([]); setError(e.message) } }) }
-    else setRefs(ready ?? [])
+    if (!ready) { setRefs(null); api.references(q, kind).then((r) => live && setRefs(r)).catch((e: Error) => { if (live) { setRefs([]); setError(e.message) } }) }
+    else setRefs(ready)
     if (media !== 'picture') videosFor(q).then((v) => live && setVids(v)).catch(() => live && setVids({ videos: [], searchUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, configured: false }))
     return () => { live = false }
   }, [q, kind, ready, media])
   return (
     <div className="looks-result" aria-live="polite">
-      {media !== 'video' && (refs === null ? <p className="muted">{word(lang, 'looking')}</p>
+      {pictures && (refs === null ? <p className="muted">{word(lang, 'looking')}</p>
         : error ? <p className="error">{error}</p>
         : !refs.length ? <p className="muted">{word(lang, 'none')}</p> : <Pictures refs={refs} lang={lang} />)}
       {media !== 'picture' && vids && (<div className="looks-videos">

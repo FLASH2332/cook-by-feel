@@ -19,7 +19,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; }
 button { min-height: var(--tap); border-radius: var(--radius); font: inherit; cursor: pointer; }
 .demo-banner { background: var(--turmeric); color: var(--ink); padding: 4px 12px; font-size: 14px; text-align: center; }
-.top-nav { display: flex; gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.top-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; white-space: nowrap; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .top-nav a { color: var(--ink); text-decoration: none; font-weight: 600; }
 main { max-width: 960px; margin: 0 auto; padding: 16px; }
 

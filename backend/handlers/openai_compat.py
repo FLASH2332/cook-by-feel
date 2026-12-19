@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-RETRY_WAITS_S = (5, 15, 40)
+RETRY_WAITS_S = tuple(float(x) for x in (os.environ.get("LLM_RETRY_WAITS") or "5,15,40").split(","))   # the API uses "2": someone is waiting
 # Extra request fields for one provider, as JSON, e.g. to turn off a model's thinking:
 # LLM_EXTRA_BODY={"chat_template_kwargs": {"enable_thinking": false}}
 EXTRA_BODY = json.loads(os.environ.get("LLM_EXTRA_BODY")

@@ -395,6 +395,7 @@ Resources:
           TEXT_MODEL_ID: !Ref TextModelId
           SOUS_MODEL_ID: !Ref SousModelId
           TAVILY_API_KEY: !Ref TavilyApiKey  # wave B agent
+          LLM_RETRY_WAITS: "2"  # someone is waiting and API Gateway stops at 30 s
           SWIGGY_MCP_URL: !Ref SwiggyMcpUrl  # groceries
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref Table}

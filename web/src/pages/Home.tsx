@@ -21,7 +21,7 @@ export default function Home() {
       <nav className="home-paths" aria-label="Start">
         <Link className="path path-upload" to="/upload">
           <strong>Upload a cooking video</strong>
-          <span>An .mp4 or .mov up to 10 minutes. We listen, watch and write the recipe.</span>
+          <span>An .mp4 or .mov up to 30 minutes. We listen, watch and write the recipe.</span>
         </Link>
         <Link className="path path-live" to="/live">
           <strong>Record Paati cooking live</strong>

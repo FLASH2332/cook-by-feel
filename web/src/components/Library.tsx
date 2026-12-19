@@ -1,5 +1,5 @@
 // "Our recipes": the family's library, newest first, plus the way into "What can I cook?".
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { uploads } from '../lib/uploads'
@@ -21,6 +21,7 @@ function VerifiedChip({ id }: { id: string }) {
 
 export function Library() {
   const [items, setItems] = useState<LibraryItem[] | null>(null)
+  const phase = useSyncExternalStore(uploads.subscribe, uploads.get).phase // sent, being read, done: look again
   useEffect(() => {
     // Refresh while a video is being read (a stuck UPLOADING row only counts if this browser is sending it).
     let timer: ReturnType<typeof setTimeout>, stop = false
@@ -32,7 +33,7 @@ export function Library() {
     }).catch(() => !stop && setItems((x) => x ?? []))
     void load()
     return () => { stop = true; clearTimeout(timer) }
-  }, [])
+  }, [phase])
   if (!items) return null
   return (
     <section className="library">

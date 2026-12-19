@@ -30,6 +30,8 @@ export interface Merged {
 export function buildMerged(plan: ManyPlan, sources: ManySource[], id: string): Merged {
   const src = new Map(sources.map((s) => [s.id, s]))
   const titles = new Map(plan.dishes.map((d) => [d.id, d.title]))
+  // A one-dish recipe goes by its dish's name, which tells two recipes of the same title apart ("Dal (2)").
+  const called = (id: string, title: string) => { const mine = plan.dishes.filter((d) => rid(d.id) === id); return mine.length === 1 ? mine[0].title : title }
   const colors: Record<string, string> = {}
   plan.dishes.forEach((d, n) => { colors[d.title] = DISH_COLORS[n % DISH_COLORS.length] })
   const items = [...plan.timeline].sort((a, b) => t(a.start_at) - t(b.start_at) || t(a.end_at) - t(b.end_at))
@@ -81,15 +83,15 @@ export function buildMerged(plan: ManyPlan, sources: ManySource[], id: string): 
       ...(it.resource.length && { resource: it.resource }), ...(it.timer && { timer: it.timer }),
       split_of: holder, ...(it.safety && { safety: true }) }
   }) as TogetherCookPlan['sequence']
-  const ingredients: Ingredient[] = plan.recipes.flatMap((r) => r.ingredients.map((i) => ({ ...i, id: `${r.id}:${i.id}`, name: `${i.name} (${titles.get(r.id) ?? r.title})` })))
+  const ingredients: Ingredient[] = plan.recipes.flatMap((r) => r.ingredients.map((i) => ({ ...i, id: `${r.id}:${i.id}`, name: `${i.name} (${called(r.id, r.title)})` })))
   const recipe: Recipe = {
-    id, title: plan.recipes.map((r) => titles.get(r.id) ?? r.title).join(' + '), servings: plan.recipes[0]?.servings ?? 1, duration_s: 0,
+    id, title: plan.recipes.map((r) => called(r.id, r.title)).join(' + '), servings: plan.recipes[0]?.servings ?? 1, duration_s: 0,
     ingredients, steps, questions: [], notices: [], demo: false, mode: 'upload', variants: [], screen_text: [],
-    utensils: sources.flatMap((s) => s.recipe.utensils), prep_ahead: sources.flatMap((s) => s.recipe.prep_ahead.map((p) => ({ ...p, id: `${s.id}:${p.id}`, step_id: null, text_en: `${titles.get(s.id) ?? s.recipe.title}: ${p.text_en}` }))),
+    utensils: sources.flatMap((s) => s.recipe.utensils), prep_ahead: sources.flatMap((s) => s.recipe.prep_ahead.map((p) => ({ ...p, id: `${s.id}:${p.id}`, step_id: null, text_en: `${called(s.id, s.recipe.title)}: ${p.text_en}` }))),
     allergens: sources.flatMap((s) => s.recipe.allergens.map((a) => ({ allergen: a.allergen, ingredient_ids: a.ingredient_ids.map((x) => `${s.id}:${x}`) }))),
   }
   return { recipe, plan: { serve_at: plan.serve_at, equipment: plan.equipment, crew: [{ name: 'You' }], sequence },
-    primary: sources[0].id, colors, sources: plan.recipes.map((r) => ({ id: r.id, title: titles.get(r.id) ?? r.title, servings: r.servings })) }
+    primary: sources[0].id, colors, sources: plan.recipes.map((r) => ({ id: r.id, title: called(r.id, r.title), servings: r.servings })) }
 }
 
 /** What the sous-chef's backend needs to describe every dish: real recipe ids, scaled servings and each dish's step ids in cooking order. */

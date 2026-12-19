@@ -4,6 +4,7 @@ Used because Bedrock is not available on this account; handlers/bedrock.py works
 """
 import base64
 import json
+import os
 import time
 import urllib.error
 import urllib.request
@@ -11,7 +12,7 @@ import urllib.request
 from handlers.openai_compat import result_text
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
-RETRY_WAITS_S = (5, 15, 40)
+RETRY_WAITS_S = tuple(float(x) for x in (os.environ.get("LLM_RETRY_WAITS") or "5,15,40").split(","))   # the API uses "2": someone is waiting
 
 
 class ThrottlingException(Exception):

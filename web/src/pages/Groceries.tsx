@@ -165,6 +165,7 @@ export default function Groceries() {
           <h2>What are we buying?</h2>
           <label className="field">Delivery address
             <select value={addr} onChange={(e) => setAddr(e.target.value)}>
+              {!addrs.length && <option value="">Loading your addresses…</option>}
               {addrs.map((a) => <option key={a.id} value={a.id}>{a.tag ? `${a.tag}: ` : ''}{a.address}</option>)}
             </select>
           </label>

@@ -137,3 +137,14 @@ def test_video_url_only_once_ready(store):
     assert call(store, "GET /recipes/{id}", rid=rid)[1]["videoUrl"] is None
     store.recipes[rid]["status"] = "READY"
     assert call(store, "GET /recipes/{id}", rid=rid)[1]["videoUrl"] == f"https://video.example/{rid}"
+
+
+def test_a_busy_model_provider_is_said_plainly(store, monkeypatch):
+    from handlers import api
+    from handlers.openai_compat import ThrottlingException
+
+    def busy(event, store):
+        raise ThrottlingException("Model API returned 503 after 1 retries")
+    monkeypatch.setitem(api.OTHER_ROUTES, "GET /config", busy)
+    status, body = call(store, "GET /config")
+    assert status == 503 and "try again" in body["error"]

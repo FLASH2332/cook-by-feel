@@ -77,13 +77,15 @@ def wanted(recipe: dict) -> list[tuple[str, str]]:
 
 ADJECTIVES = {"brass", "steel", "stainless", "copper", "iron", "cast", "clay", "wooden", "big", "small", "large", "heavy",
               "traditional", "old", "indian", "fresh", "raw", "dry", "dried", "whole", "ground", "non-stick", "nonstick"}
+HOW = re.compile(r"^(how (do (i|you)|to) \w+|what (is|are)|what does)\s+(an?|the)?\s*", re.I)   # "how to use a pressure cooker"
 WIKI = "https://en.wikipedia.org/w/api.php"
 
 
 def variants(q: str) -> list[str]:
     """The query, then simpler words (no adjectives like brass), then the app's own canonical name for it."""
-    plain = " ".join(w for w in q.split() if w.lower() not in ADJECTIVES)
-    out = [q]
+    thing = HOW.sub("", q).strip() or q
+    plain = " ".join(w for w in thing.split() if w.lower() not in ADJECTIVES)
+    out = [thing]
     for v in (plain, names.canonical(plain or q)):
         if v and v.lower() not in {x.lower() for x in out}:
             out.append(v)

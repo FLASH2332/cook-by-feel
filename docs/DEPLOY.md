@@ -105,3 +105,24 @@ See the cost table in the previous deploy message / `docs/ARCHITECTURE.md`: idle
 
 ## 9. Tear down
 Empty the bucket, then `sam delete --stack-name andaaz`; delete the ECR repository `andaaz/preparefunction` and the SAM artifacts bucket (`andaaz-sam-artifacts-<account>`). The Amplify app is deleted in its console.
+
+## 10. Wave B setup (accounts, web search, calendar, groceries)
+Everything here is optional except `OWNER_EMAIL` and `APP_URLS`; a feature without its key says it isn't set up.
+
+1. Add to `.env`, then run `.\scripts\deploy.ps1`:
+   ```
+   OWNER_EMAIL=<the email you will sign in with>      # gets the recipes you already have
+   APP_URLS=https://<your amplify domain>/,http://localhost:5173/   # exact, with the trailing slash
+   TAVILY_API_KEY=<free key from tavily.com>          # web search and YouTube videos
+   SOUS_MODEL_ID=<a stronger tool-calling model>      # optional
+   NYLAS_API_KEY=...   NYLAS_CLIENT_ID=...            # one per line
+   MAIL_FROM=<an address verified in SES>             # optional reminder emails
+   GOOGLE_CLIENT_ID=...   GOOGLE_CLIENT_SECRET=...    # optional "Continue with Google", one per line
+   ```
+2. Web app: from the stack outputs set `VITE_COGNITO_CLIENT_ID=<UserPoolClientId>`, `VITE_COGNITO_DOMAIN=<CognitoDomain>` and `VITE_COGNITO_AUTHORITY=https://cognito-idp.us-east-1.amazonaws.com/<UserPoolId>` next to `VITE_API_URL`, then build and upload as in step 4.
+3. Sign in with `OWNER_EMAIL`, open one or two recipes and tick "Show this recipe to everyone as a sample", or guests start with an empty list.
+4. **Nylas** (dashboard-v3.nylas.com): create an application; copy the Client ID and an API key; Hosted authentication → Callback URIs: add the same addresses as `APP_URLS`; Connectors: Google with `calendar.readonly`, Microsoft with `Calendars.Read`. For an EU application set `NYLAS_API_URI=https://api.eu.nylas.com`.
+5. **Swiggy**: works from `http://localhost:5173` (it may talk to the AWS API). For the live address, apply at https://mcp.swiggy.com/builders/access/ or email builders@swiggy.in with your `APP_URLS` address.
+6. **Google sign-in**: in Google Cloud create an OAuth client with redirect URI `<CognitoDomain>/oauth2/idpresponse`.
+7. **Email**: in the SES sandbox, each receiving address must be verified too.
+8. Guest limits per day (Lambda environment): `GUEST_DAILY_CALLS` 60, `GUEST_DAILY_UPLOADS` 2, all guests together `GUESTS_DAILY_CALLS` 600, `GUESTS_DAILY_UPLOADS` 10.

@@ -130,3 +130,11 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 - **Trust UI:** proof pane, honest uncertainty copy, AI labels, Verified-by-Paati badge, large-print elder mode.
 - **Tests:** 398 backend, 216 web; `cfn-lint` clean; 26/26 local flows; rescue and credits checked through the local API.
 - **Not verified:** AWS (vocabulary parameters, Transcribe), real models, real browsers' share sheet, printing.
+
+## Dec 19: wave B (exp_wave-B)
+- Accounts (Cognito email, optional Google), guest mode with daily limits, private libraries, samples the owner chooses.
+- Sous-chef answers general questions and uses the web, the video's transcript and frames, past chats, swaps and timers; references and "Check my dish" on every step.
+- Cook several recipes at once: interleaved for one cook, every step names its dish. Cook together is hidden.
+- Uploads continue in the background; bell, popups and opt-in email; Nylas calendar and festival suggestions.
+- Swiggy Instamart cart from a recipe, scaled, minus what you have; asks when unsure; never pays.
+- Fixed: "start a timer, I want to boil eggs" started the wrong timer; empty picture results were cached for ever; a busy model provider now gives a clear message; a test that only failed on Windows.
