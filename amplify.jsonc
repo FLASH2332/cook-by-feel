@@ -1,0 +1,10 @@
+{
+  "name": "andaaz",
+  // Repo-root config: the web app lives in web/. Paths are relative to this file.
+  "deploy": {
+    "install": "cd web && npm ci",
+    "build": "cd web && npm run build",
+    "output_directory": "web/dist"
+  },
+  "spa_fallback": "/index.html"
+}
