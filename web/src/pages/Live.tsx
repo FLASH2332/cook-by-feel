@@ -2,7 +2,7 @@
 // and shows one question at a time while the dish is still on the stove.
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, appKey } from '../api'
+import { api } from '../api'
 import AskRecordButton from '../components/AskRecordButton'
 import { textIn } from '../lib/i18n'
 import { audio, chime, hasVoice, pickMime, speak, useWakeLock } from '../lib/speech'
@@ -15,7 +15,6 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export default function Live() {
   const nav = useNavigate()
-  const [key, setKey] = useState(appKey.get())
   const [consent, setConsent] = useState(false)
   const [id, setId] = useState<string | null>(null)
   const [stream, setStream] = useState<MediaStream | null>(null)
@@ -84,7 +83,6 @@ export default function Live() {
     audio() // unlock sound inside the tap so the question chime can play later
     setError('')
     try {
-      if (!api.demo) appKey.set(key)
       const s = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true,
       })
@@ -145,17 +143,11 @@ export default function Live() {
           Prop the phone where it can see the stove. It films in short pieces and asks you small questions
           while you cook, like “how much is konjam?”. Answer by voice, type, or tap Later.
         </p>
-        {!api.demo && (
-          <label className="field">
-            App key
-            <input value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" />
-          </label>
-        )}
         <label className="consent">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span>I agree to record my cooking and voice so a recipe can be written from it.</span>
         </label>
-        <button className="btn-primary btn-huge" disabled={!consent || (!api.demo && !key)} onClick={begin}>
+        <button className="btn-primary btn-huge" disabled={!consent} onClick={begin}>
           Start camera
         </button>
         {error && <p className="error" role="alert">{error}</p>}

@@ -27,12 +27,12 @@ export function YoursBar({ recipe, paatis, setPaatis }: { recipe: Recipe; paatis
 }
 
 function AdjustedChip({ adjusted, what }: { adjusted?: Adjusted; what: string }) {
-  const { reload } = useContext(YoursContext)
+  const { reload, canEdit } = useContext(YoursContext)
   if (!adjusted) return null
   const undo = async () => { for (const id of adjusted.ids) await api.updateLearned(id, { status: 'proposed' }); reload() }
   return (
     <span className="chip chip-adjusted" title={`${what} changed by what your family told us after cooking`}>
-      adjusted for your family ({pctText(adjusted.pct)}) · <button className="link-btn" onClick={undo}>undo</button>
+      adjusted for your family ({pctText(adjusted.pct)}){canEdit && <> · <button className="link-btn" onClick={undo}>undo</button></>}
     </span>
   )
 }
@@ -55,7 +55,7 @@ function NoteLine({ text }: { text: string }) {
 }
 
 export function IngredientYours({ i }: { i: YourIngredient }) {
-  const { recipeId, reload, paatis } = useContext(YoursContext)
+  const { recipeId, reload, paatis, canEdit } = useContext(YoursContext)
   const a = i.amount
   // The form edits the amount before any family adjustment (the adjustment is applied on top again).
   const base = (v: number | null) => (v === null ? '' : String(Math.round(v / (1 + (a.adjusted?.pct ?? 0) / 100) * 100) / 100))
@@ -75,11 +75,11 @@ export function IngredientYours({ i }: { i: YourIngredient }) {
   const orig = i.yours?.amount?.original
   return (
     <>
-      {orig && !paatis && <Mine editId={i.yours!.amount!.id}
+      {orig && !paatis && canEdit && <Mine editId={i.yours!.amount!.id}
         original={[orig.phrase, household(orig), metric(orig)].filter(Boolean).join(' · ') || 'not measured'} />}
       <AdjustedChip adjusted={a.adjusted} what={i.name} />
       {i.note && <NoteLine text={i.note.text} />}
-      {!paatis && (editing ? (
+      {!paatis && canEdit && (editing ? (
         <form className="yours-form" onSubmit={(e) => { e.preventDefault(); void save() }}>
           <div className="yf-row">
             <label><span>From</span><input type="number" inputMode="decimal" step="any" min="0" value={min} onChange={(e) => setMin(e.target.value)} required autoFocus /></label>
@@ -95,7 +95,7 @@ export function IngredientYours({ i }: { i: YourIngredient }) {
 }
 
 export function StepYours({ s, lang }: { s: Step; lang: Lang }) {
-  const { recipeId, reload, paatis } = useContext(YoursContext)
+  const { recipeId, reload, paatis, canEdit } = useContext(YoursContext)
   const step = s as YourStep
   const field = FIELD[lang]
   const [editing, setEditing] = useState(false)
@@ -110,10 +110,10 @@ export function StepYours({ s, lang }: { s: Step; lang: Lang }) {
   const mine = step.yours?.[field]
   return (
     <>
-      {mine && !paatis && <Mine editId={mine.id} original={mine.original || '(no text in this language)'} />}
+      {mine && !paatis && canEdit && <Mine editId={mine.id} original={mine.original || '(no text in this language)'} />}
       <AdjustedChip adjusted={step.adjusted} what="This step's time" />
       {step.note && <NoteLine text={step.note.text} />}
-      {!paatis && (editing ? (
+      {!paatis && canEdit && (editing ? (
         <form className="yours-form" onSubmit={(e) => { e.preventDefault(); void save() }}>
           <label><span>Step in your words</span><textarea lang={lang} rows={3} value={text} onChange={(e) => setText(e.target.value)} autoFocus /></label>
           <label><span>Your note</span><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Our cooker needs 6 whistles" /></label>

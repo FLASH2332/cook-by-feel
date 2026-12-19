@@ -64,6 +64,7 @@ $map = [ordered]@{
     LLM_RPM = 'LlmRpm'; VIDEO_MAX_FRAMES = 'VideoMaxFrames'; MODEL_CACHE = 'ModelCache'
     MAX_VIDEO_MINUTES = 'MaxVideoMinutes'; MAX_UPLOAD_MB = 'MaxUploadMb'; PREFETCH_REFERENCES = 'PrefetchReferences'
     TAVILY_API_KEY = 'TavilyApiKey'; ALLOWED_ORIGIN = 'AllowedOrigin'; TRANSCRIBE_VOCABULARY = 'TranscribeVocabulary'
+    OWNER_EMAIL = 'OwnerEmail'; APP_URLS = 'AppUrls'; GOOGLE_CLIENT_ID = 'GoogleClientId'; GOOGLE_CLIENT_SECRET = 'GoogleClientSecret'
 }
 foreach ($k in $map.Keys) { if ($envFile[$k]) { $params += "$($map[$k])=$($envFile[$k])" } }
 # LLM_EXTRA_BODY is JSON; base64 keeps quotes and spaces out of the command line.

@@ -14,8 +14,10 @@
     "@fontsource-variable/anek-devanagari": "^5.3.1",
     "@fontsource-variable/anek-latin": "^5.3.1",
     "@fontsource-variable/anek-tamil": "^5.3.1",
+    "oidc-client-ts": "^3.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-oidc-context": "^3.3.1",
     "react-router-dom": "^7.18.8",
     "uqr": "^0.1.3"
   },

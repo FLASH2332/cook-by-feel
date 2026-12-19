@@ -7,6 +7,7 @@ import { DishTabs } from '../components/DishTabs'
 import { forDish } from '../lib/dishes'
 import { byEye, clock, savedLang, saveLang } from '../components/format'
 import { Ingredients } from '../components/Ingredients'
+import { setSample } from '../services/account'
 import { Looks } from '../components/Looks'
 import { Questions } from '../components/Questions'
 import { Roles } from '../components/Roles'
@@ -59,6 +60,7 @@ export default function Recipe() {
   if (state.status === 'FAILED' || !state.recipe) {
     return <main><h1>No recipe</h1><p className="error">{state.stage || 'This video could not be turned into a recipe.'}</p></main>
   }
+  const canEdit = state.canEdit !== false // older API replies and demo data: yes
   const r = forDish(paatis ? original(state.recipe) : state.recipe, dish)
   const reload = () => api.getRecipe(id).then(setState).catch((e: Error) => setError(e.message))
 
@@ -86,7 +88,7 @@ export default function Recipe() {
   const ranged = eye.filter((i) => i.amount.metric_min !== null)
 
   return (
-    <YoursContext.Provider value={{ recipeId: id, reload, paatis }}><ProofProvider recipe={r} enabled={proofOn}><main className={`recipe${proofOn ? ' has-proof' : ''}`}>
+    <YoursContext.Provider value={{ recipeId: id, reload, paatis, canEdit }}><ProofProvider recipe={r} enabled={proofOn}><main className={`recipe${proofOn ? ' has-proof' : ''}`}>
       <header className="recipe-head">
         <h1>{state.recipe.title}</h1>
         <p className="muted">Serves {r.servings} as cooked in the video. {r.mode === 'live' ? 'Recorded live.' : 'From an uploaded video.'}</p>
@@ -115,15 +117,22 @@ export default function Recipe() {
         <Link className="btn" to={`/recipe/${id}/cook${dish ? `?dish=${dish}` : ''}`}>Cook along</Link>
         <Link className="btn btn-quiet" to={`/recipe/${id}/plan`}>Plan for a festival</Link>
         <ExportMenu id={id} recipe={r} />
-        <button className="btn btn-quiet" aria-expanded={feedback} onClick={() => setFeedback(!feedback)}>How did it turn out?</button>
+        {canEdit && <button className="btn btn-quiet" aria-expanded={feedback} onClick={() => setFeedback(!feedback)}>How did it turn out?</button>}
       </nav>
       {feedback && <CookFeedback recipe={r} />}
+      {typeof state.sample === 'boolean' && (
+        <label className="consent">
+          <input type="checkbox" checked={state.sample}
+            onChange={(e) => setSample(id, e.target.checked).then(reload).catch((x: Error) => setError(x.message))} />
+          <span>Show this recipe to everyone as a sample, guests included.</span>
+        </label>
+      )}
 
       {r.notices.map((n) => { const u = noticeUncertainty(n); return u ? <Uncertain key={n} items={[u]} lang={lang} /> : <p key={n} className="note">{n}</p> })}
 
       <section>
         <h2>Ingredients</h2>
-        <YoursBar recipe={state.recipe} paatis={paatis} setPaatis={setPaatis} />
+        {canEdit && <YoursBar recipe={state.recipe} paatis={paatis} setPaatis={setPaatis} />}
         <p className="note">Amounts marked “estimated by code” are ranges computed by code from Paati's by-eye phrases;
           confirmed ones came from Paati.</p>
         <Ingredients items={r.ingredients} seek={seek} lang={lang} />

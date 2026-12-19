@@ -7,6 +7,7 @@ from andaaz import pantry
 from handlers import bedrock
 from handlers.api import _error, _reply
 from handlers.assist_routes import _body
+from handlers.identity import current_user
 from handlers.models import client as model_client
 
 MAX_IMAGE = 3 * 1024 * 1024   # Lambda's 6 MB request limit, after base64 (+33 %)
@@ -28,7 +29,7 @@ def _pantry(event, store):
     except ValueError:
         return _error(502, "Could not read the photo just now. Please try again.")
     have = pantry.have(found)
-    matches = pantry.match(have, store.recipes())
+    matches = pantry.match(have, store.recipes(current_user(event)["id"]))
     variations = []
     if matches:
         best = matches[0]

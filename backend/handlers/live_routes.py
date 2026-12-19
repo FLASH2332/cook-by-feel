@@ -7,6 +7,7 @@ import uuid
 from andaaz import credits, live
 from handlers.api import _error, _reply
 from handlers.ask_routes import audio_upload
+from handlers.identity import current_user
 
 MAX_SEGMENTS = 40   # about 30-40 minutes of cooking
 VIDEO_TYPES = {"video/webm": "webm", "video/mp4": "mp4", "video/quicktime": "mov"}
@@ -20,7 +21,7 @@ def _start(event, store):
     if _body(event).get("consent") is not True:
         return _error(400, "The family's consent is needed before recording")
     rid = uuid.uuid4().hex
-    store.create_live(rid)
+    store.create_live(rid, current_user(event)["id"])
     if cook := credits.cook_name(_body(event).get("cookName")):
         store.update(rid, cook_name=cook)
     return _reply(201, {"id": rid})

@@ -14,7 +14,7 @@ class LiveStore(FakeStore):
         super().__init__()
         self.invoked = []
 
-    def create_live(self, rid):
+    def create_live(self, rid, owner):
         self.recipes[rid] = {"status": "LIVE", "stage": "", "mode": "live", "recipe": None, "live": "{}"}
 
     def mutate_live(self, rid, change):
