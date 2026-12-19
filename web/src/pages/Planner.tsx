@@ -1,4 +1,4 @@
-// Weekly planner: put recently viewed recipes on days, then one calendar file and one shopping list for the week.
+// Weekly planner: put recipes on days, then one calendar file and one shopping list for the week.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
@@ -25,9 +25,15 @@ export default function Planner() {
   const [plans, setPlans] = useState<{ entry: Entry; date: string; plan: Plan }[] | null>(null)
   const [errors, setErrors] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
-  const recent: Recent[] = loadRecent()
+  const [library, setLibrary] = useState<Recent[]>([])
+  const seen = loadRecent()   // opened on this phone first, then the family library (a new phone has none opened)
+  const recent: Recent[] = [...seen, ...library.filter((l) => !seen.some((r) => r.id === l.id))]
   if (!recent.length && api.demo) recent.push({ id: 'demo-pongal', title: 'Sakkarai pongal' })
 
+  useEffect(() => {
+    api.recipes().then((l) => setLibrary(l.filter((x) => x.title && (x.status === 'READY' || x.status === 'ASKING'))
+      .map((x) => ({ id: x.id, title: x.title! })))).catch(() => {}) // the picker still has the recipes opened here
+  }, [])
   useEffect(() => { api.festivals().then(setFestivals).catch((e: Error) => setErrors([e.message])) }, [])
 
   const days = Array.from({ length: 7 }, (_, n) => addDays(start, n))
@@ -57,13 +63,13 @@ export default function Planner() {
   return (
     <main className="plan planner">
       <h1>Plan the week</h1>
-      <p className="muted">Pick from recipes you have opened. Every dish is planned for lunch at {SERVE}.</p>
+      <p className="muted">Pick from your family's recipes. Every dish is planned for lunch at {SERVE}.</p>
       <div className="week-nav">
         <button className="btn btn-quiet" onClick={() => setStart(addDays(start, -7))}>‹ Earlier</button>
         <b>{short(days[0])} – {short(days[6])}</b>
         <button className="btn btn-quiet" onClick={() => setStart(addDays(start, 7))}>Later ›</button>
       </div>
-      {!recent.length && <p className="note">Open a recipe first; it will show up here to plan.</p>}
+      {!recent.length && <p className="note">No recipes yet. Upload a video first; it will show up here to plan.</p>}
 
       <ol className="week">
         {days.map((d) => {

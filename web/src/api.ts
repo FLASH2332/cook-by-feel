@@ -58,19 +58,22 @@ export class ApiError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status }
 }
 
+// fetch rejects with a bare "Failed to fetch" when the phone is offline or the API is unreachable.
+const offline = () => new ApiError(0, 'No connection to Andaaz. Check your internet and try again.')
+
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     method,
     headers: { 'content-type': 'application/json', 'x-andaaz-key': appKey.get() },
     body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  }).catch(() => { throw offline() })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new ApiError(res.status, data.error ?? `Request failed (${res.status})`)
   return data as T
 }
 
 async function put(url: string, blob: Blob) {
-  const res = await fetch(url, { method: 'PUT', body: blob })
+  const res = await fetch(url, { method: 'PUT', body: blob }).catch(() => { throw offline() })
   if (!res.ok) throw new Error(`Upload failed (${res.status})`)
 }
 

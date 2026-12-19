@@ -56,6 +56,7 @@ export default function App() {
         <Route path="/family" element={<Family />} />
         <Route path="/planner" element={<Planner />} />
         <Route path="/pantry" element={<Pantry />} />
+        <Route path="*" element={<main><h1>Page not found</h1><p><Link to="/">Back to the start</Link></p></main>} />
       </Routes>
     </HashRouter>
   )
