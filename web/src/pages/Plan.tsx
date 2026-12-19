@@ -114,6 +114,7 @@ export default function Plan() {
           <h2>Shopping list</h2>
           <pre className="shopping">{listText}</pre>
           <button className="btn btn-quiet" onClick={share}>{copied ? 'Copied' : 'Share the list'}</button>
+          <Link className="btn btn-quiet" to={`/groceries?recipe=${id}&servings=${plan.recipe.servings}`}>Fill a grocery cart for {plan.recipe.servings}</Link>
           <GroceryLinks items={plan.shopping} ingredients={plan.recipe.ingredients} />
         </section>
 
