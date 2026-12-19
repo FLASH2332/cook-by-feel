@@ -15,6 +15,9 @@
 .elder-toggle .elder-long { display: none; }
 
 /* Phones: four tabs at the thumb. */
+/* --tabbar-h is read by pages that dock something above the bar. */
+:root { --tabbar-h: 60px; }
+html.elder { --tabbar-h: 76px; }
 .tab-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; display: grid; grid-template-columns: repeat(4, 1fr);
   background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .tab-bar a { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 60px; padding: 6px 2px;

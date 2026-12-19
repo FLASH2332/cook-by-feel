@@ -149,3 +149,10 @@ Ten ideas from `docs/TOP50.md` on three parallel branches, merged and wired. Det
 - `Library` takes its items as a prop (`useLibrary` fetches them), so Home and the Recipes page share one request each.
 - One animation: the kolam thread on Home draws itself once, then the grams fade in. Covered by the existing reduced-motion rule.
 - Not yet checked on a phone-sized screen or in Large print.
+
+## Frontend revamp, phase 3: Recipe page (Dec 19)
+- "Cook along" is the one main button. On phones it docks above the tab bar; on wider screens it sits under the title.
+- Everything else moved into a "More" menu next to it: Cook together, Plan for a festival, How did it turn out?, Proof panel on/off (was a header button) and Export. The menu opens upward on phones, has a scrim, and closes with Esc or a tap outside.
+- The long page is now three tabs: Ingredients (ingredients, swaps, allergens), Steps (steps, Ask), Notes (utensils, text seen in the video, looks, Paati's open questions). Inactive tabs stay mounted, so edits and state survive a tab switch.
+- Export stays mounted while the menu is closed, so the recipe is still recorded as recently viewed and Print still works.
+- Not yet done: the language picker still lives in the Steps tab; the tab strip is not sticky because the proof pane already owns the top of the screen on phones. Large print not yet checked by eye.
