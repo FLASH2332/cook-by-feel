@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { household, metric } from '../components/format'
@@ -24,6 +24,9 @@ export default function Plan() {
   const [date, setDate] = useState('2027-01-15')
   const [time, setTime] = useState('12:30')
   const [plan, setPlan] = useState<PlanT | null>(null)
+  const results = useRef<HTMLDivElement>(null)
+  // The result appears below the form: bring it into view when it arrives.
+  useEffect(() => { if (plan) results.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }) }, [plan])
   const [error, setError] = useState<string | null>(null)
   const [reminders, setReminders] = useState<Reminder[]>(loadReminders)
   const [copied, setCopied] = useState(false)
@@ -68,7 +71,6 @@ export default function Plan() {
 
   return (
     <main className="plan">
-      <p><Link to={`/recipe/${id}`}>Back to the recipe</Link></p>
       <h1>Plan for a festival</h1>
 
       <form className="plan-form" onSubmit={make}>
@@ -102,6 +104,7 @@ export default function Plan() {
       {error && <p className="error" role="alert">{error}</p>}
 
       {plan && (<>
+        <div ref={results} className="results-anchor" />
         <section>
           <h2>For {servings} people</h2>
           <ul className="scaled">

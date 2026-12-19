@@ -1,5 +1,6 @@
-// The bell in the top nav, popups for new notifications, and the upload bar. Mounted once in the nav.
+// The bell in the header, popups for new notifications, and the upload bar. Mounted once in the nav.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { onOAuthReturn } from '../services/account'
 import { finishConnect } from '../services/calendar'
@@ -62,6 +63,7 @@ export function Notifier() {
       <Link to="/notifications" className="bell" aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}>
         <span aria-hidden>🔔</span>{unread > 0 && <b className="bell-n">{unread > 9 ? '9+' : unread}</b>}
       </Link>
+      {createPortal(<>
       <div className="toasts" role="status" aria-live="polite">
         {toasts.map((n) => (
           <button key={n.id} className="toast" onClick={() => open(n)}><strong>{n.title}</strong><span>{n.body}</span></button>
@@ -84,6 +86,7 @@ export function Notifier() {
           </>)}
         </div>
       )}
+      </>, document.body)}
     </>
   )
 }

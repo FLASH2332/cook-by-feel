@@ -19,16 +19,16 @@ import Planner from './pages/Planner'
 import Recipe from './pages/Recipe'
 import Together from './pages/Together'
 import Upload from './pages/Upload'
-import { Notifier } from './components/Notifier'
-import { ElderToggle } from './components/ElderToggle'
+import Recipes from './pages/Recipes'
+import { AppHeader, TabBar } from './components/AppShell'
 import { useElderRoot } from './lib/elder'
 import { registerTool } from './lib/uiTools'
 import { forgetGuest, hasGuest, onSignInNeeded, userManager } from './lib/auth'
 import { useAccount } from './lib/useAccount'
 import { claimGuest, hello } from './services/account'
 
-const PAGES: Record<string, string> = { home: '/', upload: '/upload', live: '/live', family: '/family', planner: '/planner',
-  pantry: '/pantry', recipe: '/recipe/:id', plan: '/recipe/:id/plan', cook: '/recipe/:id/cook',
+const PAGES: Record<string, string> = { home: '/', recipes: '/recipes', upload: '/upload', live: '/live', family: '/family', planner: '/planner',
+  pantry: '/pantry', recipe: '/recipe/:id', plan: '/recipe/:id/plan', cook: '/recipe/:id/cook', together: '/recipe/:id/together',
   groceries: '/groceries', calendar: '/calendar', cook_many: '/cook-many' }
 
 /** The app shell's tool: go to a page (the recipe pages are the current recipe's). */
@@ -36,7 +36,7 @@ function NavTools() {
   const navigate = useNavigate(), { pathname } = useLocation()
   const id = pathname.match(/^\/recipe\/([^/]+)/)?.[1]
   useEffect(() => registerTool({
-    name: 'navigate', description: 'Open another page of the app. recipe, plan and cook are for the current recipe.',
+    name: 'navigate', description: 'Open another page of the app. recipe, plan, cook and together are for the current recipe.',
     inputSchema: { type: 'object', properties: { page: { type: 'string', enum: Object.keys(PAGES) } }, required: ['page'] },
     execute: (a) => {
       const path = PAGES[a.page as string]
@@ -46,12 +46,6 @@ function NavTools() {
     },
   }), [navigate, id])
   return null
-}
-
-/** Top-nav link: "Sign in" for guests, the email once signed in. */
-function AccountLink() {
-  const a = useAccount()
-  return <Link to="/account">{a.kind === 'guest' ? 'Sign in' : a.email}</Link>
 }
 
 /** Once someone signs in, the recipes they made as a guest move to their account (safe to repeat). */
@@ -98,9 +92,10 @@ export default function App() {
       <NavTools />
       <ClaimGuest />
       {api.demo && <div className="demo-banner">Demo data: no video is processed, answers are canned.</div>}
-      <nav className="top-nav"><Link to="/">Andaaz</Link><Link to="/family">What I've learned</Link><Link to="/calendar">Calendar</Link><AccountLink /><Notifier /><ElderToggle /></nav>
+      <AppHeader />
       <SignInPrompt />
       <Routes>
+        <Route path="/recipes" element={<Recipes />} />
         <Route path="/" element={<Home />} />
         <Route path="/upload" element={<Upload />} />
         <Route path="/live" element={<Live />} />
@@ -120,6 +115,7 @@ export default function App() {
         <Route path="/cook-many/run" element={<CookManyRun />} />
         <Route path="*" element={<main><h1>Page not found</h1><p><Link to="/">Back to the start</Link></p></main>} />
       </Routes>
+      <TabBar />
     </HashRouter></Auth>
   )
 }

@@ -25,6 +25,6 @@
 .roles-head h2 { margin: 0; }
 .chip-toggle { min-height: 40px; padding: 0 16px; border: 1.5px solid var(--leaf); border-radius: 999px; background: none; color: var(--leaf); font-weight: 600; }
 .chip-toggle[aria-pressed="true"] { background: var(--leaf); color: #fff; }
-.role-group h3 { margin: 14px 0 4px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brass); }
+.role-group h3 { margin: 14px 0 4px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brass-ink); }
 .role-group li { padding: 4px 0; }
 .role-nutrition { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }

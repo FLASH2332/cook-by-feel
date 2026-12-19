@@ -1,6 +1,6 @@
 // Cook together: several dishes on one timeline for a crew, with a lane per helper and per-helper links.
 // The form lives in the URL, so "?helper=Name" links recompute the same plan on the helper's phone.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import TogetherNow from '../components/TogetherNow'
@@ -37,6 +37,8 @@ export default function Together() {
   const [nowMs] = useState(() => Date.now())
   const [other, setOther] = useState('')
   const [plan, setPlan] = useState<TogetherPlan | null>(null)
+  const results = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (plan) results.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }) }, [plan])
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState('')
 
@@ -105,7 +107,6 @@ export default function Together() {
   const live = plan && new Date(plan.start_at).getTime() <= nowMs && nowMs < new Date(plan.serve_at).getTime()
   return (
     <main className="together">
-      <p><Link to={`/recipe/${id}`}>Back to the recipe</Link></p>
       <h1>Cook together</h1>
       <p className="muted">Every dish ready at serving time. Waiting steps (pressure cooking, soaking) run while hands do the next dish;
         nobody does two hands-on steps at once.</p>
@@ -132,7 +133,7 @@ export default function Together() {
         <label><span>People</span><input type="number" min={1} max={500} value={people} placeholder="as in video" onChange={(e) => setPeople(e.target.value)} /></label>
         <div className="tg-wide tg-other">
           <span>Also cook another recipe</span>
-          <div><input value={other} placeholder="Paste its link" onChange={(e) => setOther(e.target.value)} />
+          <div><input aria-label="Link to another recipe" value={other} placeholder="Paste its link" onChange={(e) => setOther(e.target.value)} />
             <button type="button" className="btn btn-quiet" onClick={addOther} disabled={!other.trim()}>Add</button></div>
           {withIds.map((w) => <button type="button" key={w} className="chip chip-plain" onClick={() => setWithIds(withIds.filter((x) => x !== w))}>{w} ×</button>)}
         </div>
@@ -141,6 +142,7 @@ export default function Together() {
       {error && <p className="error" role="alert">{error}</p>}
 
       {plan && (<>
+        <div ref={results} className="results-anchor" />
         {plan.notices.map((n) => <p key={n} className="note">{n}</p>)}
         {plan.warnings.map((n) => <p key={n} className="note tg-warning">{n}</p>)}
         <div className="tg-start">

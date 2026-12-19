@@ -1,0 +1,50 @@
+/* Header: brand left, links in the middle, utilities right. */
+.app-header { position: sticky; top: 0; z-index: 12; display: flex; align-items: center; gap: 12px; padding: 6px 16px;
+  min-height: 56px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.app-brand { display: inline-flex; align-items: center; min-height: 44px; font-stretch: 125%; font-weight: 800; font-size: 1.25rem; color: var(--jaggery); text-decoration: none; margin-right: 8px; }
+.app-back { min-height: 44px; min-width: 44px; padding: 0; border: 0; background: none; font-size: 1.5rem; color: var(--ink); }
+.app-links { display: none; gap: 4px; flex: 1; }
+.app-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px;
+  color: var(--ink); text-decoration: none; font-weight: 600; }
+.app-links a:hover { background: var(--turmeric-wash); }
+.app-links a[aria-current="page"] { background: var(--jaggery); color: var(--bg); }
+.app-utils { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.elder-toggle { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--brass); background: transparent; color: var(--ink);
+  font-weight: 700; border-radius: 999px; }
+.elder-toggle[aria-pressed="true"] { background: var(--turmeric); border-color: var(--ink); }
+.elder-toggle .elder-long { display: none; }
+
+.app-account { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; color: var(--ink);
+  text-decoration: none; font-weight: 600; }
+.app-account-name { display: none; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Phones: five tabs at the thumb. */
+/* --tabbar-h is read by pages that dock something above the bar. */
+:root { --tabbar-h: 60px; }
+html.elder { --tabbar-h: 76px; }
+.tab-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; display: grid; grid-template-columns: repeat(5, 1fr);
+  background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.tab-bar a { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 60px; padding: 6px 2px;
+  color: var(--muted); text-decoration: none; font-size: 0.72rem; line-height: 1.15; text-align: center; }
+.tab-bar a[aria-current="page"] { color: var(--jaggery); font-weight: 700; box-shadow: inset 0 3px 0 var(--turmeric); }
+.tab-icon { font-size: 1.3rem; line-height: 1; }
+body:has(.tab-bar) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+
+@media (min-width: 720px) {
+  .app-links { display: flex; }
+  .tab-bar { display: none; }
+  body:has(.tab-bar) { padding-bottom: 0; }
+  .elder-toggle .elder-long { display: inline; }
+}
+html.elder .app-header { flex-wrap: wrap; }
+html.elder .tab-bar a { min-height: 76px; font-size: 1rem; }
+html.elder .app-links a, html.elder .app-back, html.elder .elder-toggle { min-height: 64px; }
+@media print { .app-header, .tab-bar { display: none; } }
+
+/* Large print: small in-page link buttons still get a real tap target. */
+html.elder .link-btn, html.elder .proof-btn, html.elder .ingredient > .link-btn, html.elder .proof-facts button,
+html.elder .proof-screen button, html.elder .cite { min-height: 52px; }
+html.elder .app-brand { min-height: 64px; }
+html.elder .app-account, html.elder .bell { min-height: 64px; min-width: 64px; }
+/* Five links, the bell, the account and Large print need a wide window to sit in one row with the name shown. */
+@media (min-width: 1080px) { .app-account-name { display: inline; } }

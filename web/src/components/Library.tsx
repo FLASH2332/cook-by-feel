@@ -19,7 +19,7 @@ function VerifiedChip({ id }: { id: string }) {
   return <span className={`chip ${v.status === 'verified' || v.status === 'not_needed' ? 'chip-leaf' : 'chip-plain'}`}>{verifiedLabel(v, 'en')}</span>
 }
 
-export function Library() {
+export function useLibrary() {
   const [items, setItems] = useState<LibraryItem[] | null>(null)
   const phase = useSyncExternalStore(uploads.subscribe, uploads.get).phase // sent, being read, done: look again
   useEffect(() => {
@@ -34,16 +34,24 @@ export function Library() {
     void load()
     return () => { stop = true; clearTimeout(timer) }
   }, [phase])
+  return items
+}
+
+/** The family's recipes. With `limit` it shows the newest few and a link to the rest. */
+export function Library({ items, limit, title = 'Our recipes' }: { items: LibraryItem[] | null; limit?: number; title?: string }) {
   if (!items) return null
+  const shown = limit ? items.slice(0, limit) : items
   return (
     <section className="library">
       <div className="library-head">
-        <h2>Our recipes</h2>
-        <Link className="btn btn-quiet" to="/pantry">What can I cook?</Link>
+        <h2>{title}</h2>
+        {limit && items.length > limit
+          ? <Link className="library-more" to="/recipes">See all {items.length}</Link>
+          : <Link className="btn btn-quiet" to="/pantry">What can I cook?</Link>}
       </div>
       {items.length === 0 && <p className="muted">No recipes yet. Upload a video to start the family's book.</p>}
       <ul>
-        {items.map((r) => (
+        {shown.map((r) => (
           <li key={r.id}>
             <Link to={`/recipe/${r.id}`}>
               <strong>{r.title ?? 'Untitled recipe'}</strong>

@@ -1,0 +1,10 @@
+{
+  "name": "andaaz",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  },
+  // Serve index.html for client-side routes (react-router). Missing assets still 404.
+  "spa_fallback": "/index.html"
+}

@@ -145,6 +145,93 @@ After the first AWS run failed with "JSONDecodeError: Extra data" (the model ret
 - 2 new tests. Known and not caused by this: `test_together.py::test_shared_fixture_matches_python` fails on the merged branch.
 - **Not yet verified:** a real video through the redeployed stack.
 
+## Frontend revamp, phase 1: shell and tokens (Dec 19, branch `design/frontend-revamp`)
+- New header on every page: Andaaz on the left, main links in the middle, the Aa Large print switch always top-right; a back arrow top-left on inner pages.
+- Four-tab bar at the bottom on phones (Home, Recipes, What can I cook?, What I've learned); hidden on Cook, Together, Live and Ask, which bring their own controls.
+- New `/recipes` page (the family library); `navigate` tool knows it.
+- Shared spacing, radius, shadow and type tokens in `index.css`; colours unchanged. Sticky video and proof now sit below the header.
+- Not yet done: language picker in the header (needs one shared language store), later phases for Home, Recipe, Cook and the rest. Large print and Cook not yet re-checked by eye.
+
+## Frontend revamp, phase 2: Home (Dec 19)
+- Home now depends on who is looking. With recipes saved it opens on "Your recipes" (newest three, "See all" when there are more), then "Add another recipe" with the upload and live paths. A first-time visitor still gets the explanation, the konjam nei line and the two paths.
+- `Library` takes its items as a prop (`useLibrary` fetches them), so Home and the Recipes page share one request each.
+- One animation: the kolam thread on Home draws itself once, then the grams fade in. Covered by the existing reduced-motion rule.
+- Not yet checked on a phone-sized screen or in Large print.
+
+## Frontend revamp, phase 3: Recipe page (Dec 19)
+- "Cook along" is the one main button. On phones it docks above the tab bar; on wider screens it sits under the title.
+- Everything else moved into a "More" menu next to it: Cook together, Plan for a festival, How did it turn out?, Proof panel on/off (was a header button) and Export. The menu opens upward on phones, has a scrim, and closes with Esc or a tap outside.
+- The long page is now three tabs: Ingredients (ingredients, swaps, allergens), Steps (steps, Ask), Notes (utensils, text seen in the video, looks, Paati's open questions). Inactive tabs stay mounted, so edits and state survive a tab switch.
+- Export stays mounted while the menu is closed, so the recipe is still recorded as recently viewed and Print still works.
+- Not yet done: the language picker still lives in the Steps tab; the tab strip is not sticky because the proof pane already owns the top of the screen on phones. Large print not yet checked by eye.
+
+## Frontend revamp, phase 4: Cook top bar (Dec 19)
+- The top bar is now: leave (✕, back to the recipe) on the left, Ingredients and Fix a problem in the middle, and a ⋯ menu on the right. It was up to six controls wrapping onto several lines.
+- Behind ⋯: language, read steps aloud, Feedback and (in a festival plan) Plan. Same actions as before; the menu closes with Esc or a tap outside.
+- The Back / read-aloud / Next dock at the bottom is unchanged, with Next on the right.
+- Large print no longer hides read-aloud, Feedback and Plan; they are one tap away in ⋯. At large size the bar wraps to two rows on a 375px phone.
+- New labels in English, Hindi and Tamil: "More" and "Leave cooking".
+- Not yet verified: Hindi and Tamil wording of the two new labels by a speaker; tablet widths; the plan flow with the menu.
+
+## Frontend revamp, phase 5: remaining pages (Dec 19)
+- Upload, Plan, Together, Pantry, Planner, Family and Ask already fit the new header and phone tab bar; checked Plan, Pantry, Family and Upload at 375px.
+- The header back arrow now works for links opened straight into the app: with no history it goes up one level (a recipe sub-page goes to the recipe, anything else to Home) instead of doing nothing.
+- Removed the "Back to the recipe" links on Plan and Together, since the header arrow does the same thing in the same place. The helper's own link on Together is unchanged.
+- Moved the popup-menu styles shared by the recipe page and Cook into `index.css`.
+- Not checked by eye: Planner, Together, Live, Ask, and any page in Large print.
+
+## Frontend revamp, phase 6: checks (Dec 19)
+- Swept all 12 routes at 375px, normal and Large print: no sideways scroll on any page.
+- Small tap targets found and fixed: the Andaaz brand link in the header (30px, now 44px; 64px in Large print) and in-page link buttons in Large print (39px, now 52px). Smaller in-page links at normal size (proof, swap, edit, "a video with three dishes") are unchanged from before the revamp.
+- Checked by hand: Cook at 1280px keeps its ingredients sidebar under the new top bar; the recipe More menu closes with Esc.
+- 216 web tests and the type check pass; the production build succeeds.
+- Not done: no new automated tests for the shell, tabs or menus; Hindi and Tamil wording of the new labels not reviewed by a speaker; no real phone, tablet widths, screen reader or printing check.
+
+## Frontend revamp, fixes from review (Dec 19)
+- "Not yet verified", "What is AI-written here?" and Export now close when you tap outside them or press Esc (`useDismiss`, 1 test).
+- Cook together, Plan for a festival and Export are back on the page as visible buttons next to Cook along (one row on wide screens, a second row on phones). More now only holds Feedback and the Proof panel switch.
+- The count banner and the video no longer touch on wide screens.
+- The selected row (after Show proof) keeps its turmeric bar but its text now sits 16px clear of it instead of touching it.
+- Not yet checked: these changes in Large print and on a real phone; the in-app screenshot tool cropped phone-sized captures, so phone layout was checked by measuring element positions, not by eye.
+
+## Frontend revamp, UX sweep of the other pages (Dec 19)
+- Method: a script that looked for text touching the edge of a box and for filled boxes touching each other, run on 11 routes (the recipe page in all three tabs), plus screenshots at 1280px.
+- Ingredient rows: Swaps, See the frame, Show proof and edit now share one row (edit on the right) instead of a stack of four lines; an open swap panel takes its own full row.
+- Recipe header: the verified badge and "What is AI-written here?" sit on one row and keep a gap above the count banner.
+- Plan, Together and Planner: after Make the plan, the page scrolls to the result (it used to appear below the fold with no sign); smooth, or instant with reduced motion.
+- No findings on Home, Recipes, Upload, Family, Pantry, Cook or the plan result tables.
+- Not checked: Live and Ask (need a camera and a link), Pantry results (need a photo), Large print on these changes, phone-width views by eye (the screenshot tool crops them).
+
+## Frontend revamp, accessibility pass (Dec 19)
+- Checked 9 routes, normal and Large print, for text contrast, unnamed buttons and links, unlabeled fields, images without alt text, heading order and landmarks.
+- Brass text (quotes, dish phrases, section labels, cook step numbers) was 3.1:1 on cream; it now uses a darker `--brass-ink` (5:1). Brass stays for borders and dots.
+- Muted text on the yellow notice was 4.4:1; `--muted` is darker (5.6:1).
+- Together: the "Paste its link" field had no accessible name; it now has one.
+- Not checked: screen readers, tab order by hand on a real device, Live and Ask pages. A few inline links ("see it", "Ask Paati") are under 24px tall; they sit in running text.
+
+## Upload consent wording (Dec 19)
+- The agreement line used a fixed "Paati and family"; it now uses the name typed in "Who is cooking?", and reads "Everyone in the video agreed to this video being used." while that field is empty.
+
+## Amplify build config (Dec 19)
+- Added `web/amplify.jsonc`: `deploy` section (`npm ci`, `npm run build`, output `dist`) plus `spa_fallback` to `/index.html`, so Amplify can build the app and client-side routes load.
+- Fixes the preview failure `BUILD_CONFIG_NOT_FOUND`. In Amplify the app root must be `web`.
+- Not verified: no deployment has run with this file yet.
+
+## Amplify build config at repo root (Dec 19)
+- The preview deployment failed again with `BUILD_CONFIG_NOT_FOUND`. Amplify reads `amplify.jsonc` from the app root, and the app root is the repo root unless set to `web`.
+- Added a repo-root `amplify.jsonc` that builds from `web/` (`cd web && npm ci`, `cd web && npm run build`, output `web/dist`). `web/amplify.jsonc` stays for an app root of `web`.
+- Not verified: no deployment has run with this file yet.
+
+## Amplify build runs from web/ (Dec 19)
+- Preview deployment failed at `cd web && npm ci` with "No such file or directory": the build ran inside `web/` (app root `web`), not the repo root.
+- Root `amplify.jsonc` commands now `cd web` only if `web/` exists, so they work from either folder.
+- Not verified: the output folder `web/dist` is relative to the config file's folder; if the publish step cannot find the output, set the app's output directory to `dist`.
+
+## Amplify output directory (Dec 19)
+- The preview build now passes (`npm ci`, `tsc`, `vite build`). Publishing failed because Amplify looked for `web/dist` relative to the app root, which is already `web/`.
+- Root `amplify.jsonc` `output_directory` changed from `web/dist` to `dist`.
+- Not verified: no deployment has run with this change yet. The console's Output directory setting still says `web/dist`; the file overrides it.
+
 ## Merge of build/andaaz into exp_wave-A (Dec 19)
 - `build/andaaz` had one commit that `exp_wave-A` lacked: the author's own fix for the "Extra data" JSON error. It takes the same approach as the QA pass's parser, so the QA parser (`_objects/_json(text, *want)`) was kept as the superset, plus the author's error text (the model's first 300 characters in "Model did not return JSON") and their two tests.
 - `exp_wave-A` is now a superset of `build/andaaz` (0 commits left unmerged).

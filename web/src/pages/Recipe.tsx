@@ -28,6 +28,8 @@ import { useFlag } from '../lib/settings'
 import { ProofProvider } from '../lib/useProof'
 import './Recipe.css'
 
+type Tab = 'ingredients' | 'steps' | 'notes'
+const TABS: [Tab, string][] = [['ingredients', 'Ingredients'], ['steps', 'Steps'], ['notes', 'Notes']]
 const LANGS: [Lang, string][] = [['en', 'English'], ['hi', 'हिन्दी'], ['ta', 'தமிழ்']]
 
 export default function Recipe() {
@@ -41,6 +43,8 @@ export default function Recipe() {
   const video = useRef<HTMLVideoElement>(null)
   const stopClip = useRef<() => void>(() => {})
   const [feedback, setFeedback] = useState(false)
+  const [more, setMore] = useState(false)
+  const [tab, setTab] = useState<Tab>('ingredients')
   const [paatis, setPaatis] = useState(false) // "Paati's original" toggle over your edits
   const [proofOn, setProofOn] = useFlag('andaaz-proof', true)
 
@@ -95,7 +99,6 @@ export default function Recipe() {
         <p className="muted credit-line">{creditLine(state.recipe)}</p>
         <VerifiedBadge recipe={r} lang={lang} />
         <p className="head-tools">
-          <button className="btn btn-quiet" aria-pressed={proofOn} onClick={() => setProofOn(!proofOn)}>🔍 Proof {proofOn ? 'on' : 'off'}</button>
           <AiExplainer lang={lang} />
         </p>
       </header>
@@ -113,25 +116,40 @@ export default function Recipe() {
         : dock}
       <div className="recipe-body">
 
-      <nav className="recipe-actions">
+      <div className="recipe-bar">
+      <div className="recipe-cta">
         <Link className="btn" to={`/recipe/${id}/cook${dish ? `?dish=${dish}` : ''}`}>Cook along</Link>
+        <div className="more">
+          <button className="btn btn-quiet more-btn" aria-expanded={more} aria-haspopup="true" onClick={() => setMore(!more)}>More <span aria-hidden>⋯</span></button>
+          {more && <button className="more-scrim" aria-label="Close menu" onClick={() => setMore(false)} />}
+          <div className="more-menu" hidden={!more} onKeyDown={(e) => e.key === 'Escape' && setMore(false)}>
+              {canEdit && <button className="more-item" onClick={() => { setFeedback(!feedback); setMore(false) }}>How did it turn out?</button>}
+              <button className="more-item" aria-pressed={proofOn} onClick={() => setProofOn(!proofOn)}>Proof panel: {proofOn ? 'on' : 'off'}</button>
+              {typeof state.sample === 'boolean' && (
+                <button className="more-item" aria-pressed={state.sample}
+                  onClick={() => setSample(id, !state.sample).then(reload).catch((x: Error) => setError(x.message))}>
+                  Show to everyone as a sample: {state.sample ? 'on' : 'off'}</button>)}
+            </div>
+        </div>
+      </div>
+      <div className="recipe-actions">
+        <Link className="btn btn-quiet" to={`/recipe/${id}/together`}>Cook together</Link>
         <Link className="btn btn-quiet" to={`/recipe/${id}/plan`}>Plan for a festival</Link>
         <Link className="btn btn-quiet" to={`/cook-many?with=${id}`}>Cook with other dishes</Link>
         <Link className="btn btn-quiet" to={`/groceries?recipe=${id}`}>Groceries</Link>
         <ExportMenu id={id} recipe={r} />
-        {canEdit && <button className="btn btn-quiet" aria-expanded={feedback} onClick={() => setFeedback(!feedback)}>How did it turn out?</button>}
-      </nav>
+      </div>
+      </div>
+      <div className="recipe-tabs" role="tablist" aria-label="Recipe sections">
+        {TABS.map(([k, label]) => (
+          <button key={k} role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls={`panel-${k}`} onClick={() => setTab(k)}>{label}</button>
+        ))}
+      </div>
       {feedback && <CookFeedback recipe={r} />}
-      {typeof state.sample === 'boolean' && (
-        <label className="consent">
-          <input type="checkbox" checked={state.sample}
-            onChange={(e) => setSample(id, e.target.checked).then(reload).catch((x: Error) => setError(x.message))} />
-          <span>Show this recipe to everyone as a sample, guests included.</span>
-        </label>
-      )}
 
       {r.notices.map((n) => { const u = noticeUncertainty(n); return u ? <Uncertain key={n} items={[u]} lang={lang} /> : <p key={n} className="note">{n}</p> })}
 
+      <div role="tabpanel" id="panel-ingredients" aria-labelledby="tab-ingredients" hidden={tab !== 'ingredients'}>
       <section>
         <h2>Ingredients</h2>
         {canEdit && <YoursBar recipe={state.recipe} paatis={paatis} setPaatis={setPaatis} />}
@@ -152,6 +170,7 @@ export default function Recipe() {
         </details>
       </section>
 
+      <Looks recipe={r} />
       <Roles items={r.ingredients} />
       <Variants variants={r.variants} />
 
@@ -167,6 +186,9 @@ export default function Recipe() {
         </section>
       )}
 
+      </div>
+
+      <div role="tabpanel" id="panel-notes" aria-labelledby="tab-notes" hidden={tab !== 'notes'}>
       {(r.utensils.length > 0 || r.screen_text.length > 0) && (
         <section className="kit">
           {r.utensils.length > 0 && (<>
@@ -190,8 +212,10 @@ export default function Recipe() {
         </section>
       )}
 
-      <Looks recipe={r} />
+      <Questions state={state} ingredients={r.ingredients} />
+      </div>
 
+      <div role="tabpanel" id="panel-steps" aria-labelledby="tab-steps" hidden={tab !== 'steps'}>
       <section>
         <div className="steps-head">
           <h2>Steps</h2>
@@ -205,8 +229,8 @@ export default function Recipe() {
         <Steps steps={r.steps} lang={lang} active={active} play={playStep} videoUrl={state.videoUrl} />
       </section>
 
-      <Questions state={state} ingredients={r.ingredients} />
       <AskBox recipeId={id} steps={r.steps} lang={lang} play={(a, b) => play(a, b)} />
+      </div>
       </div>
       </div>
     </main></ProofProvider></YoursContext.Provider>

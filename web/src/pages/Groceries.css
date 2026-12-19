@@ -7,4 +7,4 @@
 .groceries .g-choice img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; background: var(--bg); }
 .groceries .g-ask { border-color: var(--brass); }
 .groceries textarea { width: 100%; min-height: 4.5em; }
-.groceries .g-bar { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.groceries .g-bar { position: sticky; bottom: var(--dock, 0px); background: var(--bg); padding: 10px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }

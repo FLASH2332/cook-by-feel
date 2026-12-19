@@ -1,0 +1,12 @@
+{
+  "name": "andaaz",
+  // The web app lives in web/. Amplify may run these from the repo root or from web/
+  // (when the app root is set to web), so cd only if web/ exists below the current folder.
+  // output_directory is relative to the app root (web), which is where Vite writes dist/.
+  "deploy": {
+    "install": "if [ -d web ]; then cd web; fi && npm ci",
+    "build": "if [ -d web ]; then cd web; fi && npm run build",
+    "output_directory": "dist"
+  },
+  "spa_fallback": "/index.html"
+}

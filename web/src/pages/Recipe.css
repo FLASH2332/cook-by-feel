@@ -9,12 +9,34 @@
 .count-banner .dots { height: 6px; background: radial-gradient(circle, var(--turmeric) 1.6px, transparent 2px) 0 50% / 12px 6px repeat-x; }
 
 /* The video stays at the top while reading, so tapping a step shows the clip without scrolling. */
-.video-dock { position: sticky; top: 0; z-index: 5; background: var(--ink); margin: 0 -16px; }
+.video-dock { position: sticky; top: var(--header-h); z-index: 5; background: var(--ink); margin: 0 -16px; }
 .video-dock video { display: block; width: 100%; max-height: 32vh; aspect-ratio: 16 / 9; background: #000; }
 @media (min-width: 720px) { .video-dock { margin: 0; border-radius: 0 0 var(--radius) var(--radius); overflow: hidden; } }
 
-.recipe-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
-.recipe-actions .btn { flex: 1 1 140px; }
+/* One main action, always in reach. On phones it rides above the tab bar; "More" opens upward. */
+.recipe-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; align-items: flex-start; }
+.recipe-actions > .btn, .recipe-actions .export-menu > summary { min-height: 44px; }
+.recipe-cta { display: flex; gap: 10px; margin: 16px 0; align-items: stretch; }
+.recipe-cta > .btn { flex: 1; font-size: 1.1rem; }
+.more { position: relative; display: flex; }
+.more-menu { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 14; width: min(320px, calc(100vw - 32px)); max-height: 60dvh; overflow: auto;
+  display: grid; gap: 2px; padding: 8px; background: var(--surface); border: 1.5px solid var(--brass); border-radius: var(--radius); box-shadow: var(--shadow-pop); }
+.more-menu[hidden] { display: none; }
+.more-menu .export-menu > summary { display: flex; align-items: center; min-height: var(--tap); padding: 0 12px; border: 0; background: none; color: var(--ink); justify-content: flex-start; }
+@media (max-width: 719px) {
+  .recipe-cta { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); z-index: 12; margin: 0; padding: 8px 12px;
+    background: var(--bg); border-top: 1px solid var(--line); }
+  .more-menu { bottom: calc(100% + 16px); }
+  .recipe { padding-bottom: 88px; }
+}
+@media (min-width: 720px) { .more-menu { bottom: auto; top: calc(100% + 8px); } .recipe-cta > .btn { flex: 0 1 260px; } }
+
+/* Section tabs */
+.recipe-tabs { display: flex; gap: 4px; margin: 8px 0 0; border-bottom: 2px solid var(--line); }
+.recipe-tabs button { flex: 1; border: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: none; color: var(--muted); font-weight: 600;
+  font-size: 1.05rem; box-shadow: inset 0 -4px 0 transparent; }
+.recipe-tabs button[aria-selected="true"] { color: var(--jaggery); font-weight: 800; box-shadow: inset 0 -4px 0 var(--turmeric); }
+[role="tabpanel"][hidden] { display: none; }
 
 .ingredients { list-style: none; padding: 0; margin: 0; }
 .ingredient { padding: 16px 0; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
@@ -25,7 +47,7 @@
 .ing-amount .measure { font-size: 1.35rem; }
 .ing-meta, .step-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
 .household { font-weight: 600; margin-right: 4px; }
-.quote { margin: 0; font-stretch: 87%; color: var(--brass); }
+.quote { margin: 0; font-stretch: 87%; color: var(--brass-ink); }
 .ing-detail, .role { margin: 0; font-size: 0.95rem; }
 .role { color: var(--muted); }
 .ingredient > .link-btn { justify-self: start; min-height: 32px; }
@@ -79,3 +101,33 @@
 .answer p:first-child { margin-top: 0; }
 .cite { border: 0; min-height: 36px; cursor: pointer; }
 .credit-line { font-size: 0.92rem; margin: 2px 0 0; }
+
+/* Space between the count banner and the video/body below it on wide screens. */
+@media (min-width: 720px) {
+  .count-banner { border-radius: var(--radius); }
+  .recipe-layout { margin-top: 20px; }
+}
+/* The selected row (proof) gets a bar and a background that reach past the text, so text never touches the bar. */
+.is-selected { box-shadow: inset 4px 0 0 var(--turmeric); margin-inline: -16px; padding-inline: 20px 16px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+
+/* Wide screens: Cook along, the other core actions and More share one row. */
+@media (min-width: 720px) {
+  .recipe-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; margin: 16px 0 8px; }
+  .recipe-cta, .recipe-actions { display: contents; }
+  .recipe-cta > .btn { flex: 0 0 auto; padding: 0 28px; }
+  .recipe-cta .more { order: 9; }
+  .recipe-actions > .btn, .recipe-actions .export-menu { flex: 0 0 auto; }
+}
+
+/* An ingredient's small actions (swaps, frame, proof, edit) share one row instead of a tall stack. */
+.item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 4px; }
+.item-actions > .yours-line, .item-actions > .yours-note, .item-actions > .yours-form, .item-actions > .chip-adjusted,
+.item-actions > .swaps[open] { flex-basis: 100%; }
+.item-actions .link-btn, .item-actions .swaps summary { min-height: 36px; }
+.item-actions .swaps summary { font-weight: 500; text-decoration: underline; text-underline-offset: 3px; font-size: 0.9em; list-style-position: inside; }
+.item-actions .pencil { margin-left: auto; }
+
+/* Header: the verified badge and the AI explainer sit on one row with even spacing. */
+.recipe-head .verified { display: inline-block; margin: 8px 8px 16px 0; vertical-align: top; }
+.recipe-head .head-tools { display: inline-flex; margin: 8px 0 16px; vertical-align: top; }
+.recipe-head .head-tools .btn { min-height: 36px; }

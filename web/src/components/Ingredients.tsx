@@ -51,10 +51,12 @@ function Row({ i, seek, lang }: { i: Ingredient; seek: (t: number) => void; lang
       )}
       <Uncertain items={amountUncertainties(i)} lang={lang} />
       {i.role && <p className="role">Why it's there: {i.role} <AiLabel kind="hint" lang={lang} /></p>}
-      <Swaps ing={i} />
-      {a.frame_s !== null && <button className="link-btn" onClick={() => seek(a.frame_s!)}>See the frame</button>}
-      {proof?.enabled && <button className="link-btn proof-btn">Show proof</button>}
-      <IngredientYours key={JSON.stringify(a)} i={i} />
+      <div className="item-actions">
+        <Swaps ing={i} />
+        {a.frame_s !== null && <button className="link-btn" onClick={() => seek(a.frame_s!)}>See the frame</button>}
+        {proof?.enabled && <button className="link-btn proof-btn">Show proof</button>}
+        <IngredientYours key={JSON.stringify(a)} i={i} />
+      </div>
     </li>
   )
 }

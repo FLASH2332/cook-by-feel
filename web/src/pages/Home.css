@@ -13,3 +13,13 @@
 .path-live { border: 2px solid var(--brass); }
 .path-live span { color: var(--muted); }
 .home-demo { margin-top: 28px; }
+.home-returning { padding-top: 16px; }
+.home-returning .library { margin-top: 0; }
+.home-new { margin-top: 32px; font-size: 1.15rem; }
+.home-returning .home-teaser { margin: 32px 0 0; }
+.library-more { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: 600; }
+/* The one moment of motion: the kolam thread draws itself once when the page opens. */
+.home-teaser .dots { clip-path: inset(0 100% 0 0); animation: thread 1.4s .2s ease-out forwards; }
+.home-teaser .measure { animation: settle .5s 1.2s ease-out backwards; }
+@keyframes thread { to { clip-path: inset(0); } }
+@keyframes settle { from { opacity: 0; } }

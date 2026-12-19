@@ -3,9 +3,10 @@
   --bg: #fbf6ec;          /* kolam rice-flour white */
   --surface: #ffffff;
   --ink: #2b2118;         /* roasted cumin */
-  --muted: #7a6a58;
+  --muted: #6b5b49;
+  --brass-ink: #8a5d12;
   --turmeric: #e3a018;    /* primary accent */
-  --brass: #8a5d12;
+  --brass: #b9832f;
   --leaf: #2f6b3a;        /* confirmed / good */
   --chilli: #b3361f;      /* warnings, allergens */
   --line: #eadfcd;
@@ -19,9 +20,16 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; }
 button { min-height: var(--tap); border-radius: var(--radius); font: inherit; cursor: pointer; }
 .demo-banner { background: var(--turmeric); color: var(--ink); padding: 4px 12px; font-size: 14px; text-align: center; }
-.top-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; white-space: nowrap; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.top-nav a { color: var(--ink); text-decoration: none; font-weight: 600; }
 main { max-width: 960px; margin: 0 auto; padding: 16px; }
+
+/* Shared scale (revamp): spacing, radii, shadow, type. Colours above are unchanged. */
+:root {
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 40px;
+  --radius-sm: 10px; --radius-pill: 999px;
+  --shadow-pop: 0 8px 24px rgb(43 33 24 / .16);
+  --header-h: 56px;
+  --text-s: 0.9rem; --text-m: 1.0625rem; --text-l: 1.3rem; --text-xl: 1.75rem; --text-2xl: 2.5rem;
+}
 
 /* ---- Additions (Home/Upload/Recipe/Plan/Family). Anek fonts are loaded by components/fonts.ts. ---- */
 :root {
@@ -52,7 +60,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 
 /* Paati's phrase, a kolam dot line, the measured range. The app's one signature device. */
 .andaaz-line { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 10px; margin: 0; }
-.andaaz-line .phrase { font-stretch: 75%; font-weight: 500; color: var(--brass); }
+.andaaz-line .phrase { font-stretch: 75%; font-weight: 500; color: var(--brass-ink); }
 .andaaz-line .dots { align-self: center; height: 6px;
   background: radial-gradient(circle, var(--brass) 1.6px, transparent 2px) 0 50% / 12px 6px repeat-x; }
 .andaaz-line .measure { font-stretch: 125%; font-weight: 750; white-space: nowrap; }
@@ -177,7 +185,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 .kolam li { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--brass); background: var(--bg); }
 .kolam li.done { background: var(--brass); }
 .kolam li.now { width: 24px; height: 24px; background: var(--turmeric); border-color: var(--ink); }
-.cook-num { font-family: var(--font-display); font-size: 20px; color: var(--brass); font-weight: 700; margin: 8px 0; }
+.cook-num { font-family: var(--font-display); font-size: 20px; color: var(--brass-ink); font-weight: 700; margin: 8px 0; }
 .cook-num span { color: var(--muted); font-weight: 400; }
 .cook-text { font-size: clamp(30px, 8.4vw, 46px); line-height: 1.25; margin: 0 0 14px; }
 .cook-text:lang(ta), .cook-text:lang(hi) { font-family: var(--font-body); font-weight: 700; line-height: 1.45; }
@@ -257,7 +265,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 .cook-ing-list li.is-now { background: var(--turmeric-wash, #fbeac2); border-left: 5px solid var(--turmeric); padding-left: 10px; font-weight: 600; }
 .cook-ing-list li.is-allergen { border-left: 5px solid var(--chilli); padding-left: 10px; }
 .ing-swap { grid-column: 1 / -1; color: var(--leaf); font-size: 15px; }
-.cook-prep { padding-left: 0; list-style: none; color: var(--brass); font-weight: 600; }
+.cook-prep { padding-left: 0; list-style: none; color: var(--brass-ink); font-weight: 600; }
 .cook-utensils { color: var(--muted); }
 .clip { position: relative; margin: 0 0 12px; }
 .clip video { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 34vh; object-fit: contain; border-radius: 10px; background: var(--ink); }
@@ -346,7 +354,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
   border: 1px solid var(--turmeric); white-space: nowrap; }
 .cook-uncertain { margin: 0 0 8px; }
 
-.is-selected { box-shadow: -4px 0 0 var(--turmeric); background: #fffaf0; }
+.is-selected { background: #fffaf0; }
 .proof-btn { justify-self: start; min-height: 32px; }
 .proof-card { padding: 12px 14px; background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); display: grid; gap: 8px; }
 .proof-card h3 { margin: 0; display: flex; gap: 10px; align-items: baseline; font-size: 1.05rem; }
@@ -363,7 +371,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 .steps-pager .btn-primary { background: var(--ink); color: var(--bg); }
 
 /* Phones: video and proof stay at the top together. Wide screens: steps left, proof right. */
-.proof-pane { position: sticky; top: 0; z-index: 5; margin: 0 -16px; background: var(--bg); }
+.proof-pane { position: sticky; top: var(--header-h); z-index: 5; margin: 0 -16px; background: var(--bg); }
 .proof-pane .video-dock { position: static; margin: 0; }
 .proof-pane .video-dock video { max-height: 22vh; }
 .proof-pane .proof-frame { display: none; }
@@ -373,7 +381,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
   main.recipe.has-proof { max-width: 1280px; }
   .has-proof .recipe-layout { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 24px; align-items: start; }
   .has-proof .recipe-body { grid-column: 1; grid-row: 1; min-width: 0; }
-  .proof-pane { grid-column: 2; grid-row: 1; top: 12px; margin: 0; display: grid; gap: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+  .proof-pane { grid-column: 2; grid-row: 1; top: calc(var(--header-h) + 12px); margin: 0; display: grid; gap: 12px; max-height: calc(100vh - var(--header-h) - 24px); overflow: auto; }
   .proof-pane .proof-frame { display: grid; }
   .proof-pane .proof-quote { display: grid; }
   .proof-pane .video-dock { border-radius: var(--radius); overflow: hidden; }
@@ -382,12 +390,11 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 }
 
 /* Large-print elder mode: html.elder (setting, or ?elder=1). Tokens first, then the places that hard-code sizes. */
-html.elder { --tap: 64px; --tap-big: 84px; --bg: #ffffff; --ink: #000000; --muted: #2e2822; --line: #6b5d4d; --brass: #7a5410;
+html.elder { --tap: 64px; --tap-big: 84px; --bg: #ffffff; --ink: #000000; --muted: #2e2822; --line: #6b5d4d; --brass: #7a5410; --brass-ink: #7a5410;
   --jaggery: #2a1206; --turmeric-wash: #ffe9a8; --leaf: #1b5026; --chilli: #8f1d0b; --radius: 10px; }
 html.elder body { font-size: 25px; line-height: 1.55; overflow-wrap: anywhere; }
 html.elder h1 { font-size: 2.1rem; } html.elder h2 { font-size: 1.6rem; } html.elder h3 { font-size: 1.35rem; }
 html.elder button, html.elder .btn, html.elder a.btn, html.elder select, html.elder input { min-height: 64px; font-size: inherit; }
-html.elder .top-nav { flex-wrap: wrap; align-items: center; } html.elder .top-nav a { min-height: 64px; display: inline-flex; align-items: center; }
 html.elder .chip { font-size: 1rem; white-space: normal; } html.elder .ai-label { font-size: 0.9rem; }
 html.elder .uncertain li { font-size: 1.05rem; } html.elder .verified-badge { font-size: 1.05rem; min-height: 64px; }
 html.elder .step { grid-template-columns: 1fr; } html.elder .step-play { min-height: 84px; grid-auto-flow: column; justify-content: start; gap: 12px; padding: 8px 16px; align-items: center; }
@@ -396,7 +403,7 @@ html.elder .andaaz-line { grid-template-columns: 1fr; } html.elder .andaaz-line 
 html.elder .lang-toggle button, html.elder .cook-lang button { min-height: 64px; padding: 0 16px; }
 html.elder .cook-text { font-size: clamp(34px, 9vw, 54px); }
 html.elder .cook-num { font-size: 26px; }
-html.elder .cook .chip, html.elder .cook-dish, html.elder .cook-plan-line, html.elder .cook-aloud, html.elder .cook .timer-new, html.elder .cook-notes { display: none; }
+html.elder .cook .chip, html.elder .cook-dish, html.elder .cook-plan-line, html.elder .cook .timer-new, html.elder .cook-notes { display: none; }
 html.elder .cook-top .chip-btn { font-size: 20px; min-height: 64px; padding: 4px 14px; }
 html.elder .cue { font-size: 24px; padding: 12px 18px; }
 html.elder .cook-nav { grid-template-columns: 1fr 84px 1.4fr; } html.elder .cook-nav button { min-height: 84px; font-size: 26px; border-width: 3px; }
@@ -416,6 +423,29 @@ html.elder .sous-log { font-size: 21px; } html.elder .sous-type { grid-template-
 html.elder .sous-type input, html.elder .sous-type button { font-size: 21px; }
 html.elder .sous-mic { font-size: 20px; min-height: 64px; }
 html.elder .cook-top { gap: 10px; }
-html.elder .cook-secondary { display: none; }
 .sous-bar { flex-wrap: wrap; } .sous-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .ai-pop li > .ai-label { justify-self: start; }
+
+/* Cook top bar: leave on the left, the two things you reach for mid-cook, everything else behind ⋯ on the right. */
+.cook-top { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; }
+.cook-exit { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; border-radius: var(--radius);
+  border: 2px solid var(--line); color: var(--ink); text-decoration: none; font-size: 20px; flex: none; }
+.cook-top .chip-btn { min-height: 48px; padding: 0 12px; font-weight: 600; white-space: nowrap; }
+.cook-more { position: relative; margin-left: auto; }
+.cook-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 14; width: min(300px, calc(100vw - 32px)); display: grid; gap: 4px; padding: 10px;
+  background: var(--surface); border: 1.5px solid var(--brass); border-radius: var(--radius); box-shadow: var(--shadow-pop); }
+.cook-menu[hidden] { display: none; }
+.cook-menu .cook-lang { justify-self: stretch; display: grid; grid-template-columns: repeat(3, 1fr); }
+.cook-menu .cook-aloud { min-height: 48px; font-size: 17px; padding: 0 6px; }
+.cook-layout .cook-top { justify-content: flex-start; }
+@media (max-width: 420px) { .cook-top .chip-btn { padding: 0 8px; font-size: 14px; } }
+html.elder .cook-exit { min-width: 64px; min-height: 64px; }
+html.elder .cook-top { flex-wrap: wrap; }
+
+/* Popup menu pieces shared by the recipe page and Cook. */
+.more-scrim { position: fixed; inset: 0; z-index: 13; border: 0; background: rgb(43 33 24 / .35); min-height: 0; border-radius: 0; }
+.more-item { display: flex; align-items: center; min-height: var(--tap); padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: none;
+  color: var(--ink); font-weight: 600; text-align: left; text-decoration: none; }
+.more-item:hover { background: var(--turmeric-wash); }
+.more-item[aria-pressed="true"] { color: var(--leaf); }
+.results-anchor { scroll-margin-top: calc(var(--header-h) + 8px); height: 0; }
