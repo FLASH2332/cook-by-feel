@@ -41,14 +41,25 @@ def _in_order(steps: list[dict], order) -> list[dict]:
     return sorted(steps, key=lambda s: rank.get(s["id"], len(rank)))
 
 
+def _message(m) -> bool:
+    return (isinstance(m, dict) and m.get("role") in ("user", "assistant") and isinstance(m.get("content"), list)
+            and bool(m["content"]) and all(isinstance(b, dict) and isinstance(b.get("text", ""), str) for b in m["content"]))
+
+
+def _tool(t) -> bool:
+    return (isinstance(t, dict) and isinstance(t.get("name"), str) and isinstance(t.get("description"), str)
+            and isinstance(t.get("inputSchema"), dict) and isinstance(t["inputSchema"].get("json"), dict))
+
+
 def _assist(rid, item, store, event):
     body = _body(event)
     if body is None:
         return _error(400, "Body must be JSON")
     messages, tools, lang, state = body.get("messages"), body.get("tools"), body.get("lang", "en"), body.get("state")
-    if not isinstance(messages, list) or not 0 < len(messages) <= MAX_MESSAGES or messages[-1].get("role") != "user":
+    if (not isinstance(messages, list) or not 0 < len(messages) <= MAX_MESSAGES or not all(map(_message, messages))
+            or messages[-1]["role"] != "user"):
         return _error(400, f"Send up to {MAX_MESSAGES} messages, the last one from the cook")
-    if not isinstance(tools, list) or len(tools) > MAX_TOOLS:
+    if not isinstance(tools, list) or len(tools) > MAX_TOOLS or not all(map(_tool, tools)):
         return _error(400, f"Send up to {MAX_TOOLS} tools")
     if lang not in pace.LANGS:
         return _error(400, "lang must be en, hi or ta")

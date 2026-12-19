@@ -47,8 +47,9 @@ def _together(rid, item, store, event) -> dict:
     servings = body.get("servings")
     if servings is not None and (type(servings) is not int or not 1 <= servings <= MAX_SERVINGS):
         return _error(400, f"Servings must be a whole number from 1 to {MAX_SERVINGS}")
-    equipment = {**EQUIPMENT, **(body.get("equipment") or {})}
-    if set(equipment) != set(EQUIPMENT) or not all(type(v) is int and 1 <= v <= MAX_EQUIPMENT for v in equipment.values()):
+    given = body.get("equipment") or {}
+    equipment = {**EQUIPMENT, **given} if isinstance(given, dict) else None
+    if not equipment or set(equipment) != set(EQUIPMENT) or not all(type(v) is int and 1 <= v <= MAX_EQUIPMENT for v in equipment.values()):
         return _error(400, f"equipment: {{burners, cookers}}, each a whole number from 1 to {MAX_EQUIPMENT}")
     others = body.get("recipeIds") or []
     if not isinstance(others, list) or len(others) > MAX_OTHER_RECIPES or not all(isinstance(x, str) for x in others):

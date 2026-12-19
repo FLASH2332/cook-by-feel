@@ -159,10 +159,13 @@ class Dish(TypedDict):
     ingredient_ids: list[str]     # the model's list plus every ingredient its steps use (shared ones allowed)
 
 
+MAX_NUM = 1e7   # seconds, minutes, grams, counts: anything larger is a model slip, and overflows date and unit maths
+
+
 def _num(v: Any) -> Optional[float]:
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         return None
-    return v if math.isfinite(v) and v >= 0 else None
+    return v if math.isfinite(v) and 0 <= v <= MAX_NUM else None
 
 
 def _str(v: Any) -> Optional[str]:
@@ -289,7 +292,7 @@ def validate(raw: Any) -> tuple[Recipe, list[str]]:
 
     questions: list[Question] = []
     for q in _dicts(raw.get("questions", []), "questions", problems):
-        ing, step = q.get("ingredient_id"), q.get("step_id")
+        ing, step = _str(q.get("ingredient_id")), _str(q.get("step_id"))
         if not _str(q.get("id")) or (ing is not None and ing not in known) or (step is not None and step not in step_ids):
             problems.append("question: missing id or unknown ingredient/step")
             continue
@@ -308,7 +311,7 @@ def validate(raw: Any) -> tuple[Recipe, list[str]]:
         lead = _num(p.get("lead_min"))
         if _str(p.get("text_en")) and lead:
             prep.append(PrepAhead(id=_str(p.get("id")) or f"p{n}", text_en=_str(p["text_en"]), lead_min=round(lead),
-                                  step_id=p.get("step_id") if p.get("step_id") in step_ids else None))
+                                  step_id=_str(p.get("step_id")) if _str(p.get("step_id")) in step_ids else None))
     screen = [ScreenText(t_s=_num(t.get("t_s")) or 0.0, text=_str(t["text"]))
               for t in _dicts(raw.get("screen_text", []), "screen_text", problems) if _str(t.get("text"))]
 

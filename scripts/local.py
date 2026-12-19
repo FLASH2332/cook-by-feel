@@ -135,15 +135,19 @@ def _patch_store():
         _in_thread(function_name, _workers()[function_name], payload, None)
 
 
-def _retried(fn, event):
-    """The state machine's Retry rule for throttling: 5 more tries, 5 s apart, doubling."""
-    for attempt in range(6):
+def _retried(fn, event, bad_reply=False):
+    """The state machine's Retry rules: throttling gets 5 more tries, 5 s apart, doubling; for the tasks that call
+    the model (`bad_reply`), a reply that was not JSON gets one more try after 2 s."""
+    tries = {"ThrottlingException": 5, **({"ValueError": 1, "JSONDecodeError": 1} if bad_reply else {})}
+    while True:
         try:
             return fn(event, None)
         except Exception as e:
-            if type(e).__name__ != "ThrottlingException" or attempt == 5:
+            name = type(e).__name__
+            if not tries.get(name):
                 raise
-            time.sleep(5 * 2 ** attempt)
+            tries[name] -= 1
+            time.sleep(2 if name != "ThrottlingException" else 5 * 2 ** (5 - tries[name] - 1))
 
 
 def run_pipeline(payload: dict) -> None:
@@ -169,13 +173,13 @@ def run_pipeline(payload: dict) -> None:
                 event = pipeline.cut({"id": rid, "chunk": c}, None)
                 with ThreadPoolExecutor(2) as both:
                     heard = both.submit(_retried, pipeline.transcribe, event)
-                    seen = both.submit(_retried, pipeline.watch, event)
+                    seen = both.submit(_retried, pipeline.watch, event, True)
                     return [heard.result(), seen.result()]
 
             with ThreadPoolExecutor(int(os.environ["PIPELINE_CONCURRENCY"])) as pool:
                 state["results"] = list(pool.map(chunk, state["chunks"]))
             pipeline.join(state, None)
-        state = _retried(pipeline.merge, state)
+        state = _retried(pipeline.merge, state, True)
         try:
             illustrate.handler({"id": rid}, None)
         except Exception:

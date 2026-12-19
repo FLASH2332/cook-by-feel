@@ -41,7 +41,7 @@ def _chat(rid, item, store, event):
     text, lang, step_id = body.get("text"), body.get("lang", "en"), body.get("stepId")
     if not isinstance(text, str) or not 0 < len(text.strip()) <= MAX_QUESTION:
         return _error(400, f"Ask a question of up to {MAX_QUESTION} characters")
-    if lang not in assist.NOT_SHOWN:
+    if not isinstance(lang, str) or lang not in assist.NOT_SHOWN:
         return _error(400, "lang must be en, hi or ta")
     if not item["recipe"]:
         return _error(409, "The recipe is not ready yet")

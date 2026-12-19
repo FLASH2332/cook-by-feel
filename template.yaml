@@ -555,6 +555,18 @@ Resources:
       Handler: handlers.pipeline.fail
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref Table}
+      Events:
+        # The state machine's own MarkFailed covers every error its Catch rules can see. States.DataLimitExceeded
+        # (a payload over 256 KB) and States.Runtime can't be caught, so a recipe would stay PROCESSING for ever.
+        ExecutionEnded:
+          Type: EventBridgeRule
+          Properties:
+            Pattern:
+              source: [aws.states]
+              detail-type: [Step Functions Execution Status Change]
+              detail:
+                status: [FAILED, TIMED_OUT, ABORTED]
+                stateMachineArn: [!Ref Pipeline]
 
   Pipeline:
     Type: AWS::Serverless::StateMachine

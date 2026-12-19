@@ -62,7 +62,7 @@ def match(pantry: set[str], library: list[dict]) -> list[dict]:
 def check_variation(v: dict, allowed: set[str]) -> dict | None:
     """A model-written variation, kept with its words; flagged if it uses anything outside `allowed` (+ staples)."""
     title = str(v.get("title") or "").strip()
-    uses = [str(u).strip() for u in v.get("uses") or [] if str(u).strip()]
+    uses = [str(u).strip() for u in v.get("uses") if str(u).strip()] if isinstance(v.get("uses"), list) else []
     if not title or not uses:
         return None
     outside = [u for u in uses if name_of(u) not in allowed | STAPLES]

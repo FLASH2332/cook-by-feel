@@ -406,7 +406,7 @@ def _sous_message(client, model_id: str, system: str, messages: list[dict], tool
         raw = {"say": text, "calls": []}
     calls = [c for c in raw.get("calls") or [] if isinstance(c, dict) and isinstance(c.get("name"), str)]
     return {"role": "assistant", "content": [{"text": str(raw.get("say") or "")}] + [
-        {"toolUse": {"toolUseId": f"text_{len(messages)}_{n}", "name": c["name"], "input": c.get("input") or {}}}
+        {"toolUse": {"toolUseId": f"text_{len(messages)}_{n}", "name": c["name"], "input": c["input"] if isinstance(c.get("input"), dict) else {}}}
         for n, c in enumerate(calls)]}
 
 
