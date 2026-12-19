@@ -66,6 +66,7 @@ $map = [ordered]@{
     TAVILY_API_KEY = 'TavilyApiKey'; ALLOWED_ORIGIN = 'AllowedOrigin'; TRANSCRIBE_VOCABULARY = 'TranscribeVocabulary'
     OWNER_EMAIL = 'OwnerEmail'; APP_URLS = 'AppUrls'; GOOGLE_CLIENT_ID = 'GoogleClientId'; GOOGLE_CLIENT_SECRET = 'GoogleClientSecret'
     NYLAS_API_KEY = 'NylasApiKey'; NYLAS_CLIENT_ID = 'NylasClientId'; NYLAS_API_URI = 'NylasApiUri'; MAIL_FROM = 'MailFrom'
+    SWIGGY_MCP_URL = 'SwiggyMcpUrl'
 }
 foreach ($k in $map.Keys) { if ($envFile[$k]) { $params += "$($map[$k])=$($envFile[$k])" } }
 # LLM_EXTRA_BODY is JSON; base64 keeps quotes and spaces out of the command line.

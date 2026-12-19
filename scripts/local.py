@@ -62,6 +62,7 @@ def _settings() -> None:
         "NYLAS_API_KEY": env.get("NYLAS_API_KEY", ""), "NYLAS_CLIENT_ID": env.get("NYLAS_CLIENT_ID", ""),
         "NYLAS_API_URI": env.get("NYLAS_API_URI", "https://api.us.nylas.com"), "APP_URLS": env.get("APP_URLS", "http://localhost:5173/"),
         "MAIL_FROM": "",   # no email from a laptop
+        "SWIGGY_MCP_URL": env.get("SWIGGY_MCP_URL", "https://mcp.swiggy.com/im"),
         "LOCAL_AUTH": "1", "OWNER_EMAIL": env.get("OWNER_EMAIL", ""),
         "APP_KEY": env.get("ANDAAZ_APP_KEY", "local-dev-key-0000"),
         "LLM_PROVIDER": provider, "GEMINI_API_KEY": env.get("GEMINI_API_KEY", ""),

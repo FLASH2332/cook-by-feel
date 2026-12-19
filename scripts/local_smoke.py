@@ -153,8 +153,10 @@ def main():
 
     # Accounts and guests (the app key above is the owner)
     guest = {"x-guest-id": "ab" * 16}
-    check("guest sees the owner's recipes as examples",
-          any(r["id"] == rid and r["demo"] for r in call("GET", "/recipes", key=False, headers=guest)[1]))
+    seen = lambda: any(r["id"] == rid and r["demo"] for r in call("GET", "/recipes", key=False, headers=guest)[1])
+    check("guest does not see the owner's private recipes", not seen())
+    check("owner offers a sample", call("PATCH", f"/recipes/{rid}/sample", {"sample": True})[0] == 200)
+    check("guest sees the sample", seen())
     check("guest cannot change the owner's recipe",
           call("POST", f"/recipes/{rid}/feedback", {"aspects": ["salty"]}, key=False, headers=guest)[0] == 403)
     check("a bad token is not a guest", call("POST", "/recipes", {}, key=False, headers={**guest, "authorization": "Bearer junk"})[0] == 401)

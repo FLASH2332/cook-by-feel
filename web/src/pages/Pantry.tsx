@@ -60,6 +60,7 @@ export default function Pantry() {
               </span>
               <span className="muted">{Math.round(m.coverage * 100)}% of the ingredients (salt and water not counted)</span>
               {m.missing.length > 0 && <span>Still need: <b>{m.missing.join(', ')}</b></span>}
+              {m.missing.length > 0 && <Link className="btn btn-quiet" to={`/groceries?recipe=${m.recipeId}`}>Buy what is missing</Link>}
             </li>
           ))}
         </ul>
