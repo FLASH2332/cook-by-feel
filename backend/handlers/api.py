@@ -53,6 +53,8 @@ def _process(rid: str, item: dict, store) -> dict:
     uploaded = store.head(item["upload_key"])
     if not uploaded:
         return _error(409, "The video has not finished uploading")
+    if uploaded["size"] == 0:
+        return _error(400, "The uploaded file is empty. Please upload the video again")
     if uploaded["size"] > limits.max_upload_mb() * 1024 * 1024:
         return _error(400, f"Videos can be up to {limits.max_upload_mb()} MB")
     if not store.claim(rid):

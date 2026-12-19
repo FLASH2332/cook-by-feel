@@ -303,3 +303,83 @@ def test_a_crash_inside_a_route_is_json_with_a_message(store, monkeypatch, error
     monkeypatch.setattr(assist_routes, "model_client", boom)
     code, body = call(store, "POST /recipes/{id}/chat", {"text": "hi"}, params={"id": "r1"})
     assert code == status and body["error"] and "Traceback" not in body["error"]
+
+
+def crew(*names):
+    return [{"name": n} for n in names]
+
+
+# (route, change to the good body, expected status)
+CASES = [
+    ("POST /recipes/{id}/plan", {"serveAt": "2020-01-01T10:00:00+05:30"}, 400),   # in the past
+    ("POST /recipes/{id}/plan", {"serveAt": "2099-01-01T10:00:00"}, 200),           # no zone: India time
+    ("POST /recipes/{id}/plan", {"serveAt": "not a date"}, 400),
+    ("POST /recipes/{id}/plan", {"servings": 0}, 400), ("POST /recipes/{id}/plan", {"servings": -3}, 400),
+    ("POST /recipes/{id}/plan", {"servings": 501}, 400), ("POST /recipes/{id}/plan", {"servings": 500}, 200),
+    ("POST /recipes/{id}/plan", {"servings": 4.5}, 400), ("POST /recipes/{id}/plan", {"servings": "8"}, 400),
+    ("POST /recipes/{id}/plan", {"appliance": "microwave"}, 400),
+    ("POST /recipes/{id}/plan", {"festivalId": "nope"}, 400),
+    ("POST /recipes/{id}/together", {"crew": []}, 400), ("POST /recipes/{id}/together", {"crew": crew(*"abcdefghi")}, 400),
+    ("POST /recipes/{id}/together", {"crew": crew("Asha", "asha")}, 400),            # duplicate names, any case
+    ("POST /recipes/{id}/together", {"crew": crew("Asha", "")}, 400),
+    ("POST /recipes/{id}/together", {"crew": crew("நிலா", "सीता", "💥")}, 200),       # any script
+    ("POST /recipes/{id}/together", {"crew": crew("x" * 31)}, 400),
+    ("POST /recipes/{id}/together", {"recipeIds": ["nope"]}, 404),
+    ("POST /recipes/{id}/together", {"recipeIds": ["r1"] * 5}, 400),
+    ("POST /recipes/{id}/together", {"equipment": {"burners": 0, "cookers": 1}}, 400),
+    ("POST /recipes/{id}/together", {"equipment": {"burners": 2}}, 200),
+    ("POST /recipes/{id}/together", {"equipment": {"burners": 2, "cookers": 1, "ovens": 1}}, 400),
+    ("POST /recipes/{id}/chat", {"text": ""}, 400), ("POST /recipes/{id}/chat", {"text": "   "}, 400),
+    ("POST /recipes/{id}/chat", {"text": "x" * 501}, 400), ("POST /recipes/{id}/chat", {"text": "x" * 500}, 200),
+    ("POST /recipes/{id}/chat", {"text": "कितना घी?", "lang": "hi"}, 200), ("POST /recipes/{id}/chat", {"lang": "fr"}, 400),
+    ("POST /recipes/{id}/chat", {"stepId": "nope"}, 404),
+    ("POST /recipes/{id}/rescue", {"problem": "x" * 301}, 400), ("POST /recipes/{id}/rescue", {"problem": "xyzzy"}, 200),
+    ("POST /recipes/{id}/feedback", {"aspects": [], "text": ""}, 400), ("POST /recipes/{id}/feedback", {"aspects": ["nope"]}, 400),
+    ("POST /recipes/{id}/feedback", {"aspects": ["too_sweet"] * 50}, 201), ("POST /recipes/{id}/feedback", {"text": "x" * 501, "aspects": []}, 400),
+    ("PATCH /recipes/{id}/edits", {"value": "x" * 501}, 400), ("PATCH /recipes/{id}/edits", {"id": "nope"}, 400),
+    ("PATCH /recipes/{id}/edits", {"value": "நெய் சேர்க்கவும்"}, 200),
+    ("PATCH /recipes/{id}/edits", {"target": "ingredient", "id": "rice", "field": "amount", "value": {"min": 0, "unit": "g"}}, 400),
+    ("PATCH /recipes/{id}/edits", {"target": "ingredient", "id": "rice", "field": "amount", "value": {"min": 2, "max": 1, "unit": "g"}}, 400),
+    ("PATCH /recipes/{id}/edits", {"target": "ingredient", "id": "rice", "field": "amount", "value": {"min": 1e30, "unit": "g"}}, 400),
+    ("POST /family", {"name": "x" * 31}, 400), ("POST /family", {"name": "अंजलि की कटोरी"}, 201), ("POST /family", {"ml": 0}, 400),
+    ("POST /family", {"ml": float("nan")}, 400), ("POST /family", {"ml": float("inf")}, 400), ("POST /family", {"ml": True}, 400),
+    ("PATCH /family/{name}", {"status": "accepted"}, 404), ("PATCH /family/{name}", {"status": "bogus"}, 400),
+    ("POST /pantry", {"imageBase64": "!!notbase64!!"}, 400), ("POST /pantry", {"imageBase64": ""}, 400),
+    ("POST /pantry", {"imageBase64": "aGVsbG8="}, 400),                                  # base64, but not a JPEG
+    ("POST /pantry", {"imageBase64": "/9j/" + "A" * 5_000_000}, 413),                    # over 3 MB
+    ("POST /recipes", {"filename": "../../x.mp4"}, 201), ("POST /recipes", {"filename": "a.MOV"}, 201),
+    ("POST /recipes", {"filename": "a.mp4.exe"}, 400), ("POST /recipes", {"size": 0}, 400), ("POST /recipes", {"size": 3 * 1024 ** 3}, 400),
+    ("POST /recipes", {"cookName": "x" * 500}, 201), ("POST /recipes", {"cookName": "பாட்டி"}, 201),
+    ("POST /live", {"consent": "yes"}, 400), ("POST /live/{id}/segments", {"index": 40}, 400), ("POST /live/{id}/segments", {"type": "video/avi"}, 400),
+    ("POST /live/{id}/answer", {"questionId": "nope", "text": "x"}, 404), ("POST /live/{id}/answer", {"text": "", "audioKey": None}, 400),
+    ("POST /live/{id}/answer", {"audioKey": "answers/other/lq1.webm"}, 400), ("POST /live/{id}/later", {"questionId": "nope"}, 409),
+    ("POST /ask/{token}", {"text": ""}, 400), ("POST /ask/{token}", {"audioKey": "answers/other/q1.webm"}, 400),
+    ("POST /ask/{token}/audio", {"type": "video/mp4"}, 400),
+]
+
+
+@pytest.mark.parametrize("route, change, expected", CASES, ids=[f"{r.split()[1]}-{n}" for n, (r, c, e) in enumerate(CASES)])
+def test_awkward_values_get_the_right_answer(store, monkeypatch, route, change, expected):
+    monkeypatch.setattr(assist_routes, "model_client", lambda: Model('{"answer": "ok", "citations": []}'))
+    params = params_for(route)
+    if params and route.split()[1].startswith("/live/"):
+        params["id"] = "live1"
+    body = {**VALID[route], **change}
+    status, reply = call(store, route, body, params=params)
+    assert status == expected, reply
+
+
+@pytest.mark.parametrize("amount", [{"min": 1e30, "unit": "g"}, {"min": 1, "max": 1e308, "unit": "cup"}, {"min": 5e6, "unit": "kg"}])
+def test_a_saved_edit_can_never_make_the_recipe_unreadable(store, amount):
+    status, body = call(store, "PATCH /recipes/{id}/edits", {"target": "ingredient", "id": "rice", "field": "amount", "value": amount},
+                        params={"id": "r1"})
+    if status == 200:   # whatever was accepted must read back, in the recipe, the plan and the shopping list
+        for route, send in (("GET /recipes/{id}", None), ("POST /recipes/{id}/plan", VALID["POST /recipes/{id}/plan"])):
+            assert call(store, route, send, params={"id": "r1"})[0] == 200
+
+
+def test_an_empty_upload_is_refused_and_can_be_uploaded_again(store):
+    store.objects["uploads/r1/source.mp4"] = {"size": 0, "etag": "e"}
+    store.recipes["r1"]["status"] = "UPLOADING"
+    assert call(store, "POST /recipes/{id}/process", {}, params={"id": "r1"})[0] == 400
+    assert store.recipes["r1"]["status"] == "UPLOADING" and store.started == []

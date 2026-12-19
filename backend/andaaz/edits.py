@@ -5,6 +5,7 @@ Edits are kept as a log ({"next", "edits", "feedback"} on the recipe item). At m
 """
 import copy
 
+from andaaz.schema import MAX_NUM
 from andaaz.units import convert
 
 FIELDS = {"step": ("text_en", "text_hi", "text_ta"), "ingredient": ("amount",), "note": ("text",)}
@@ -24,7 +25,7 @@ def problem(recipe, target, item, field, value) -> str | None:
     if target == "ingredient":
         low, high, unit = value.get("min"), value.get("max", value.get("min")), value.get("unit")
         ok = all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (low, high))
-        if not (ok and 0 < low <= high and isinstance(unit, str) and unit.strip()):
+        if not (ok and 0 < low <= high <= MAX_NUM and isinstance(unit, str) and unit.strip()):
             return "amount needs min > 0, max ≥ min and a unit"
     elif not (isinstance(value, str) and 0 < len(value.strip()) <= MAX_TEXT):
         return f"Write 1 to {MAX_TEXT} characters"

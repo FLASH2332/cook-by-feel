@@ -2,6 +2,7 @@
 functions."""
 import json
 import os
+import re
 import subprocess
 import tempfile
 from datetime import datetime, timezone
@@ -204,6 +205,8 @@ def fail(event, context):
         cause = json.loads(cause).get("errorMessage", cause)
     except ValueError:
         pass
+    if tool := re.match(r"Command '\[.?'([^']+)'", cause):   # a failed ffmpeg/ffprobe: its command line says nothing to a cook
+        cause = f"{os.path.basename(tool[1])} could not process the file; it may be damaged or not a video"
     detail = f" ({error.get('Error', 'Error')}: {cause[:200]})" if error else ""
     store = _store()
     if not ended or store.claim(rid, old="PROCESSING", new="FAILED"):

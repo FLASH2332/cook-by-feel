@@ -307,6 +307,14 @@ def test_the_event_rule_never_touches_a_recipe_that_is_not_processing(rig, statu
     assert (rig.item(rid)["status"], rig.item(rid)["stage"]) == (status, "keep")
 
 
+def test_a_failed_ffprobe_says_the_file_is_damaged_not_its_command_line(rig):
+    rid = rig.upload()
+    cause = "Command '['ffprobe', '-v', 'error', '-of', 'json', '/tmp/tmpx/source.mp4']' returned non-zero exit status 1."
+    pipeline.fail({"id": rid, "error": {"Error": "CalledProcessError", "Cause": cause}}, None)
+    stage = readable(rig.item(rid))
+    assert "damaged or not a video" in stage and "/tmp" not in stage and "-v" not in stage
+
+
 @pytest.mark.parametrize("cause", ['{"errorMessage": "No cooking steps were found", "errorType": "ValueError"}', "plain text", "", "x" * 5000])
 def test_fail_messages_stay_short_and_readable(rig, cause):
     rid = rig.upload()
