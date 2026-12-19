@@ -108,6 +108,10 @@ Parameters:
   # wave B agent parameters
   # wave B calendar parameters
   # wave B grocery parameters
+  SwiggyMcpUrl:
+    Type: String
+    Default: https://mcp.swiggy.com/im
+    Description: "Swiggy Instamart MCP address (staging is https://mcp-staging.swiggy.com/im)"
 
 Globals:
   Function:
@@ -350,6 +354,8 @@ Resources:
           BEDROCK_REGION: !Ref BedrockRegion
           TEXT_MODEL_ID: !Ref TextModelId
           SOUS_MODEL_ID: !Ref SousModelId
+          SWIGGY_MCP_URL: !Ref SwiggyMcpUrl  # groceries
+          APP_URLS: !Join [",", !Ref AppUrls]
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref Table}
         - S3CrudPolicy: {BucketName: !Ref MediaBucket}
@@ -404,6 +410,33 @@ Resources:
         # wave B agent routes
         # wave B calendar routes
         # wave B grocery routes
+        GroceryStatus:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /grocery/status}
+        GroceryConnect:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /grocery/connect}
+        GroceryCallback:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /grocery/callback}
+        GroceryDisconnect:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: DELETE, Path: /grocery/connection}
+        GroceryAddresses:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /grocery/addresses}
+        GroceryNeeds:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /grocery/needs}
+        GrocerySearch:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /grocery/search}
+        GroceryCart:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /grocery/cart}
+        GroceryUndo:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /grocery/undo}
   # end assist
 
   PrepareFunction:

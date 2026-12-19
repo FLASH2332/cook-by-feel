@@ -58,6 +58,8 @@ def _settings() -> None:
         # No aws-chunked checksums: moto reads them a few bytes at a time (a 2 GB upload took many minutes).
         "AWS_REQUEST_CHECKSUM_CALCULATION": "when_required",
         "STATE_MACHINE_ARN": "local", "LIVE_WORKER": "live-segment", "ANSWER_WORKER": "ask-task",
+        "SWIGGY_MCP_URL": env.get("SWIGGY_MCP_URL", "https://mcp.swiggy.com/im"),
+        "APP_URLS": env.get("APP_URLS", "http://localhost:5173/,http://localhost:5174/"),
         "LOCAL_AUTH": "1", "OWNER_EMAIL": env.get("OWNER_EMAIL", ""),
         "APP_KEY": env.get("ANDAAZ_APP_KEY", "local-dev-key-0000"),
         "LLM_PROVIDER": provider, "GEMINI_API_KEY": env.get("GEMINI_API_KEY", ""),
