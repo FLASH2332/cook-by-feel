@@ -13,8 +13,36 @@ if ($provider -eq 'gemini' -and -not $envFile['GEMINI_API_KEY']) { throw 'GEMINI
 if ($provider -eq 'openai' -and (-not $envFile['LLM_BASE_URL'] -or -not $envFile['TEXT_MODEL_ID'])) { throw 'LLM_BASE_URL and TEXT_MODEL_ID are needed for LLM_PROVIDER=openai' }
 
 $region = 'us-east-1'
-aws configure export-credentials --format powershell | Out-String | Invoke-Expression
-$account = aws sts get-caller-identity --query Account --output text
+
+# --- AWS credentials -------------------------------------------------------------------------------------------
+# `aws login` / SSO credentials are short-lived and the first build plus the ~5 GB image upload can outlast them.
+# (1) AWS_* variables left in this PowerShell window by an earlier run override a fresh `aws login`, and their
+#     AWS_CREDENTIAL_EXPIRATION makes the SDK say "refreshed credentials are still expired": clear them first.
+foreach ($v in 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'AWS_CREDENTIAL_EXPIRATION') { Remove-Item "Env:$v" -ErrorAction SilentlyContinue }
+$savedConfig = $env:AWS_CONFIG_FILE; $savedProfile = $env:AWS_PROFILE
+if ($env:ANDAAZ_STATIC_CREDS -eq '1') {
+    # Old behaviour (one export at the start, expires after about an hour or less): only if the profile below fails.
+    aws configure export-credentials --format powershell | Out-String | Invoke-Expression
+} else {
+    # (2) Give SAM a profile whose credentials come from the AWS CLI each time they expire (credential_process).
+    $origProfile = if ($env:AWS_PROFILE) { $env:AWS_PROFILE } else { 'default' }
+    $origConfig = if ($env:AWS_CONFIG_FILE) { $env:AWS_CONFIG_FILE } else { Join-Path $HOME '.aws\config' }
+    $base = if (Test-Path $origConfig) { Get-Content $origConfig -Raw } else { '' }
+    $cli = (Get-Command aws).Source
+    $tmpConfig = Join-Path ([IO.Path]::GetTempPath()) 'andaaz-aws-config'
+    $text = $base + "`n[profile andaaz-deploy]`ncredential_process = `"$cli`" configure export-credentials --profile $origProfile --format process`nregion = $region`n"
+    [IO.File]::WriteAllText($tmpConfig, $text, (New-Object Text.UTF8Encoding $false))
+    $env:AWS_CONFIG_FILE = $tmpConfig; $env:AWS_PROFILE = 'andaaz-deploy'
+}
+$ErrorActionPreference = 'Continue'   # an expired login prints to stderr; handled below
+$account = aws sts get-caller-identity --query Account --output text 2>$null
+$stsExit = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+if ($stsExit -ne 0 -or -not $account) {
+    $env:AWS_CONFIG_FILE = $savedConfig; $env:AWS_PROFILE = $savedProfile
+    throw 'AWS credentials are missing or expired. Run `aws login` (or `aws sso login`), check `aws sts get-caller-identity`, then run this script again.'
+}
+try {
 $bucket = "andaaz-sam-artifacts-$account"
 $ErrorActionPreference = 'Continue'   # a missing bucket makes head-bucket print an error; that is expected
 aws s3api head-bucket --bucket $bucket 2>$null
@@ -45,3 +73,9 @@ if ($envFile['LLM_EXTRA_BODY']) {
 sam deploy --s3-bucket $bucket --image-repository $repo --no-confirm-changeset --no-fail-on-empty-changeset `
     --parameter-overrides $params
 if ($LASTEXITCODE -ne 0) { throw 'sam deploy failed' }
+} finally {
+    # Leave this PowerShell window as it was.
+    $env:AWS_CONFIG_FILE = $savedConfig; $env:AWS_PROFILE = $savedProfile
+    if ($null -eq $savedConfig) { Remove-Item Env:AWS_CONFIG_FILE -ErrorAction SilentlyContinue }
+    if ($null -eq $savedProfile) { Remove-Item Env:AWS_PROFILE -ErrorAction SilentlyContinue }
+}
