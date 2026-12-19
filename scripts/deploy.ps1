@@ -63,7 +63,7 @@ $map = [ordered]@{
     TEXT_MODEL_ID = 'TextModelId'; VIDEO_MODEL_ID = 'VideoModelId'; SOUS_MODEL_ID = 'SousModelId'
     LLM_RPM = 'LlmRpm'; VIDEO_MAX_FRAMES = 'VideoMaxFrames'; MODEL_CACHE = 'ModelCache'
     MAX_VIDEO_MINUTES = 'MaxVideoMinutes'; MAX_UPLOAD_MB = 'MaxUploadMb'; PREFETCH_REFERENCES = 'PrefetchReferences'
-    ALLOWED_ORIGIN = 'AllowedOrigin'; TRANSCRIBE_VOCABULARY = 'TranscribeVocabulary'
+    TAVILY_API_KEY = 'TavilyApiKey'; ALLOWED_ORIGIN = 'AllowedOrigin'; TRANSCRIBE_VOCABULARY = 'TranscribeVocabulary'
 }
 foreach ($k in $map.Keys) { if ($envFile[$k]) { $params += "$($map[$k])=$($envFile[$k])" } }
 # LLM_EXTRA_BODY is JSON; base64 keeps quotes and spaces out of the command line.

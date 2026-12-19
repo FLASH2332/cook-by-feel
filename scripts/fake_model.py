@@ -68,6 +68,9 @@ def answer(prompt: str) -> dict:
         numbers = re.findall(r"\d+(?:\.\d+)?", prompt.split("Her answer:", 1)[1].split("\n", 1)[0])
         return {"understood": bool(numbers), "min": float(numbers[0]) if numbers else None,
                 "max": float(numbers[0]) if numbers else None, "unit": "tbsp", "count": None}
+    if prompt.startswith("A cook is making"):
+        return {"verdict": "looks_right", "see": "A golden, thick pongal in the pot.", "compare": "Close to Paati's frame.",
+                "advice": "Add the ghee and serve warm.", "problem": None}
     if prompt.startswith("This is a photo of an Indian kitchen"):
         return {"items": [{"name": "moong dal", "local_name": "pasi paruppu", "confidence": "sure"},
                           {"name": "jaggery", "local_name": None, "confidence": "likely"},
@@ -80,12 +83,23 @@ def answer(prompt: str) -> dict:
 def sous_chef(system: str, messages: list[dict]) -> dict:
     """One step of the sous-chef loop (chat-completions shape, native tool calls), by keyword. After tool results
     it just confirms; a deadline like "guests at 7" becomes set_deadline (today, their offset)."""
+    def text_of(m):
+        c = m["content"]
+        return c if isinstance(c, str) else " ".join(p["text"] for p in c if p["type"] == "text")
+    asked_at = max(n for n, m in enumerate(messages) if m["role"] == "user")
+    said = text_of(messages[asked_at]).lower().rsplit("\n", 1)[-1]   # the client may put a note before the words
+    called = [c["function"]["name"] for m in messages[asked_at:] if m["role"] == "assistant" for c in m.get("tool_calls") or []]
+    egg_timer = "timer" in said and "egg" in said and not re.search(r"\d", said)
     if messages[-1]["role"] == "tool":
         held = any("held" in m["content"] for m in messages if m["role"] == "tool")
+        if egg_timer and "timer_start" not in called:
+            return {"role": "assistant", "content": None, "tool_calls": [{"id": "call_t", "type": "function", "function": {
+                "name": "timer_start", "arguments": json.dumps({"name": "eggs", "minutes": 10})}}]}
+        if egg_timer:
+            return {"role": "assistant", "content": "Started a 10 minute eggs timer. Most websites say 9 to 12 minutes for hard-boiled."}
+        if re.search(r"don't have|out of|instead of", said):
+            return {"role": "assistant", "content": "You could use brown sugar instead, the same amount; it is a little less deep in flavour."}
         return {"role": "assistant", "content": "" if held else "Done."}
-    last = messages[-1]["content"]
-    said = (last if isinstance(last, str) else " ".join(p["text"] for p in last if p["type"] == "text")).lower()
-    said = said.rsplit("\n", 1)[-1]   # the client may put a note on what happened since, before the words
     local_now = re.search(r"Their local time now: (\S+?)\.?$", system, re.M).group(1)
     at = re.search(r"\b(?:at|by)\s+(\d{1,2})(?::(\d\d))?\s*(am|pm)?", said)
 
@@ -93,6 +107,14 @@ def sous_chef(system: str, messages: list[dict]) -> dict:
         return {"role": "assistant", "content": None, "tool_calls": [
             {"id": f"call_{n}", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
             for n, (name, args) in enumerate(named)]}
+    if egg_timer:
+        return calls(("web_search", {"query": "how long to boil eggs"}))
+    if re.search(r"don't have|out of|instead of", said):
+        return calls(("find_swaps", {"ingredient": said.split()[-1]}))
+    if re.search(r"how (do i|to) use|show me how", said):
+        return calls(("show_reference", {"query": "pressure cooker", "kind": "video"}))
+    if "look right" in said or "check my dish" in said:
+        return calls(("check_dish", {}))
     if at:
         from datetime import datetime, timedelta
         now = datetime.fromisoformat(local_now.replace("Z", "+00:00"))
