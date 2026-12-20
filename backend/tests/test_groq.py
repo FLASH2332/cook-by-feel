@@ -90,3 +90,9 @@ def test_geminis_used_up_day_is_not_retried():
     with pytest.raises(RuntimeError, match="limit for today"):
         c.converse(modelId="m", messages=[{"role": "user", "content": [{"text": "hi"}]}], inferenceConfig={"temperature": 0, "maxTokens": 5})
     assert not slept
+
+
+def test_the_word_list_fits_what_groq_accepts():
+    from andaaz import vocabulary
+    words = groq._prompt()
+    assert 500 < len(words) <= 896 and set(words.split(", ")) <= set(vocabulary.whisper_prompt().split(", "))

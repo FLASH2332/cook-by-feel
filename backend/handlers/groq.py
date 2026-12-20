@@ -12,6 +12,7 @@ from handlers.openai_compat import DAILY, RETRY_WAITS_S, ThrottlingException
 
 URL = "https://api.groq.com/openai/v1/audio/transcriptions"
 MODEL = "whisper-large-v3"   # better than -turbo at Tamil and Hindi, the same free limits
+MAX_PROMPT = 896             # characters; longer is refused with a 400
 RPM = 10                     # the free plan; also 100 requests and 2 hours of audio a day
 
 
@@ -23,6 +24,12 @@ def _form(fields: dict, filename: str, audio: bytes) -> tuple[bytes, str]:
     return b"".join(parts) + f"--{mark}--\r\n".encode(), f"multipart/form-data; boundary={mark}"
 
 
+def _prompt() -> str:
+    """Paati's kitchen words, whole words only, within the length Groq accepts."""
+    words = vocabulary.whisper_prompt()
+    return words if len(words) <= MAX_PROMPT else words[:MAX_PROMPT].rsplit(", ", 1)[0]
+
+
 def _speech(segment: dict) -> bool:
     """Whisper writes text for silence and sizzling; its own two scores tell (its default rule)."""
     return bool(segment["text"].strip()) and not (segment.get("no_speech_prob", 0) > 0.6 and segment.get("avg_logprob", 0) < -1)
@@ -32,7 +39,7 @@ def transcribe(store, audio_key: str, offset_s: float, opener=urllib.request.url
     """A recording in S3 as [{start_s, end_s, text}] in whole-video time."""
     audio = store.s3.get_object(Bucket=store.bucket, Key=audio_key)["Body"].read()
     body, kind = _form({"model": MODEL, "response_format": "verbose_json", "temperature": "0",
-                        "prompt": vocabulary.whisper_prompt()}, audio_key.rsplit("/", 1)[-1], audio)
+                        "prompt": _prompt()}, audio_key.rsplit("/", 1)[-1], audio)
     request = urllib.request.Request(URL, data=body, method="POST", headers={
         "authorization": f"Bearer {os.environ['GROQ_API_KEY']}", "content-type": kind,
         "user-agent": "Andaaz/0.1"})   # Python's default one is refused
