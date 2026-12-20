@@ -13,7 +13,7 @@
   --radius: 14px;
   --font-body: "Noto Sans", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, sans-serif;
   --font-display: "Noto Serif", Georgia, serif;
-  --tap: 48px;            /* minimum touch target: Paati and cooks with messy hands */
+  --tap: 48px;            /* minimum touch target: the cook and cooks with messy hands */
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: 1.5; }
@@ -58,7 +58,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 .muted { color: var(--muted); }
 .error { color: var(--chilli); font-weight: 600; }
 
-/* Paati's phrase, a kolam dot line, the measured range. The app's one signature device. */
+/* The cook's phrase, a kolam dot line, the measured range. The app's one signature device. */
 .andaaz-line { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 10px; margin: 0; }
 .andaaz-line .phrase { font-stretch: 75%; font-weight: 500; color: var(--brass-ink); }
 .andaaz-line .dots { align-self: center; height: 6px;
@@ -77,10 +77,10 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 .note { border-left: 4px solid var(--brass); padding: 4px 0 4px 14px; margin: 16px 0; }
 .note-chilli { border-color: var(--chilli); }
 .note-leaf { border-color: var(--leaf); }
-/* ---- Live, Ask, Cook (Paati's phone and the cook-along) ---- */
+/* ---- Live, Ask, Cook (the cook's phone and the cook-along) ---- */
 :root {
   --tap-big: 72px;        /* main action while hands are wet or oily */
-  --leaf-deep: #1f4a28;   /* banana-leaf card behind Paati's questions */
+  --leaf-deep: #1f4a28;   /* banana-leaf card behind the cook's questions */
   --night: #1d1510;       /* around the camera view */
   --brass-soft: #f3e3c4;
 }
@@ -206,13 +206,9 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 .whistle-side small { color: var(--muted); font-size: 13px; line-height: 1.3; }
 .chip-btn { border: 2px solid var(--ink); background: var(--surface); font-size: 16px; padding: 4px 10px; }
 .chip-btn.is-on { background: var(--leaf); border-color: var(--leaf); color: #fff; }
-.cook-ings h2 { font-size: 20px; margin: 20px 0 6px; }
-.cook-ings ul { list-style: none; padding: 0; margin: 0; }
-.cook-ings li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 19px; }
 .ing-name small { color: var(--muted); font-style: italic; }
 .ing-amt { text-align: right; font-weight: 700; }
 .ing-amt small { display: block; font-weight: 400; color: var(--muted); font-size: 15px; }
-.cook-ings li.is-allergen { border-left: 5px solid var(--chilli); padding-left: 10px; }
 .ing-warn { grid-column: 1 / -1; color: var(--chilli); font-weight: 600; font-size: 16px; }
 .checkin { background: var(--surface); border: 3px solid var(--ink); border-radius: 22px; padding: 16px;
   margin-bottom: 8px; max-height: 60dvh; overflow: auto; animation: rise .3s ease-out; }
@@ -241,7 +237,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 .cook-end h1 { font-size: 36px; margin: 32px 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
 
-/* Illustrated steps (stretch): a real frame from Paati's video. */
+/* Illustrated steps (stretch): a real frame from the cook's video. */
 .step-img, .cook-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover;
   border-radius: 10px; background: var(--line); }
 .step-img { max-width: 320px; }
@@ -299,19 +295,17 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 .cook-seq button { width: 100%; text-align: left; border: 0; background: var(--surface); padding: 8px 12px; }
 .cook-seq li.is-now button { outline: 3px solid var(--turmeric); }
 .cook-notes { padding-left: 18px; }
-/* Ingredients: a slide-up drawer on phones, a sidebar beside the step on wide screens. */
-.cook-side { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; max-height: 75dvh; overflow: auto; background: var(--bg);
-  border-top: 3px solid var(--ink); border-radius: 22px 22px 0 0; padding: 12px 16px 24px; transform: translateY(105%); transition: transform .25s ease-out; }
-.cook-side.is-open { transform: none; box-shadow: 0 -10px 40px rgb(0 0 0 / .25); }
+/* Ingredients: a collapsible sidebar. Over the step on phones, beside it on wide screens. */
+.cook-side { position: fixed; left: 0; top: var(--header-h); bottom: 0; z-index: 8; width: min(340px, 86vw); overflow: auto; background: var(--bg);
+  border-right: 3px solid var(--ink); border-radius: 0 22px 22px 0; padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
+  transform: translateX(-105%); visibility: hidden; transition: transform .25s ease-out, visibility .25s; }
+.cook-side.is-open { transform: none; visibility: visible; box-shadow: 10px 0 40px rgb(0 0 0 / .25); }
 @media (min-width: 1100px) {
-  .cook-layout { display: grid; grid-template-columns: 320px minmax(0, 640px); justify-content: center; gap: 32px; }
-  .cook-layout .cook { margin: 0; width: 100%; }
-  .cook-side { position: sticky; top: 16px; align-self: start; transform: none; max-height: calc(100dvh - 250px); border: 2px solid var(--line);
+  .cook-layout.has-side { display: grid; grid-template-columns: 320px minmax(0, 640px); justify-content: center; gap: 32px; }
+  .cook-layout.has-side .cook { margin: 0; width: 100%; }
+  .cook-layout.has-side .cook-dock { padding-left: 352px; }
+  .cook-side.is-open { position: sticky; top: calc(var(--header-h) + 16px); width: auto; align-self: start; max-height: calc(100dvh - var(--header-h) - 130px); border: 2px solid var(--line);
     border-radius: var(--radius); box-shadow: none; z-index: 1; margin-top: 24px; }
-  .cook-side.is-open { box-shadow: none; }
-  .cook-side-close, .cook-top .chip-btn[aria-pressed] { display: none; }
-  .cook-layout .cook-dock { padding-left: 352px; }
-  .cook-layout .cook-top { justify-content: flex-start; }
 }
 
 /* Reference pictures the sous-chef shows (show_pictures) */
@@ -409,7 +403,7 @@ html.elder .cue { font-size: 24px; padding: 12px 18px; }
 html.elder .cook-nav { grid-template-columns: 1fr 84px 1.4fr; } html.elder .cook-nav button { min-height: 84px; font-size: 26px; border-width: 3px; }
 html.elder .timer-start { min-height: 84px; font-size: 26px; } html.elder .timer-clock { font-size: 48px; } html.elder .timer-label { font-size: 22px; }
 html.elder .timer-btns button { min-height: 64px; font-size: 20px; padding: 0 14px; }
-html.elder .cook-ings li, html.elder .cook-ing-list li { font-size: 24px; }
+html.elder .cook-ing-list li { font-size: 24px; }
 html.elder .sous { padding: 14px; } html.elder .sous-log, html.elder .sous-type input, html.elder .sous-type button, html.elder .sous-name { font-size: 24px; }
 html.elder .proof-pane { position: static; } html.elder .proof-quote mark { font-size: 1.4rem; }
 html.elder .count-banner { font-size: 1.1rem; }

@@ -89,7 +89,7 @@ OTHER_ROUTES = {
     "POST /recipes": lambda event, store: _create(event, store),
     "GET /config": lambda event, store: _reply(200, limits.config()),   # upload limits for the web app
 }
-# Mutating routes that authenticate with something other than the app key (e.g. Paati's question token).
+# Mutating routes that authenticate with something other than the app key (e.g. The cook's question token).
 KEYLESS_POSTS: set[str] = set()
 # Mutating routes on a recipe that any identified user (a guest too) may use on any recipe; the rest are the owner's.
 ANY_USER = {"POST /recipes/{id}/chat", "POST /recipes/{id}/assist", "POST /recipes/{id}/rescue", "POST /recipes/{id}/plan",
@@ -163,7 +163,7 @@ OTHER_ROUTES.update(library_routes.OTHER); OTHER_ROUTES.update(pantry_routes.OTH
 from handlers import together_routes  # noqa: E402
 RECIPE_ROUTES.update(together_routes.RECIPE)
 KEYLESS_POSTS.update(together_routes.KEYLESS)
-# edits and feedback: your version over Paati's, and adjustments learned from how it turned out
+# edits and feedback: your version over the cook's, and adjustments learned from how it turned out
 from handlers import edits_routes  # noqa: E402
 RECIPE_ROUTES.update(edits_routes.RECIPE); OTHER_ROUTES.update(edits_routes.OTHER)
 # sous-chef: POST /recipes/{id}/assist, the cook-along agent

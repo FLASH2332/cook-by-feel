@@ -143,7 +143,7 @@ class Recipe(TypedDict):
 
 
 class Credits(TypedDict):
-    cook: Optional[str]           # "Paati" unless the uploader typed another name
+    cook: Optional[str]           # the name the uploader typed, if any
     recorded_on: Optional[str]    # YYYY-MM-DD the recipe was written down
     translated_by: Optional[str]  # set when Hindi/Tamil text exists: it is written by the model, checked by code
     edited_by: list[str]          # ["family"] once an edit of yours is active
@@ -187,7 +187,7 @@ def _amount(v: Any) -> Amount:
     key = _str(a.get("phrase_key"))
     exact = key == "exact"
     if exact and not (_num(a.get("min")) and _num(a.get("max")) and _str(a.get("unit"))):
-        # Nothing was actually stated, so it is an open amount (and a question for Paati).
+        # Nothing was actually stated, so it is an open amount (and a question for the cook).
         key, exact = None, False
     source = a.get("source") if a.get("source") in SOURCES else "video"
     return Amount(

@@ -129,7 +129,7 @@ export interface LiveState {
   status: Status
   segmentsDone: number
   segmentsTotal: number
-  question: Question | null   // the one to show Paati now, at most one at a time
+  question: Question | null   // the one to show the cook now, at most one at a time
   queued: number
   answered: number
 }
@@ -176,7 +176,7 @@ export interface TogetherPlan {
   notices: string[]
 }
 export interface TogetherRequest { serveAt: string; crew: CrewMember[]; recipeIds?: string[]; servings?: number }
-// Your version over Paati's (backend/andaaz/edits.py) and adjustments learned from feedback (andaaz/feedback.py).
+// Your version over the cook's (backend/andaaz/edits.py) and adjustments learned from feedback (andaaz/feedback.py).
 // Fields the read-time layer adds; the components cast to these.
 export interface YourMark { id: string; original: unknown }
 export interface Note { id: string; text: string }
@@ -242,7 +242,7 @@ export interface RescueResult {
   options: RescueOption[]
   filtered: { id: string; do: string; why: string }[]   // left out because they use an allergen of this recipe
   note: string          // taste and add little by little
-  disclosure: string    // a suggestion, not from Paati's video
+  disclosure: string    // a suggestion, not from the cook's video
   safety: string[]
 }
 // Who made the recipe, set by code (backend andaaz/credits.py), never by the model.

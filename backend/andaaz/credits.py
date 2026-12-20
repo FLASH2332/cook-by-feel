@@ -16,7 +16,7 @@ def cook_name(value) -> str | None:
 def build(recipe: dict, cook: str | None, recorded_on: str) -> dict:
     """Credits when the recipe is written: cook, date, who translated. Edits and confirmations are added at read time."""
     translated = any(s["text_hi"] or s["text_ta"] for s in recipe["steps"])
-    return {**recipe["credits"], "cook": cook or "Paati", "recorded_on": recorded_on,
+    return {**recipe["credits"], "cook": cook, "recorded_on": recorded_on,
             "translated_by": TRANSLATED_BY if translated else None}
 
 

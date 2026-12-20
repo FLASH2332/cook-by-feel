@@ -1,4 +1,4 @@
-"""Live cooking: the question queue shown to Paati while she cooks, and the session timeline.
+"""Live cooking: the question queue shown to the cook while she cooks, and the session timeline.
 
 The state is one plain dict (stored as JSON on the recipe item), changed only by the functions here:
   {"uploaded": [segment indexes], "segments": {"3": {"duration_s", ...}},

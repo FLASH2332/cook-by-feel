@@ -31,7 +31,7 @@ export function demoRescue(problem: string, allergic: boolean): RescueResult {
     options: all.filter(keep).slice(0, 3).map((x) => x.option),
     filtered: all.filter((x) => !keep(x)).map((x) => ({ id: x.option.id, do: x.option.text, why: 'Uses milk, which is an allergen in this recipe.' })),
     note: 'Taste and add a little at a time: you can always add more, you cannot take it out.',
-    disclosure: "Suggestion, not from Paati's video.",
+    disclosure: "Suggestion, not from the video.",
     safety: [],
   }
 }

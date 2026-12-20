@@ -2,7 +2,7 @@
 
     uv run scripts/local_smoke.py [video.mp4]      # without a video, a 12 s test clip is made with ffmpeg
 
-Checks: upload → recipe → Paati's after-cooking answer → READY, step pictures, plan, chat, family measures,
+Checks: upload → recipe → the cook's after-cooking answer → READY, step pictures, plan, chat, family measures,
 edits, feedback, library, pantry, cook together, and a live session with a question answered while cooking.
 """
 import json
@@ -73,7 +73,7 @@ def main():
     recipe = state["recipe"] or {}
     check("steps and metric amounts", recipe.get("steps") and any(i["amount"]["metric_min"] for i in recipe["ingredients"]))
 
-    # Paati answers an after-cooking question through her link
+    # The cook answers an after-cooking question through her link
     if state["status"] == "ASKING":
         for _ in range(20):
             if state.get("askLinks"):
@@ -81,8 +81,8 @@ def main():
             time.sleep(1)
             _, state = call("GET", f"/recipes/{rid}")
         token = state["askLinks"][0]["token"]
-        check("Paati's question page", call("GET", f"/ask/{token}", key=False)[0] == 200)
-        check("Paati answers", call("POST", f"/ask/{token}", {"text": "2 spoon"}, key=False)[0] == 202)
+        check("the cook's question page", call("GET", f"/ask/{token}", key=False)[0] == 200)
+        check("the cook answers", call("POST", f"/ask/{token}", {"text": "2 spoon"}, key=False)[0] == 202)
         check("second tap is refused", call("POST", f"/ask/{token}", {"text": "3"}, key=False)[0] == 409)
         for _ in range(10):   # remaining questions: answer each new link as it appears
             state = wait(rid, ("ASKING", "READY", "FAILED"), 30)

@@ -49,7 +49,7 @@ export function Variants({ variants }: { variants: Variant[] }) {
   return (
     <section className="variants">
       <h2>Ways to change it</h2>
-      <p className="muted">How families commonly make this dish differently. Suggestions, not from Paati's video.</p>
+      <p className="muted">How families commonly make this dish differently. Suggestions, not from the video.</p>
       <ul>
         {variants.map((v) => (
           <li key={v.name} className="variant">

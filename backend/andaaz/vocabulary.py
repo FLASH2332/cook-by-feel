@@ -1,4 +1,4 @@
-"""Words Paati says that general speech recognition misses, as custom vocabularies for Amazon Transcribe (and a
+"""Words the cook says that general speech recognition misses, as custom vocabularies for Amazon Transcribe (and a
 prompt for Whisper). Pure: built from andaaz.names aliases plus a fixed list of dishes and kitchen words.
 
 Transcribe rules used here (Phrases list): a phrase has no spaces (words are joined with hyphens), at most 256
@@ -51,5 +51,5 @@ def name(language: str) -> str:
 
 
 def whisper_prompt(limit: int = 60) -> str:
-    """A short run of Paati's words to bias Whisper (initial_prompt), mixing all three languages."""
+    """A short run of the cook's words to bias Whisper (initial_prompt), mixing all three languages."""
     return ", ".join(w for lang in LANGUAGES for w in FIXED[lang][:limit // 3])

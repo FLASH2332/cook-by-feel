@@ -4,7 +4,7 @@ import type { CookAction, CookState } from '../cookActions'
 import type { CookControllerApi } from '../cookController'
 import { cookTools } from '../cookTools'
 import { callTool, registerTools } from '../uiTools'
-import { CONVERSE_MS, MAX_ROUNDS, SousChef } from './agent'
+import { MAX_ROUNDS, SousChef } from './agent'
 import { FULL_STEPS, state } from './fixtures'
 import { helpTopics, onHelp, type HelpRequest } from './help'
 import { demoAssist } from './demo'
@@ -86,7 +86,7 @@ describe('the egg timer: search, then a named timer, then say where the number c
   })
 
   it('look_at_video and past_chats pass the step and the words on', async () => {
-    svc.lookAtVideo.mockResolvedValue({ text: '[12s] Paati said: vellam' })
+    svc.lookAtVideo.mockResolvedValue({ text: '[12s] Said: vellam' })
     svc.pastList.mockResolvedValue([{ at: '2026-12-01T10:00:00Z', title: 'Pongal', question: 'honey?', reply: 'yes', recipe_id: 'r1' }])
     setup()
     expect((await callTool('look_at_video', { question: 'how thick', step: 2 })).text).toContain('vellam')
@@ -96,17 +96,6 @@ describe('the egg timer: search, then a named timer, then say where the number c
 })
 
 describe('a conversation', () => {
-  it('after the chef answers, the next words count as for it for a while, but not after that', async () => {
-    const { agent, assist, advance } = setup()
-    await agent.hear('I don\'t have jaggery', false)
-    expect(assist).toHaveBeenCalledTimes(1)
-    await agent.hear('the brown one then')   // not a command, not a question
-    expect(assist).toHaveBeenCalledTimes(2)
-    advance(CONVERSE_MS + 1000)
-    await agent.hear('the brown one then')
-    expect(assist).toHaveBeenCalledTimes(2)
-  })
-
   it('stops politely when the model keeps calling tools', async () => {
     const loop = Array.from({ length: 9 }, (_, k) => ({ calls: [{ id: `r${k}`, name: 'timers_list', input: {} }] }))
     const { agent, assist } = setup({}, loop)

@@ -12,7 +12,7 @@ const ing = (r: typeof pongal, id: string) => r.ingredients.find((i) => i.id ===
 describe('uncertainty', () => {
   it('maps no_speech to calm copy in three languages and leaves other notices alone', () => {
     const u = noticeUncertainty('no_speech')!
-    expect(uncertaintyText(u, 'en')).toContain("couldn't hear Paati")
+    expect(uncertaintyText(u, 'en')).toContain("couldn't hear anyone")
     expect(uncertaintyText(u, 'hi')).not.toBe(uncertaintyText(u, 'ta'))
     expect(noticeUncertainty('This is 4x the original')).toBeNull()
   })
@@ -50,7 +50,7 @@ describe('verifiedSummary', () => {
     const only = { ingredients: pongal.ingredients.filter((i) => i.id === 'ghee' || i.id === 'rice') }
     const v = verifiedSummary(only)
     expect(v.status).toBe('verified')
-    expect(verifiedLabel(v, 'en')).toBe('Verified by Paati (1 of 1 amounts confirmed by her)')
+    expect(verifiedLabel(v, 'en')).toBe('Verified (1 of 1 amounts confirmed by the cook)')
   })
   it('needs nobody when every amount is exact', () => {
     expect(verifiedSummary({ ingredients: [ing(pongal, 'rice')] }).status).toBe('not_needed')

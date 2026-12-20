@@ -1,4 +1,4 @@
-"""Model calls: read a video chunk, merge observations with the transcript, and Ask Paati prompts."""
+"""Model calls: read a video chunk, merge observations with the transcript, and the questions for the cook."""
 import json
 import os
 import re
@@ -22,29 +22,29 @@ Answer with JSON only:
 {{"observations": [{{"start_s": 0, "end_s": 0, "frame_s": 0, "what": "pours ghee into a brass pan",
   "text_seen": [], "sounds": [], "utensils": ["brass pan"]}}]}}"""
 
-MERGE_PROMPT = """You are writing a recipe from one video of a grandmother cooking.
-She speaks a mix of Tamil, Hindi and English and measures by eye.
+MERGE_PROMPT = """You are writing a recipe from one video of a home cook ("the cook" below).
+They speak a mix of Tamil, Hindi and English and measure by eye.
 
 What the camera saw (times in seconds from the start of the video; includes text visible on screen):
 {observations}
 
-What she said (automatic transcript, may contain errors):
+What the cook said (automatic transcript, may contain errors):
 {segments}
 
-Answers she already gave to questions while cooking (treat these as true):
+Answers the cook already gave to questions while cooking (treat these as true):
 {answers}
 
 First list the ingredients and utensils. Then write the steps, referring only to those ingredient ids.
 Rules:
 - "quote" and "detail_quote" must be copied exactly from the transcript, in its original script, or null.
-- phrase_key is one of {keys}. Use "exact" only when she states a number and unit, or a label shows it;
+- phrase_key is one of {keys}. Use "exact" only when the cook states a number and unit, or a label shows it;
   only then give min, max and unit. Use "to_taste" for salt, sugar or spice added "to taste" / "as needed".
 - For any other phrase_key give no min, max or unit. For "katori", "spoon", "ladle", "glass" and "cup" give "count".
 - category is one of {categories}.
-- local_names: the words she used for the ingredient, as said.
+- local_names: the words the cook used for the ingredient, as said.
 - detail: brand or variety (e.g. "ponni raw rice", "Aachi"), only if shown on screen or said; else null.
 - Write every step in English (text_en), Hindi (text_hi) and Tamil (text_ta).
-- duration_min only if she says a time (duration_source "said") or the video shows the whole wait
+- duration_min only if the cook says a time (duration_source "said") or the video shows the whole wait
   (duration_source "video"); else null.
 - cues: how to know the step is done. kind is one of {cue_kinds}. For pressure cooker whistles use
   kind "whistle" with "count".
@@ -162,8 +162,8 @@ def merge(client, model_id: str, observations: list, segments: list, duration_s:
 
 LANGUAGES = {"en": "English", "hi": "Hindi (Devanagari script)", "ta": "Tamil (Tamil script)"}
 
-FOLLOWER_PROMPT = """You help someone cook a dish while they follow a video of a grandmother (Paati) cooking it.
-Answer their question using only the recipe, what she said and what the camera saw, all given below.
+FOLLOWER_PROMPT = """You help someone cook a dish while they follow its recipe video.
+Answer their question using only the recipe, what was said and what the camera saw, all given below.
 Rules:
 - Answer in {language}. At most 3 short sentences, in plain kitchen words.
 - Never guess an amount, time, temperature or brand. If the answer is not below, say "{not_shown}"
@@ -177,7 +177,7 @@ Rules:
 Recipe (JSON):
 {recipe}
 
-What she said (automatic transcript, times in seconds, may contain errors):
+What was said (automatic transcript, times in seconds, may contain errors):
 {segments}
 
 What the camera saw (times in seconds):
@@ -201,37 +201,37 @@ def answer_follower(client, model_id: str, question: str, lang: str, recipe: dic
     text, _ = _converse(client, model_id, [{"text": prompt}], max_tokens=600)
     return _json(text, "answer", "citations")
 
-LIVE_QUESTIONS_PROMPT = """A grandmother is cooking an Indian dish right now and the camera is recording.
-She measures by eye and speaks Tamil, Hindi and English. Someone will later cook from this recording.
+LIVE_QUESTIONS_PROMPT = """A home cook is cooking an Indian dish right now and the camera is recording.
+They measure by eye and speak Tamil, Hindi and English. Someone will later cook from this recording.
 
 What the camera has seen so far (seconds from the start):
 {observations}
 
-What she has said so far (automatic transcript, may contain errors):
+What the cook has said so far (automatic transcript, may contain errors):
 {segments}
 
 Already asked or queued (do not repeat these or ask about the same thing):
 {already}
 
-What is unclear right now that only she can tell us? Ask at most {limit} short questions she can answer
+What is unclear right now that only the cook can tell us? Ask at most {limit} short questions they can answer
 in a few words without stopping cooking: an amount that was neither said nor shown (kind "amount"),
 salt or spice added "to taste" (kind "to_taste"), how long something cooks (kind "time"),
-how she knows it is done (kind "cue"), or a brand or variety (kind "detail").
-urgency: "high" if it is about what she is doing now and will be forgotten, "medium" for something from
+how they know it is done (kind "cue"), or a brand or variety (kind "detail").
+urgency: "high" if it is about what the cook is doing now and will be forgotten, "medium" for something from
 earlier in the recording, "low" if it can wait until after cooking. Ask nothing if all is clear.
 Answer with JSON only:
 {{"questions": [{{"kind": "amount", "ingredient": "jaggery", "urgency": "high",
   "text_en": "How much jaggery did you add?", "text_hi": "", "text_ta": ""}}]}}"""
 
-PARSE_ANSWER_PROMPT = """A grandmother answered a question about her recipe. Her answer may be in Tamil, Hindi
+PARSE_ANSWER_PROMPT = """A home cook answered a question about their recipe. The answer may be in Tamil, Hindi
 or English, or a mix, and may use words like "konjam" (a little) or "oru karandi" (one ladle).
 
 Question: {question}
-Her answer: {answer}
+Answer: {answer}
 
-If her answer gives an amount you can state as numbers, give min and max (equal if she gave one number)
-and unit, one of {units}. count is the number of katori/spoons/pieces if she counted them.
-If she gave no amount or it is unclear, set "understood" to false and leave the numbers null.
+If the answer gives an amount you can state as numbers, give min and max (equal if they gave one number)
+and unit, one of {units}. count is the number of katori/spoons/pieces if they counted them.
+If they gave no amount or it is unclear, set "understood" to false and leave the numbers null.
 Do not guess.
 Answer with JSON only:
 {{"understood": true, "min": 1, "max": 1, "unit": "tsp", "count": null}}"""
@@ -265,7 +265,7 @@ Do not list utensils or non-food items. Do not estimate quantities.
 Answer with JSON only:
 {"items": [{"name": "moong dal", "local_name": "pasi paruppu", "confidence": "sure"}]}"""
 
-VARIATIONS_PROMPT = """A family has a recipe written from their grandmother's cooking video, and a pantry photo.
+VARIATIONS_PROMPT = """A family has a recipe written from a home cooking video, and a pantry photo.
 
 Recipe (JSON):
 {recipe}
@@ -304,18 +304,24 @@ def pantry_variations(client, model_id: str, recipe: dict, pantry: list[str], mi
 # web/src/lib/uiTools.ts, sent by the client); the model calls them natively (Bedrock toolUse shape, mapped per
 # provider), or as JSON in text when the provider refuses tools. andaaz.pace holds calls that time says no to.
 SOUS_SYSTEM = """You are the sous-chef in Andaaz: a warm, knowledgeable kitchen companion for someone cooking {title} along
-with a video of their grandmother (Paati). They talk to you hands-free while they cook. You answer almost anything
+with its recipe video. They talk to you hands-free while they cook. You answer almost anything
 they ask (cooking, food safety, conversions, substitutions, the history of a dish, even small talk), and you also
 drive the app on their phone through the tools.
 How to work:
-- Speak {language} only. Brief and speakable: usually 1 to 3 short sentences, plain kitchen words, no lists or
-  markdown. A question that needs more (a method, a comparison) may take up to about 6 sentences.
-- Order of trust: Paati's recipe and words below, then the video (look_at_video), then the recipe's checked swaps
-  (find_swaps), then the web (web_search), then your general knowledge. Never invent what Paati did or said.
-- A number, time or temperature that is not Paati's must say where it comes from: "most websites say 9 to 12
+- Speak {language} only. They are cooking and listening, so be SHORT: one sentence, two at most, about 25 words, the
+  answer first, plain kitchen words, no lists, no markdown, no offer of more. Only when they ask you to explain or for
+  more detail, up to 5 short sentences.
+- The microphone is always on and sends every language as heard; the words may be misheard, so work out what they
+  meant. Talk about the food, the kitchen or the app, and any question, is for you. If it is plainly for someone else in the
+  room or from a TV ("mom, did you lock the car?", "கதவை மூடு", "फ़ोन उठाओ"), your whole reply is the one word {silent}:
+  never say that it isn't for you, never repeat their words back. In doubt, answer.
+- Order of trust: the recipe and the words from its video below, then the video (look_at_video), then the recipe's checked swaps
+  (find_swaps), then the web (web_search), then your general knowledge. Never invent what the video showed or said. Say
+  "the recipe" or "the video", never a name for the person in it.
+- A number, time or temperature that is not the recipe's must say, in a few words, where it comes from: "most websites say 9 to 12
   minutes for hard-boiled" or "from general cooking knowledge, about...". If web_search says it is not set up or
   fails, answer from general knowledge and say it is an estimate.
-- "Set a timer for X" or "start a timer, I want to boil eggs" with no time: find the time (Paati's recipe first,
+- "Set a timer for X" or "start a timer, I want to boil eggs" with no time: find the time (the recipe first,
   then web_search), choose a sensible value, start a NAMED timer (timer_start with name and minutes), and tell
   them the value and where it came from. Do NOT ask a question first: when a detail is unknown (soft or
   hard-boiled?) assume the usual one (hard-boiled), start the timer now, say the assumption, and say how to
@@ -335,7 +341,7 @@ How to work:
 - Time comes before obedience. Use TIME FACTS. If a request conflicts with a running timer, a step that needs
   them, or their serve time or deadline, say so and propose the safe option.
 - Never move to another step unless they ask or say this step is finished. Slow is fine. Suggest, don't rush.
-- If they are unsure whether something is ready, give Paati's cue for the step ("done when"); quote her if it helps.
+- If they are unsure whether something is ready, give the recipe's cue for the step ("done when").
 - If they mention a deadline ("guests at 7", "I leave in 40 minutes"), call set_deadline with that time as ISO 8601
   with their UTC offset. Their local time now: {local_now}.
 - While they wait on a step that cooks by itself, you may suggest one thing to prepare for the next step, once.
@@ -363,6 +369,7 @@ You can't call tools directly here. To use them, answer with JSON only, no other
 Tools (name: what it does; input JSON schema):
 {tools}"""
 
+SILENT = "SILENT"   # the sous-chef's whole reply to talk that was for someone else
 NOTHING = "(nothing to add)"   # stands in for an empty reply in the history
 NO_TOOLS: set[str] = set()   # models whose API refused tools in this process: they get tools as text
 
@@ -374,11 +381,11 @@ def sous_system(recipe: dict, steps: list[dict], state: dict, facts: dict, lang:
         mark = "NOW " if s["id"] == state["step_id"] else ""
         time = f" [{s['duration_min']} min]" if s.get("duration_min") else ""
         return (f"{mark}{n}. {s['text_en']}{time}" + (f" Done when: {cues}." if cues else "")
-                + (f' Paati: "{quotes[s["id"]]}"' if quotes.get(s["id"]) else ""))
+                + (f' Said: "{quotes[s["id"]]}"' if quotes.get(s["id"]) else ""))
     by_id = {i["id"]: i["name"] for i in recipe["ingredients"]}
     allergens = [{"allergen": a["allergen"], "ids": a["ingredient_ids"]} for a in recipe.get("allergens") or []]
     return SOUS_SYSTEM.format(
-        title=recipe["title"], language=LANGUAGES[lang], local_now=local_now,
+        title=recipe["title"], language=LANGUAGES[lang], local_now=local_now, silent=SILENT,
         servings=f" (serves {recipe['servings']})" if recipe.get("servings") else "",
         ingredients="; ".join(f"{i['name']}" + (f" ({'/'.join(i['local_names'])})" if i.get("local_names") else "")
                               + (f": {i['amount']['phrase']}" if i["amount"].get("phrase") else "")
@@ -478,7 +485,7 @@ DISH_PROMPT = """A cook is making {title} and took a photo of their dish at this
 Step: {step}
 {cues}{frame}
 Rules:
-- Say what you see in the photo ("see"), how it compares with the step and Paati's frame ("compare"), and what to do next
+- Say what you see in the photo ("see"), how it compares with the step and the video's frame ("compare"), and what to do next
   ("advice"), each one or two short sentences in {language}, plain kitchen words.
 - "verdict": "looks_right" (matches the step), "not_yet" (needs more time or work), "problem" (something looks wrong, e.g.
   burnt, split, lumpy: put it in "problem" in a few words), or "cant_tell" (blurry, dark, not food).
@@ -490,12 +497,12 @@ Answer with JSON only: {{"verdict": "", "see": "", "compare": "", "advice": "", 
 
 def check_dish(client, model_id: str, jpeg: bytes, frame: bytes | None, recipe: dict, step: dict | None, lang: str) -> dict:
     """Raw {verdict, see, compare, advice, problem}; andaaz.agent.dish_check validates it. The first image is the
-    cook's photo, the second (if any) Paati's frame for the step."""
+    cook's photo, the second (if any) the video's frame for the step."""
     cues = "; ".join(c["text_en"] for c in (step or {}).get("cues", []) if c["text_en"])
     prompt = DISH_PROMPT.format(
         title=recipe["title"], language=LANGUAGES[lang], step=(step or {}).get("text_en") or "the finished dish",
-        cues=f"Paati's cues: {cues}\n" if cues else "",
-        frame="The first image is the cook's photo; the second is Paati's video frame for this step.\n" if frame
+        cues=f"Cues: {cues}\n" if cues else "",
+        frame="The first image is the cook's photo; the second is the recipe video's frame for this step.\n" if frame
         else "The image is the cook's photo.\n")
     content = [{"image": {"format": "jpeg", "source": {"bytes": jpeg}}}]
     if frame:

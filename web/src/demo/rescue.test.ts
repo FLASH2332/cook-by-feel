@@ -6,7 +6,7 @@ it('the demo mock answers a mistake with canned options and the disclosure', asy
   const r = await mockApi.rescue('pongal', 'the pongal is too sweet', 'en', null, false)
   expect(r.problems).toEqual([{ id: 'sweet', label: 'too sweet' }])
   expect(r.options.map((o) => o.id)).toEqual(['sweet.base', 'sweet.salt_lemon'])
-  expect(r.disclosure).toMatch(/not from Paati/)
+  expect(r.disclosure).toMatch(/not from the video/)
 })
 
 it('milk fixes are left out, with the reason, for an allergic cook', () => {

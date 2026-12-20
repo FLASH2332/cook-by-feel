@@ -17,21 +17,21 @@ export const uncertaintyText = (u: Uncertainty, lang: Lang) => (lang === 'hi' ? 
 
 const NOTICES: Record<string, Uncertainty> = {
   no_speech: U('no_speech', 'warn',
-    "I couldn't hear Paati in this video, so amounts come from what the camera saw. Please check them.",
-    'इस वीडियो में पाटी की आवाज़ सुनाई नहीं दी, इसलिए मात्राएँ कैमरे में जो दिखा उससे हैं। कृपया जाँच लें।',
-    'இந்த வீடியோவில் பாட்டியின் குரல் கேட்கவில்லை, அதனால் அளவுகள் கேமராவில் தெரிந்ததிலிருந்து. தயவுசெய்து சரிபாருங்கள்.', 'ask_paati'),
+    "I couldn't hear anyone in this video, so amounts come from what the camera saw. Please check them.",
+    'इस वीडियो में किसी की आवाज़ सुनाई नहीं दी, इसलिए मात्राएँ कैमरे में जो दिखा उससे हैं। कृपया जाँच लें।',
+    'இந்த வீடியோவில் யாருடைய குரலும் கேட்கவில்லை, அதனால் அளவுகள் கேமராவில் தெரிந்ததிலிருந்து. தயவுசெய்து சரிபாருங்கள்.', 'ask_paati'),
 }
 export const noticeUncertainty = (code: string): Uncertainty | null => NOTICES[code] ?? null
 
 const STEP_FLAGS: Record<string, Uncertainty> = {
   quote_unverified: U('quote_unverified', 'info',
-    "I couldn't match this to her words.", 'मैं इसे उनके शब्दों से मिला नहीं पाया।', 'இதை அவர் வார்த்தைகளுடன் என்னால் பொருத்த முடியவில்லை.'),
+    "I couldn't match this to what was said.", 'मैं इसे उनके शब्दों से मिला नहीं पाया।', 'இதை அவர் வார்த்தைகளுடன் என்னால் பொருத்த முடியவில்லை.'),
   bad_timestamp: U('bad_timestamp', 'info',
     'The video time for this step may be off, so the clip might start in the wrong place.',
     'इस चरण का वीडियो समय गलत हो सकता है, क्लिप ग़लत जगह से शुरू हो सकती है।',
     'இந்தப் படியின் வீடியோ நேரம் தவறாக இருக்கலாம், கிளிப் தவறான இடத்தில் தொடங்கலாம்.'),
   resplit: U('resplit', 'info',
-    'This step was split again to fit the video, so it may not match her exact words.',
+    'This step was split again to fit the video, so it may not match the exact words.',
     'यह चरण वीडियो के हिसाब से दोबारा बाँटा गया है, उनके शब्दों से पूरी तरह न मिले।',
     'இந்தப் படி வீடியோவுக்கேற்ப மீண்டும் பிரிக்கப்பட்டது, அவர் சொற்களுடன் முழுமையாக ஒத்துப்போகாமல் இருக்கலாம்.'),
   invalid: U('invalid', 'warn',
@@ -46,14 +46,14 @@ const STEP_FLAGS: Record<string, Uncertainty> = {
 export const stepUncertainties = (s: Pick<Step, 'flags'>): Uncertainty[] =>
   s.flags.flatMap((f) => (STEP_FLAGS[f] ? [STEP_FLAGS[f]] : []))
 
-/** Weak spots in an ingredient's amount. Nothing for amounts Paati confirmed. */
+/** Weak spots in an ingredient's amount. Nothing for amounts the cook confirmed. */
 export function amountUncertainties(i: Ingredient): Uncertainty[] {
   const a = i.amount
   if (a.confirmed || a.source === 'paati') return []
   if (a.to_taste) return [U('to_taste', 'info',
-    'Paati cooks this to taste, so this range is only a fallback.',
-    'पाटी इसे स्वाद के अनुसार डालती हैं, यह सीमा सिर्फ़ अंदाज़ा है।',
-    'பாட்டி இதை சுவைக்கேற்ப போடுவார், இந்த அளவு ஒரு தோராயம் மட்டுமே.', 'ask_paati')]
+    'This is added to taste, so this range is only a fallback.',
+    'यह स्वाद के अनुसार डाला जाता है, यह सीमा सिर्फ़ अंदाज़ा है।',
+    'இது சுவைக்கேற்ப போடப்படுகிறது, இந்த அளவு ஒரு தோராயம் மட்டுமே.', 'ask_paati')]
   if (a.min === null) {
     return a.phrase_key === 'katori'
       ? [U('family_missing', 'warn',
@@ -61,9 +61,9 @@ export function amountUncertainties(i: Ingredient): Uncertainty[] {
         'आपकी कटोरी कितनी बड़ी है यह मुझे अभी पता नहीं, इसलिए मात्रा नहीं है। “What I’ve learned” में जोड़ें।',
         'உங்கள் கிண்ணம் எவ்வளவு பெரியது என்று தெரியவில்லை, அதனால் அளவு இல்லை. “What I’ve learned” இல் சேர்க்கவும்.', 'ask_paati')]
       : [U('unresolved', 'warn',
-        "I couldn't work out an amount for this. Please ask Paati.",
-        'इसकी मात्रा मैं तय नहीं कर पाया। कृपया पाटी से पूछें।',
-        'இதன் அளவை என்னால் கண்டுபிடிக்க முடியவில்லை. பாட்டியிடம் கேளுங்கள்.', 'ask_paati')]
+        "I couldn't work out an amount for this. Please ask the cook.",
+        'इसकी मात्रा मैं तय नहीं कर पाया। कृपया पकाने वाले से पूछें।',
+        'இதன் அளவை என்னால் கண்டுபிடிக்க முடியவில்லை. சமைத்தவரிடம் கேளுங்கள்.', 'ask_paati')]
   }
   if (a.confidence < ASK_BELOW) {
     const p = a.phrase
@@ -80,4 +80,4 @@ export const stepIsUncertain = (s: Step, byId: Map<string, Ingredient>) =>
   stepUncertainties(s).length > 0 || s.ingredient_ids.some((x) => { const i = byId.get(x); return !!i && amountUncertainties(i).length > 0 })
 
 export const UNCERTAIN_TAG: Record<Lang, string> = { en: 'not sure', hi: 'पक्का नहीं', ta: 'உறுதியில்லை' }
-export const ASK_PAATI: Record<Lang, string> = { en: 'Ask Paati', hi: 'पाटी से पूछें', ta: 'பாட்டியிடம் கேளுங்கள்' }
+export const ASK_PAATI: Record<Lang, string> = { en: 'Ask the cook', hi: 'पकाने वाले से पूछें', ta: 'சமைத்தவரிடம் கேளுங்கள்' }

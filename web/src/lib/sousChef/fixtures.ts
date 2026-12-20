@@ -22,6 +22,6 @@ export const state = (o: Partial<CookState> = {}): CookState => ({
   expected_step_s: 300, timers: [], now: NOW, serve_at: null, projected_finish: null, behind_s: 0, ...o,
 })
 
-// The same steps as the full Step the controller hands out (start/end in Paati's video, all languages).
+// The same steps as the full Step the controller hands out (start/end in the video, all languages).
 export const FULL_STEPS = STEPS.map((s, n) => ({ ...s, text_hi: '', text_ta: '', start_s: n * 10, end_s: n * 10 + 10,
   ingredient_ids: [], safety: [] })) as unknown as Step[]

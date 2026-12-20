@@ -1,4 +1,4 @@
-"""Paati's answers: turning a parsed reply into an amount, and putting answers into the recipe."""
+"""The cook's answers: turning a parsed reply into an amount, and putting answers into the recipe."""
 from andaaz.schema import Recipe, _num
 from andaaz.units import convert
 

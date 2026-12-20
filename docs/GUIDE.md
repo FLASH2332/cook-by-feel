@@ -153,11 +153,11 @@ Notes:
 ### 3.4 Sous-chef agent loop (cook-along)
 Runs on the phone (`web/src/lib/sousChef/agent.ts`), with one backend call (`POST /recipes/{id}/assist`).
 
-1. **Hearing** (`listen.ts:33`): the browser's `SpeechRecognition` listens continuously in en-IN/hi-IN/ta-IN and restarts when it ends. Final results are dropped while the phone itself is speaking or playing media (echo filter, `listen.ts:14`). Push-to-talk and typing count as "direct".
+1. **Hearing** (`listen.ts`): the browser's `SpeechRecognition` listens continuously in en-IN/hi-IN/ta-IN and restarts when it ends, also while the phone speaks. The phone's own words are taken out (`voice.ts` `own`); the cook's words stop it talking (`agent.ts` `overhear`). While a video clip plays with sound, only commands and words with the sous-chef's name count.
 2. **`hear()`** (`agent.ts:107`):
    1. If an action is held (and under 90 s old, `HOLD_MS`), a yes/no reply (`fastPath.ts:108`) confirms or drops it.
    2. Otherwise `matchFast` (`fastPath.ts:42`), regex grammar in en/hi/ta. It returns CookActions for obvious commands (next/back, step N, timers with name and minutes, add time, show panel, video play/pause/replay, language, read, replan, be quiet). Questions and phrases over 10 words skip the fast path.
-   3. Not matched and not addressed? `addressed()` (`fastPath.ts:116`) needs a wake word (chef, paati, helper…), a question or a kitchen keyword. If none is there, the utterance is logged as ignored and nothing is sent.
+   3. Not matched? It goes to the model in any language. For talk that is plainly for someone else the model answers `SILENT` and nothing is said.
    4. Fast-path actions run through the TS time guard `pace.guard` (`agent.ts:86`, `pace.ts:137`).
    5. Everything else goes to `POST /recipes/{id}/assist` with `{utterance, lang, state: CookState, history (≤6 turns), dish, localNow}`.
 3. **Backend** (`sous_routes.py:25`):
@@ -355,7 +355,7 @@ Teardown:
   - Watch sends the whole chunk video (Gemini) or up to 30 images (OpenAI-compatible).
   - Merge sends every observation and the full transcript (30–60k tokens for long videos).
   - Chat sends the full recipe, transcript and observations on **every** question.
-  - Sous-chef sends the recipe summary + state on every addressed utterance.
+  - Sous-chef sends the recipe summary + state on every utterance.
 - **Storage, never cleaned up:** S3 has no lifecycle rule (`source-NN.mov`, chunks, `tts/`, `cache/` stay forever). ECR stores ~5 GB.
 - **Limits:**
   - API Gateway 30 s (AssistFunction 29 s), while the model clients retry with 5/15/40 s waits. A throttled chat or assist call becomes a 503/502.
@@ -426,7 +426,7 @@ Top limitations. The full list, grouped by area, is in `docs/ARCHITECTURE.md` un
 | **A question wasn't asked (after cooking)** | `grounding._questions` (`grounding.py:46`): confidence ≥ 0.6, an existing duration, or the cap of 3. Live recipes: `attach_live` dedupe (`answers.py:52`). Status stuck at ASKING: check `ask_links` on the item and the execution's WaitForPaati task. |
 | **A question wasn't asked (live)** | Did `live_questions` return any (Lambda logs of LiveSegmentFunction)? Then `live.add` (topic dedupe, unknown kinds dropped) and `live.tick`: cooldown 60 s, 6-shown cap, 300 s expiry. The `live` JSON on `RECIPE#id/META` shows each question's status. |
 | **Paati's answer didn't change the recipe** | `PARSE_ANSWER_PROMPT` output → `amount_from_reply` (needs `understood`, a known unit, min ≤ max). Transcribe may return nothing for very short answers. Live: `match_ingredient` by name. |
-| **The sous-chef did something odd / repeated itself** | Phone: was it the fast path (`fastPath.ts:42`) or the model? Was it ignored as not addressed (`fastPath.ts:116`)? Backend: the `SOUS_PROMPT` inputs (`bedrock.py:317`), `sous.action` drops, `pace.guard` holds/alerts (`pace.py:112-158`). Repeats: proactive `COOLDOWN` (`agent.ts:45`) and the unattended alert added to every reply (`pace.py:147`). History has no actions (`agent.ts:131`). |
+| **The sous-chef did something odd / repeated itself** | Phone: was it the fast path (`fastPath.ts:42`) or the model? Did the model answer `SILENT`? Backend: the `SOUS_PROMPT` inputs (`bedrock.py:317`), `sous.action` drops, `pace.guard` holds/alerts (`pace.py:112-158`). Repeats: proactive `COOLDOWN` (`agent.ts:45`) and the unattended alert added to every reply (`pace.py:147`). History has no actions (`agent.ts:131`). |
 | **The sous-chef says "couldn't reach the helper"** | `POST /assist` failed: AssistFunction logs; 502 = bad JSON from the model; timeout = 29 s limit hit (model retries). |
 | **A Lambda failed / recipe FAILED** | Step Functions console: execution named after the recipe id, `$.error` from the Catch. MarkFailed prints the error (`pipeline.py:190`). Common causes: video too long (`media/app.py:73`), merge cut off twice (`bedrock.py:128`), "No cooking steps" (`pipeline.py:173`), Gemini non-retryable 4xx (`gemini.py:43`), Transcribe failure (`speech.py:64`), /tmp or memory in Prepare/Cut. |
 | **Live session never finishes** | Stitch retries for ~10 min while `uploaded` ≠ `segments` keys or an audio answer has no text (`live.py:97`). A crashed LiveSegment worker leaves its segment pending. |

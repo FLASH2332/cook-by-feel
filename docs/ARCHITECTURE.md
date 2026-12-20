@@ -227,7 +227,7 @@ then your edits, then accepted adjustments.
   480 px JPEG per step at the observation nearest the step's middle.
 
 ### 14. Cook-along v2 and the sous-chef (Dec 18)
-- Cook-along: "Continue from step N / Start over"; step 0 lists the ingredients, and an ingredients drawer (phone) or
+- Cook-along: "Continue from step N / Start over"; step 0 lists the ingredients, and a collapsible ingredients sidebar (over the step on a phone) or
   sidebar (wide screen) stays available; each step is read aloud on arrival (toggle); "Watch Paati do this" plays the
   step's clip (also inline on the Recipe page); step dots are tappable; named timers carry across steps and never
   silently reset; a timer that ends on another step offers "go to that step"; Feedback any time.
@@ -342,7 +342,7 @@ Design and contracts: `docs/superpowers/specs/2026-12-19-wave-b-design.md`.
 | Sous-chef: model proposes, code disposes | Allowlisted actions rebuilt from known fields, range-checked, then checked against real state by the time guard (schema checks alone don't stop wrong actions). |
 | Fast path on the phone before the model | Instant, free, works offline for common commands; the model handles everything else. |
 | Conflicting requests are held, not refused or run | "Must not listen to me fully if I go over time": the cook hears why and can still say yes. |
-| Always-on listening, filtered (no wake word) | A wake word needs a local keyword model the browser lacks; only addressed / question / kitchen talk goes to the model. |
+| Always-on listening, unfiltered (no wake word) | A wake word needs a local keyword model the browser lacks, and word lists missed most Tamil and Hindi. Everything heard goes to the model, which stays silent for talk that is plainly for someone else. Costs one model call per phrase while the mic is on. |
 | Proactive alerts with cooldowns, never auto-advancing | Studies of cooking assistants flag pacing and over-talking; the cook stays in control. |
 | One microphone owner | Browsers run one recogniser at a time, so Cook's old voice commands were removed in favour of the sous-chef. |
 | Resources and split steps in the scheduler | Two dishes can't pressure-cook at once on one cooker; a waiting step only needs hands at its start. |

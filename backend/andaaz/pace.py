@@ -12,7 +12,7 @@ from andaaz import sous
 SOON_S = 60                       # a timer this close to zero gets a heads-up
 OVERRUN_RATIO, OVERRUN_MIN_S = 1.5, 120  # check in when 50% and at least 2 min over the expected time
 DEFAULT_STEP_S = 120              # a step with no known duration, for the finish projection
-TOO_LONG = 2                      # a timer over twice Paati's time for the step
+TOO_LONG = 2                      # a timer over twice the cook's time for the step
 # Steps that cook on their own (the cook can leave them), in English and the words Indian recipes use.
 PASSIVE = re.compile(r"(pressure|cooker|whistles?|simmer|soak|ferment|marinat|boil|bake|steam|let it (sit|stand|rest)"
                      r"|\bdum\b|सीटी|कुकर|उबाल|भिगो|விசில்|குக்கர்|ஊற|கொதி)", re.I)
@@ -33,9 +33,9 @@ MESSAGES = {
     "past_serve": ("That runs about {late} min past your serve time. Say yes to do it anyway.",
                    "इससे परोसने का समय लगभग {late} मिनट निकल जाएगा। फिर भी करना है तो हाँ कहें।",
                    "இதனால் பரிமாறும் நேரத்தை சுமார் {late} நிமிடம் தாண்டும். அப்படியும் வேண்டுமானால் ஆமாம் சொல்லுங்கள்."),
-    "too_long": ("Paati cooks this about {paati} min; {minutes} min may overcook it. Say yes to set it anyway.",
-                 "पाटी इसे लगभग {paati} मिनट पकाती हैं; {minutes} मिनट में ज़्यादा पक सकता है। फिर भी लगाना है तो हाँ कहें।",
-                 "பாட்டி இதை சுமார் {paati} நிமிடம் சமைக்கிறார்; {minutes} நிமிடம் அதிகமாகலாம். அப்படியும் வைக்க ஆமாம் சொல்லுங்கள்."),
+    "too_long": ("The recipe says about {paati} min; {minutes} may overcook it. Say yes to set it anyway.",
+                 "रेसिपी में लगभग {paati} मिनट हैं; {minutes} मिनट में ज़्यादा पक सकता है। फिर भी लगाना है तो हाँ कहें।",
+                 "செய்முறையில் சுமார் {paati} நிமிடம்; {minutes} நிமிடம் அதிகமாகலாம். அப்படியும் வைக்க ஆமாம் சொல்லுங்கள்."),
     "unattended": ("The {name} timer has finished. Check it first.",
                    "{name} टाइमर पूरा हो गया है। पहले उसे देखें।",
                    "{name} டைமர் முடிந்துவிட்டது. முதலில் அதைப் பாருங்கள்."),

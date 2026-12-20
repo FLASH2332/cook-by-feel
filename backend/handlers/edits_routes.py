@@ -1,4 +1,4 @@
-"""Your rewrites over Paati's recipe, feedback after cooking, and the adjustments it proposes."""
+"""Your rewrites over the cook's recipe, feedback after cooking, and the adjustments it proposes."""
 import json
 from datetime import datetime, timezone
 

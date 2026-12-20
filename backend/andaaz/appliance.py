@@ -1,7 +1,7 @@
 """Convert pressure-cooker whistle steps to an open pot, an electric rice cooker or an Instant Pot.
 
 Values are common household rules of thumb (medium flame, 3-5 l stovetop cooker, soaked where usual),
-not measured: they are shown as estimates, and Paati's own cue is kept next to them. Sources, all
+not measured: they are shown as estimates, and the cook's own cue is kept next to them. Sources, all
 rule-of-thumb: stovetop cooker manuals (Hawkins/Prestige: dal and rice in 3-5 whistles, soaked chana /
 rajma 6-8+), Indian Instant Pot guides (high-pressure minutes: rice 6, toor dal 10-12, moong dal 6-8,
 pongal 10-12, soaked chana 35-40, soaked rajma 30-35, potatoes 8-10, each plus natural release),
@@ -92,7 +92,7 @@ def convert(recipe, appliance: str) -> tuple[dict, dict[str, str]]:
         if food == "rajma" and appliance != "instant_pot":
             note += "; boil hard for the first 10 min"
         if not known:
-            note += "; check by Paati's cue"
+            note += "; check by the recipe's cue"
         step["duration_min"] = minutes
         step["cues"] = [c if c["kind"] != "whistle" else
                         {"kind": "time", "text_en": note, "text_hi": note, "text_ta": note, "count": None}

@@ -21,12 +21,15 @@ function tone(freq: number, at: number, len: number, vol = 0.3) {
   o.stop(c.currentTime + at + len + 0.05)
 }
 
-/** Soft two-note chime: a new question for Paati. */
+/** Soft two-note chime: a new question for the cook. */
 export const chime = () => { tone(660, 0, 0.5, 0.2); tone(990, 0.18, 0.7, 0.2) }
 /** Loud repeated beep: a timer reached zero. */
 export const beep = (times = 4) => { for (let i = 0; i < times; i++) tone(880, i * 0.45, 0.3, 0.5) }
 
 const VOICE: Record<Lang, string> = { en: 'en-IN', hi: 'hi-IN', ta: 'ta-IN' }
+
+/** The last thing said or read aloud, so the sous-chef can tell its own voice from the cook's. */
+export const spoken = { text: '' }
 
 /** Speak with the browser voice. Returns false when there is no speech synthesis at all. */
 export function speak(text: string, lang: Lang): boolean {
@@ -35,6 +38,7 @@ export function speak(text: string, lang: Lang): boolean {
   u.lang = VOICE[lang]
   u.voice = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-') === VOICE[lang]) ?? null
   speechSynthesis.cancel()
+  spoken.text = text
   speechSynthesis.speak(u)
   return true
 }

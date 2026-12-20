@@ -19,6 +19,10 @@ SAY_FALLBACK = {"en": "Sorry, I didn't catch that. Say it again?", "hi": "मा
 _quotes: dict[str, dict[str, str]] = {}   # per recipe, per Lambda instance: the transcript doesn't change
 
 
+def _plain(text: str) -> str:
+    return text.strip(" .!?।\"'").casefold()
+
+
 def _for_dish(recipe: dict, dish: str | None) -> dict:
     d = next((x for x in recipe.get("dishes") or [] if x["id"] == dish), None)
     if not d:
@@ -28,7 +32,7 @@ def _for_dish(recipe: dict, dish: str | None) -> dict:
 
 
 def quotes(rid: str, recipe: dict, store) -> dict[str, str]:
-    """What Paati said during each step (the transcript inside the step's part of the video), cut short."""
+    """What the cook said during each step (the transcript inside the step's part of the video), cut short."""
     if rid not in _quotes:
         segments = store.work_notes(rid)[0]
         _quotes[rid] = {s["id"]: " ".join(g["text"].strip() for g in segments
@@ -111,10 +115,13 @@ def _assist(rid, item, store, event):
         if verdict:
             notes.append(verdict[1])
     text = "".join(b.get("text", "") for b in message["content"]).replace(bedrock.NOTHING, "").strip()[:sous.MAX_TEXT]
+    heard = messages[-1]["content"][-1].get("text", "").rsplit("\n", 1)[-1]
+    if bedrock.SILENT in text or _plain(text) == _plain(heard):
+        text = ""   # talk for someone else; a small model sometimes just repeats it
     if held:
         text = ""   # the hold's reason says why; the model's "OK, pausing it" would contradict it
-    elif not text and not calls and not rejected and messages[-1]["content"][0].get("text"):
-        text = SAY_FALLBACK[lang]   # the cook said something and got nothing back
+    elif body.get("direct") is not False and not text and not calls and not rejected and messages[-1]["content"][0].get("text"):
+        text = SAY_FALLBACK[lang]   # typed or push-to-talk and got nothing back; silence is right for overheard talk
     said = " ".join(b.get("text", "") for b in messages[-1]["content"])
     warnings = list(dict.fromkeys(check_text(text) + check_text(said)))
     return _reply(200, {"message": message, "text": text or None, "calls": calls, "held": held, "rejected": rejected,

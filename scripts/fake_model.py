@@ -62,16 +62,16 @@ def answer(prompt: str) -> dict:
     if prompt.startswith("You help someone cook"):
         return {"answer": "Stir until it is thick and glossy, as she does in the video.",
                 "citations": [{"start_s": 4, "end_s": 7}]}
-    if prompt.startswith("A grandmother is cooking"):
+    if prompt.startswith("A home cook is cooking"):
         return {"questions": [{"kind": "amount", "ingredient": "ghee", "urgency": "high",
                                "text_en": "How much ghee is konjam?", "text_hi": "थोड़ा घी कितना?",
                                "text_ta": "கொஞ்சம் நெய் என்றால் எவ்வளவு?"}]}
-    if prompt.startswith("A grandmother answered"):
+    if prompt.startswith("A home cook answered"):
         numbers = re.findall(r"\d+(?:\.\d+)?", prompt.split("Her answer:", 1)[1].split("\n", 1)[0])
         return {"understood": bool(numbers), "min": float(numbers[0]) if numbers else None,
                 "max": float(numbers[0]) if numbers else None, "unit": "tbsp", "count": None}
     if prompt.startswith("A cook is making"):
-        return {"verdict": "looks_right", "see": "A golden, thick pongal in the pot.", "compare": "Close to Paati's frame.",
+        return {"verdict": "looks_right", "see": "A golden, thick pongal in the pot.", "compare": "Close to the video's frame.",
                 "advice": "Add the ghee and serve warm.", "problem": None}
     if prompt.startswith("This is a photo of an Indian kitchen"):
         return {"items": [{"name": "moong dal", "local_name": "pasi paruppu", "confidence": "sure"},

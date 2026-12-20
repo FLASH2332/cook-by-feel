@@ -1,4 +1,4 @@
-// "Watch Paati do this": the step's own part of the video (start..end), pausing at the end. The still frame is the poster.
+// "Watch how": the step's own part of the video (start..end), pausing at the end. The still frame is the poster.
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { playSegment } from '../lib/clip'
 

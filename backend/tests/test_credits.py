@@ -29,7 +29,7 @@ def test_validate_gives_neutral_credits_the_model_cannot_set():
 def test_build_names_cook_date_and_translator():
     recipe, _ = validate(raw())
     c = credits.build(recipe, None, "2026-12-17")
-    assert c["cook"] == "Paati" and c["recorded_on"] == "2026-12-17" and c["source"] == "video"
+    assert c["cook"] is None and c["recorded_on"] == "2026-12-17" and c["source"] == "video"
     assert c["translated_by"] == "AI (model), checked by code"
     assert credits.build(recipe, "Ammamma", "2026-12-17")["cook"] == "Ammamma"
     for s in recipe["steps"]:

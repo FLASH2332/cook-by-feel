@@ -17,7 +17,7 @@ const PANELS: Panel[] = ['ingredients', 'swaps', 'timers', 'feedback', 'plan', '
 const NAME: Prop = { type: 'string', description: 'timer name, e.g. "rice"; default: the current step\'s timer' }
 const STEP: Prop = { type: 'integer', minimum: 0, description: 'step number in cooking order; 0 is the ingredients list' }
 const TIMER_HELP: Record<TimerOp, [string, Record<string, Prop>, string[]]> = {
-  start: ['Start a timer (or restart a finished one). With no name and no minutes: the current step\'s timer for Paati\'s time.',
+  start: ['Start a timer (or restart a finished one). With no name and no minutes: the current step\'s timer for the recipe\'s time.',
     { name: NAME, minutes: { type: 'number', minimum: 0.25, maximum: 600 }, step: { ...STEP, minimum: 1 } }, []],
   pause: ['Pause a timer. Pausing does not stop the food cooking.', { name: NAME }, []],
   resume: ['Resume a paused timer.', { name: NAME }, []],
@@ -53,7 +53,7 @@ const timerRun = (op: TimerOp) => (ui: CookControllerApi, a: Args, before: CookS
   const stepId = typeof a.step === 'number' ? ui.steps()[a.step - 1]?.id : undefined
   const t = targetTimer({ name, step_id: stepId }, s)
   if (op === 'cancel') return before.timers.length > s.timers.length ? `Timer cancelled. ${timersText(s)}` : `No such timer. ${timersText(s)}`
-  if (!t) return op === 'start' ? 'No timer started: this step has no time of Paati\'s; give minutes.' : `No such timer. ${timersText(s)}`
+  if (!t) return op === 'start' ? 'No timer started: the recipe gives no time for this step; give minutes.' : `No such timer. ${timersText(s)}`
   return `Timer ${timerLine(t)}.`
 }
 
@@ -66,14 +66,14 @@ const TABLE: Record<string, Row> = {
     action: (a) => ({ type: 'goto_step', to: a.step as number }), run: (ui) => whereText(ui.state()) },
   read_step: { description: 'Read the current step aloud.', action: () => ({ type: 'read_step' }), run: () => 'Reading the step aloud.' },
   stop_speaking: { description: 'Stop speaking now.', action: () => ({ type: 'stop_speaking' }), run: () => 'Quiet.' },
-  show_panel: { description: 'Open a panel: ingredients list, swaps (substitutes), timers (a form for a new named timer), '
-      + 'feedback (how did it turn out), plan (timeline); none closes it.',
+  show_panel: { description: 'Open a panel: ingredients (the sidebar with every amount), swaps (substitutes), timers (a form for a new named timer), '
+      + 'feedback (how did it turn out), plan (timeline); none closes it, the sidebar too.',
     props: { panel: { type: 'string', enum: PANELS } }, required: ['panel'],
     action: (a) => ({ type: 'show', panel: a.panel as Panel }), run: (_, a) => (a.panel === 'none' ? 'Panel closed.' : `${a.panel} panel open.`) },
-  video: { description: 'Paati\'s clip for the current step: play, pause, or replay from the start of the step.',
+  video: { description: 'The video clip for the current step: play, pause, or replay from the start of the step.',
     props: { op: { type: 'string', enum: ['play', 'pause', 'replay'] } }, required: ['op'],
     action: (a) => ({ type: 'video', op: a.op as 'play' }), run: (_, a) => `Video: ${a.op}.` },
-  video_seek: { description: 'Play Paati\'s video from a moment (seconds from the start of the whole video) to the end of that step.',
+  video_seek: { description: 'Play the recipe\'s video from a moment (seconds from the start of the whole video) to the end of that step.',
     props: { seconds: { type: 'number', minimum: 0 } }, required: ['seconds'], run: (ui, a) => ui.playVideo(a.seconds as number) },
   ...Object.fromEntries(TIMER_OPS.map((op): [string, Row] => [`timer_${op}`, {
     description: TIMER_HELP[op][0], props: TIMER_HELP[op][1], required: TIMER_HELP[op][2],
@@ -97,11 +97,11 @@ const TABLE: Record<string, Row> = {
   show_reference: { description: 'Open pictures or an embedded YouTube video on screen for a technique, utensil or ingredient ("how to use a pressure cooker", "what is tamarind").',
     props: { query: { type: 'string' }, kind: { type: 'string', enum: ['picture', 'video'] } }, required: ['query', 'kind'],
     run: (_, a) => { openHelp({ kind: 'reference', query: a.query as string, media: a.kind as 'picture' | 'video' }); return `Showing ${a.kind}s for "${a.query}" on screen.` } },
-  check_dish: { description: 'Open the camera sheet so the cook can photograph the dish; it is compared with this step and Paati\'s frame, and the result shows on screen.',
+  check_dish: { description: 'Open the camera sheet so the cook can photograph the dish; it is compared with this step and the video\'s frame, and the result shows on screen.',
     run: () => { openHelp({ kind: 'check' }); return 'Camera sheet opened. The cook takes a photo and sees the verdict on screen.' } },
   find_swaps: { description: "The recipe's checked substitutes for an ingredient (with effect and allergens). Use when the cook is missing something.",
     props: { ingredient: { type: 'string' } }, required: ['ingredient'], run: (ui, a) => ui.swaps(a.ingredient as string) },
-  ask_recipe: { description: 'Look up an answer in Paati\'s recipe, her words and the video (slower; use when the answer is not in your notes).',
+  ask_recipe: { description: 'Look up an answer in the recipe, what was said and the video (slower; use when the answer is not in your notes).',
     props: { question: { type: 'string' } }, required: ['question'], run: (ui, a) => ui.ask(a.question as string) },
   rescue: { description: 'The cook made a mistake (too salty, too sweet, too spicy, too runny, burnt, lumps, undercooked, bland...): get checked rescue options for this recipe, shown on screen. Say them briefly and tell them to taste and add little by little.',
     props: { problem: { type: 'string', description: 'what went wrong, in the cook\'s words' } }, required: ['problem'], run: (ui, a) => ui.rescue(a.problem as string) },

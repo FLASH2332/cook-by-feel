@@ -1,4 +1,4 @@
-// Calm amber "I'm not sure" lines, in the cook's language, with an "Ask Paati" action where one exists.
+// Calm amber "I'm not sure" lines, in the cook's language, with an "Ask the cook" action where one exists.
 import { ASK_PAATI, UNCERTAIN_TAG, uncertaintyText, type Uncertainty } from '../lib/uncertainty'
 import type { Lang } from '../types'
 

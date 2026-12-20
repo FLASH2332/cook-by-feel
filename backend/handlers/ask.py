@@ -1,7 +1,7 @@
 """Answer tasks (zip function): Step Functions' after-cooking question loop, and the live-answer worker.
 
 One Lambda, dispatched on event["action"]:
-  register     invoked with .waitForTaskToken: makes Paati's link for one question
+  register     invoked with .waitForTaskToken: makes the cook's link for one question
   apply        her answer (from send_task_success): transcribe, parse, put into the recipe
   skip         the 24 h wait ran out
   done         all questions handled: the recipe is READY

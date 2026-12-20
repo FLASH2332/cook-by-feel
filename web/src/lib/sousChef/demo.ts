@@ -8,7 +8,7 @@ import type { Call, SousReply, SousRequest } from './types'
 const SAY = {
   deadline: ['Noted: ready by {at}. I will warn you if we fall behind.', 'ठीक है: {at} तक तैयार। देर हुई तो बता दूँगी।', 'சரி: {at}க்குள் தயார். தாமதமானால் சொல்கிறேன்.'],
   burn: ['Turn the heat down now and keep stirring.', 'आँच अभी धीमी करें और चलाते रहें।', 'அடுப்பை இப்போதே குறைத்து, கிளறிக்கொண்டே இருங்கள்.'],
-  amount: ['It is in the ingredients, as Paati measured it.', 'सामग्री में है, जैसे पाटी ने नापा।', 'பாட்டி அளந்தபடி பொருட்களில் உள்ளது.'],
+  amount: ['It is in the ingredients, as measured in the video.', 'सामग्री में है, जैसे वीडियो में नापा।', 'வீடியோவில் அளந்தபடி பொருட்களில் உள்ளது.'],
   wait: ['Take your time. I am keeping an eye on the timers.', 'आराम से। टाइमर मैं देख रही हूँ।', 'அவசரம் இல்லை. டைமர்களை நான் பார்த்துக்கொள்கிறேன்.'],
   eggs: ['Started a 10 minute eggs timer. Most websites say 9 to 12 minutes for hard-boiled; this is an estimate (demo).', 'अंडे का 10 मिनट का टाइमर लगाया। ज़्यादातर साइटें 9 से 12 मिनट कहती हैं (डेमो)।', 'முட்டைக்கு 10 நிமிட டைமர் வைத்தேன். பெரும்பாலான தளங்கள் 9 முதல் 12 நிமிடம் என்கின்றன (டெமோ).'],
   swap: ['Demo: you could use the swaps listed for it; see the swaps panel. Ask again with a real backend for a full answer.', 'डेमो: सूचीबद्ध विकल्प इस्तेमाल करें; विकल्प पैनल देखें।', 'டெமோ: பட்டியலிட்ட மாற்றுகளைப் பயன்படுத்தலாம்; மாற்று பகுதியைப் பாருங்கள்.'],

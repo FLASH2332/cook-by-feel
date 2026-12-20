@@ -1,4 +1,4 @@
-// Shared helpers for your version over Paati's and for feedback (kept apart from components for fast refresh).
+// Shared helpers for your version over the cook's and for feedback (kept apart from components for fast refresh).
 import { createContext } from 'react'
 import type { Adjustment, Recipe, YourIngredient, YourStep } from '../types'
 
@@ -7,7 +7,7 @@ export const YoursContext = createContext<Ctx>({ recipeId: '', reload: () => {},
 
 export const pctText = (p: number) => `${p > 0 ? '+' : '−'}${Math.abs(p)}%`
 
-// Paati's recipe: your edits swapped back for her originals. Family adjustments stay (they show a chip).
+// The cook's recipe: your edits swapped back for her originals. Family adjustments stay (they show a chip).
 export function original(r: Recipe): Recipe {
   return {
     ...r,

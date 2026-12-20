@@ -284,7 +284,7 @@ def test_assist_step_runs_calls_and_holds_what_time_forbids(store, monkeypatch):
     assert out["message"] == reply   # the phone keeps it, signatures and all, for the next step
     system = model.requests[0]["system"][0]["text"]
     assert system.startswith("You are the sous-chef") and "NOW 2. Melt the jaggery" in system
-    assert "Done when: Thick and glossy" in system and 'Paati: "vellam nalla urugattum"' in system
+    assert "Done when: Thick and glossy" in system and 'Said: "vellam nalla urugattum"' in system
     assert '"timers_soon": []' in system and "Speak English only" in system and '"Stir well."' in system
     assert model.requests[0]["inferenceConfig"]["temperature"] <= 0.2
 
@@ -309,6 +309,11 @@ def test_assist_notes_and_safety_warnings(store, monkeypatch):
 def test_assist_falls_back_only_when_the_cook_got_nothing(store, monkeypatch):
     out = assist(store, monkeypatch, {"role": "assistant", "content": [{"text": bedrock.NOTHING}]}, lang="ta")[1]
     assert out["text"] == sous_routes.SAY_FALLBACK["ta"]
+    out = assist(store, monkeypatch, {"role": "assistant", "content": [{"text": bedrock.NOTHING}]}, direct=False)[1]
+    assert out["text"] is None   # the open microphone picked up talk that was for someone else
+    for parrot in (bedrock.SILENT, "I need more time."):
+        out = assist(store, monkeypatch, {"role": "assistant", "content": [{"text": parrot}]}, direct=False)[1]
+        assert out["text"] is None, parrot
     after_tools = [*HISTORY]
     out = assist(store, monkeypatch, {"role": "assistant", "content": [{"text": bedrock.NOTHING}]}, messages=after_tools)[1]
     assert out["text"] is None   # nothing to add after the tools ran is fine

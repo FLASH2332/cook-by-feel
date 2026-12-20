@@ -1,5 +1,5 @@
 // The cook-along's two help buttons, visible on every step: "How do I do this?" (pictures and a video for the step's
-// technique or utensil) and "Check my dish" (a photo compared with Paati's frame). HelpSheets is mounted once in Cook
+// technique or utensil) and "Check my dish" (a photo compared with the cook's frame). HelpSheets is mounted once in Cook
 // and opens for the buttons and for the sous-chef's tools (lib/sousChef/help.ts).
 import { useEffect, useState, type ReactNode } from 'react'
 import { base64Of, toJpeg } from '../lib/photo'
@@ -20,7 +20,7 @@ const L = {
   another: ['Take another photo', 'दूसरी फ़ोटो लें', 'மற்றொரு புகைப்படம்'],
   looking: ['Looking at your dish…', 'आपका व्यंजन देख रहे हैं…', 'உங்கள் உணவைப் பார்க்கிறேன்…'],
   yours: ['Yours', 'आपका', 'உங்களுடையது'],
-  paati: ["Paati's frame", 'पाटी का फ्रेम', 'பாட்டியின் படம்'],
+  paati: ['The video', 'वीडियो', 'வீடியோ'],
   next: ['What to do next', 'आगे क्या करें', 'அடுத்து என்ன'],
   fix: ['Fix this problem', 'यह समस्या ठीक करें', 'இந்தச் சிக்கலைச் சரிசெய்'],
   intro: ['Take a photo of the pot or plate and I will compare it with this step. I can judge looks only.',

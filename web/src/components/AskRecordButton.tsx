@@ -1,4 +1,4 @@
-// One big voice-answer button for Paati. Tap to start, tap again to stop; or hold and let go.
+// One big voice-answer button for the cook. Tap to start, tap again to stop; or hold and let go.
 // Used by Live (shares the camera's mic track) and Ask (asks for the mic itself).
 import { useRef, useState } from 'react'
 import { pickMime } from '../lib/speech'

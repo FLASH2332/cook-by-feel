@@ -1,4 +1,4 @@
-// A small label on anything a model or code produced rather than Paati. Hidden by the "show AI labels" setting.
+// A small label on anything a model or code produced rather than the cook. Hidden by the "show AI labels" setting.
 import { useCallback, useRef, useState } from 'react'
 import { useDismiss } from '../lib/useDismiss'
 import { DISCLOSURE, disclosureLong, disclosureText, type DisclosureKind, type Maker } from '../lib/disclosure'
@@ -31,7 +31,7 @@ export function AiExplainer({ lang }: { lang: Lang }) {
       <button className="btn btn-quiet" aria-expanded={open} aria-controls="ai-pop" onClick={() => setOpen(!open)}>✦ What is AI-written here?</button>
       {open && (
         <div id="ai-pop" className="ai-pop" role="dialog" aria-label="What is AI-written here?">
-          <p>Paati's words and the amounts she confirmed are hers. Everything below is written by a model or by code, and is labelled:</p>
+          <p>Quotes are the cook's own words, and confirmed amounts came from them. Everything below is written by a model or by code, and is labelled:</p>
           <ul>
             {(Object.keys(DISCLOSURE) as DisclosureKind[]).map((k) => (
               <li key={k}><AiLabelAlways kind={k} lang={lang} /> <span>{disclosureLong(k, lang)}</span></li>

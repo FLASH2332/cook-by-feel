@@ -1,6 +1,6 @@
 // The fast path: obvious spoken commands become CookActions on the phone, instantly and without the model.
 // English, Hindi and Tamil (native script and how Indian recognisers romanise them). Anything not matched here
-// goes to the model, but only if it was addressed to the sous-chef (see addressed()).
+// goes to the model, whatever the language.
 import type { CookAction, Panel } from '../cookActions'
 import { matchCommand } from '../commands'
 import type { Lang } from '../../types'
@@ -82,7 +82,7 @@ export function matchFast(said: string): CookAction[] | null {
     return [{ type: 'video', op: 'play' }]
   if (has(text, '(pause|stop|roko|रोको|niruthu).*(video|clip|वीडियो|வீடியோ)|(video|वीडियो|வீடியோ) (pause|stop|roko|रोको)'))
     return [{ type: 'video', op: 'pause' }]
-  if (has(text, '(replay|again|phir se|dobara|marubadiyum).*(video|clip|वीडियो|வீடியோ)|(video|clip) (again|phir se|dobara)|^ show me how( (it|this|that|she does it|paati does it|to do (it|this|that)))? $|^ (kaise karte|kaise karti) $'))
+  if (has(text, '(replay|again|phir se|dobara|marubadiyum).*(video|clip|वीडियो|வீடியோ)|(video|clip) (again|phir se|dobara)|^ show me how( (it|this|that|(she|he|the cook) does it|to do (it|this|that)))? $|^ (kaise karte|kaise karti) $'))
     return [{ type: 'video', op: 'replay' }]
 
   if ((m = text.match(/ (?:go to |goto |jump to )?(?:step|चरण|padi|படி) (\d+) /u))) return [{ type: 'goto_step', to: Number(m[1]) }]
@@ -114,17 +114,12 @@ export function yesNo(said: string): boolean | null {
   return NO.test(text) ? false : YES.test(text) ? true : null
 }
 
-const WAKE = /\b(chef|sous|paati|patti|paatti|andaaz|helper|assistant|dost)\b|पाटी|பாட்டி/u
-const KITCHEN = /\b(timer|minutes?|step|burn\w*|smok\w*|stuck|help|wait|late|guests?|serve|serving|ready|done|leave|hurry|slow|deadline|salt|ghee|heat|flame|stove|recipe|ingredients?|jal|jala|namak|aanch|mehman|uppu|nei|adupu|mudinjiduchu)\b|जल|नमक|आँच|मेहमान|உப்பு|நெய்|அடுப்பு|தீ/u
-/** Worth sending to the model: addressed to the sous-chef, a question, or about the cooking. Kitchen chatter isn't. */
-// A missing ingredient or a doubt is for the sous-chef too ("I don't have jaggery", "can I use honey instead").
-const DOUBT = new RegExp([
-  "\\b(don'?t have|do not have|haven'?t (got|any)|have no|i'?m out of|ran out of|run out of|running out of|out of \\w+|no more|(am|i'?m) missing)\\b",
-  "\\b(instead of|in place of|substitute|replace\\w*|swap\\w*|alternative|is it (ok|okay|fine|alright)|will it (work|do)|can i (use|skip|add|replace|leave|make|put)|show me|tell me|explain|how (to|do|can)|what (if|can|do)|why)\\b",
-  "nahi hai|nahin hai|nahi hain|khatam|ke bajay|ki jagah|chalega|chalegi|नहीं है|नहीं हैं|खत्म|खतम|की जगह|चलेगा|चलेगी",
-  "\\billa(i|ye)?\\b|theernthu|theerndhu|mudinjiduchu|pathila|badhila|iruntha|இல்லை|இல்ல|தீர்ந்து|முடிந்து|பதிலாக|ஆகுமா|சரியா",
-].join('|'), 'u')
-export const addressed = (said: string) => { const t = said.toLowerCase(); return WAKE.test(t) || QUESTION.test(t) || KITCHEN.test(t) || DOUBT.test(t) }
+const NAME = /\b(chef|sous|andaaz|assistant)\b|शेफ|सहायक|செஃப்|உதவியாளர்/u
+/** Said with the sous-chef's name: for it even while a video clip is playing. */
+export const named = (said: string) => NAME.test(said.toLowerCase())
+
+/** Asked for a longer answer: then all of it is spoken. */
+export const wantsMore = (said: string) => /\b(explain|detail\w*|in full|tell me more|everything|vistaar|samjha\w*|vilakk\w*|virivaa\w*)\b|विस्तार|समझा|விளக்க|விரிவா/u.test(said.toLowerCase())
 
 /** The cook asked for a timer to be started (any wording): the agent checks that one really was. */
 export const wantsTimer = (said: string) => has(norm(said), TIMER) && has(norm(said), '(start|set|put|begin|laga|lagao|लगाओ|लगा|shuru|शुरू|vai|வை)') && !QUESTION.test(said.toLowerCase())

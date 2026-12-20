@@ -11,7 +11,7 @@ export interface Api {
   demo: boolean
   createRecipe(file: File, consent: boolean, cookName?: string): Promise<{ id: string }>
   getRecipe(id: string): Promise<RecipeState>
-  // Live cooking: Paati's phone records short segments while she cooks.
+  // Live cooking: the cook's phone records short segments while she cooks.
   startLive(consent: boolean, cookName?: string): Promise<{ id: string }>
   uploadSegment(id: string, index: number, blob: Blob): Promise<void>
   getLive(id: string): Promise<LiveState>
@@ -32,7 +32,7 @@ export interface Api {
   recipes(): Promise<LibraryItem[]>
   pantry(imageBase64: string): Promise<PantryResult>
   together(id: string, body: TogetherRequest): Promise<TogetherPlan>
-  // Your version over Paati's, and adjustments learned from how it turned out.
+  // Your version over the cook's, and adjustments learned from how it turned out.
   saveEdit(id: string, change: EditChange): Promise<void>
   revertEdit(id: string, editId: string): Promise<void>
   feedback(id: string, aspects: Aspect[], text: string): Promise<{ proposals: Adjustment[] }>

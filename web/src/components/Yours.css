@@ -1,4 +1,4 @@
-/* Your version over Paati's, and feedback after cooking. */
+/* Your version over the cook's, and feedback after cooking. */
 .yours-hint { font-size: 0.92rem; margin: 4px 0 8px; }
 .yours-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; padding: 10px 14px;
   margin: 8px 0; border-radius: var(--radius); background: var(--leaf-wash); }

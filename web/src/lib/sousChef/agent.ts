@@ -3,7 +3,7 @@
 // answers with text and tool calls, the phone runs the calls through the same tool registry (lib/uiTools.ts),
 // sends the results back, and repeats until the model just talks or MAX_ROUNDS pass. Every second it watches the
 // clock to speak up: a timer about to end, a finished timer the cook walked away from, a step taking much longer
-// than Paati's, the serve time slipping, something to prepare while a step cooks by itself. Each of those is
+// than the recipe's, the serve time slipping, something to prepare while a step cooks by itself. Each of those is
 // raised once when it becomes true and again only when the state changes, and nothing alike is spoken twice
 // within a few minutes (voice.ts). It never moves the cook to another step on its own; it suggests.
 import type { CookAction, CookState } from '../cookActions'
@@ -14,36 +14,34 @@ import { textIn } from '../i18n'
 import { lookAtVideo, pastList, pastSave, webSearch, type Source } from '../../services/agentTools'
 import { ApiError } from '../../api'
 import { callTool, listTools, type Args, type UiTool } from '../uiTools'
-import { addressed, matchFast, wantsTimer, yesNo } from './fastPath'
+import { matchFast, named, wantsMore, wantsTimer, yesNo } from './fastPath'
+import type { Over } from './listen'
 import { facts, fill, message } from './pace'
 import type { Call, Message, SousReply, SousRequest } from './types'
 import { REPEAT_MS, REPLY_REPEAT_MS, URGENT_REPEAT_MS, Voice } from './voice'
 
 export type Level = 'info' | 'warn' | 'urgent'
-export interface Entry { id: number; who: 'you' | 'chef' | 'alert'; text: string; level?: Level; ignored?: boolean; sources?: Source[] }
+export interface Entry { id: number; who: 'you' | 'chef' | 'alert'; text: string; level?: Level; sources?: Source[] }
 
 export interface AgentDeps {
   controller: () => Pick<CookControllerApi, 'state' | 'run' | 'steps' | 'recipes'>
   assist: (req: SousRequest) => Promise<SousReply>
   dish?: string | null
+  speaking?: () => boolean // is the phone talking right now
+  spoken?: () => string    // the last thing it said or read aloud
   now?: () => number
   onChange?: () => void
 }
 
 const P = {
   soon: ['{name} timer: one minute left.', '{name} टाइमर: एक मिनट बचा है।', '{name} டைமர்: இன்னும் ஒரு நிமிடம்.'],
-  overrunCue: ["Take your time. Paati waits till: {cue}. Say next when it looks like that.",
-    "आराम से। पाटी तब तक रुकती हैं: {cue}। ऐसा दिखे तो 'आगे' कहें।",
-    "அவசரம் இல்லை. பாட்டி இது வரை காத்திருப்பார்: {cue}. அப்படி ஆனதும் 'அடுத்து' சொல்லுங்கள்."],
-  overrun: ["Still on this step? Take your time; say next when you're ready, or ask me.",
-    "अभी इसी चरण पर हैं? आराम से; तैयार हों तो 'आगे' कहें, या मुझसे पूछें।",
-    "இன்னும் இந்த படியிலா? அவசரம் இல்லை; தயாரானதும் 'அடுத்து' சொல்லுங்கள், அல்லது என்னிடம் கேளுங்கள்."],
+  overrunCue: ["Wait for: {cue}. Then say next.", "तब तक रुकें: {cue}। फिर 'आगे' कहें।", "இது வரை காத்திருங்கள்: {cue}. பிறகு 'அடுத்து' சொல்லுங்கள்."],
+  overrun: ["Take your time. Say next when ready.", "आराम से। तैयार हों तो 'आगे' कहें।", "அவசரம் இல்லை. தயாரானதும் 'அடுத்து' சொல்லுங்கள்."],
   late: ["At this pace you'll be about {late} min past serve time. Say replan and I'll rework the rest.",
     "इस रफ़्तार से परोसने में लगभग {late} मिनट देर होगी। 'replan' कहें, मैं बाकी फिर से बना दूँगी।",
     "இந்த வேகத்தில் பரிமாற சுமார் {late} நிமிடம் தாமதமாகும். 'replan' சொல்லுங்கள், மீதியை மாற்றுகிறேன்."],
   deadline: ['{min} min to serve time.', 'परोसने में {min} मिनट बाकी।', 'பரிமாற இன்னும் {min} நிமிடம்.'],
-  prep: ['While this cooks, you could get ready for the next step: {next}', 'जब तक यह पक रहा है, अगले चरण की तैयारी कर लें: {next}',
-    'இது வேகும் வரை, அடுத்த படிக்கு தயார் செய்யலாம்: {next}'],
+  prep: ['Meanwhile, get ready: {next}', 'तब तक तैयारी करें: {next}', 'அதற்குள் தயார் செய்யுங்கள்: {next}'],
   dropped: ["OK, I'll leave it.", 'ठीक है, रहने देते हैं।', 'சரி, விட்டுவிடுகிறேன்.'],
   offline: ["I couldn't reach the helper just now. Say it again, or use the buttons.",
     'अभी मदद नहीं मिल पाई। फिर से कहें, या बटन इस्तेमाल करें।',
@@ -58,7 +56,7 @@ export const GAP_MS = 30_000          // between any two non-urgent proactive al
 export const HOLD_MS = 90_000         // a held call waits this long for a yes
 export const UNATTENDED_AFTER_MS = 60_000 // Cook itself announces "time up"; remind only if it's still ignored after this
 export const MAX_ROUNDS = 6
-export const CONVERSE_MS = 20_000     // after the chef speaks, the cook's next words count as for it (a conversation)
+const SPOKEN = 220 // characters
 const TURNS = 6, MAX_MESSAGES = 32, LOG = 20, LATE_GRACE_S = 300, LATE_STEP_S = 300, DEADLINE_WARN_S = 600, PREP_MIN_S = 180
 
 const result = (id: string, text: string, ok: boolean) =>
@@ -78,7 +76,8 @@ export class SousChef {
   private lastProactive = -Infinity
   private lastStep = -1
   private seq = 0
-  private talkUntil = -Infinity
+  private turn: Promise<void> = Promise.resolve() // the answer being worked on
+  private waiting = 0
   private sources: Source[] = []        // links the web search gave this turn, shown under the reply
 
   constructor(deps: AgentDeps) {
@@ -100,9 +99,8 @@ export class SousChef {
   }
 
   /** Speak a reply (and log it), unless the same was just said. */
-  private reply(text: string, sources?: Source[]) {
-    this.talkUntil = this.now() + CONVERSE_MS
-    if (this.voice.allow(text, REPLY_REPEAT_MS)) this.deps.controller().run({ type: 'say', text })
+  private reply(text: string, sources?: Source[], { full = false, quiet = false } = {}) {
+    if (this.voice.allow(text, REPLY_REPEAT_MS)) { if (!quiet) this.deps.controller().run({ type: 'say', text: full ? text : brief(text) }) }
     else if (this.log.findLast((e) => e.who === 'chef')?.text === text) return // already on screen
     this.add({ who: 'chef', text, ...(sources?.length ? { sources } : {}) })
   }
@@ -142,7 +140,7 @@ export class SousChef {
               : 'The web search failed just now. Answer from general knowledge and say it is an estimate.'
           }
         } },
-      { name: 'look_at_video', description: "What Paati said (transcript) and what the camera saw (scene, text on screen, sounds, utensils), around one step or in the whole video.",
+      { name: 'look_at_video', description: "What was said (transcript) and what the camera saw (scene, text on screen, sounds, utensils), around one step or in the whole video.",
         inputSchema: { type: 'object', properties: { question: { type: 'string' }, step: { type: 'integer', minimum: 1, description: 'step number; leave out for the whole video' } }, required: ['question'] },
         execute: async (a: Args) => {
           const s = typeof a.step === 'number' ? this.deps.controller().steps()[a.step - 1] as Partial<Step> | undefined : undefined
@@ -175,11 +173,35 @@ export class SousChef {
     this.reply(say('dropped', this.state().lang))
   }
 
-  /** A final transcript. `direct` (push-to-talk, typed) always counts as addressed. */
-  async hear(said: string, direct = false) {
-    const utterance = said.trim()
-    if (!utterance) return
-    if (!direct && this.voice.isEcho(utterance)) return this.add({ who: 'you', text: utterance, ignored: true })
+  /** What the app itself may be reading aloud: the step and its signs. */
+  private reading(): string[] {
+    const s = this.state(), step = this.deps.controller().steps().find((x) => x.id === s.step_id)
+    return [this.deps.spoken?.() ?? '', s.step_text ?? '', ...(step?.cues ?? []).map((c) => textIn(c, s.lang))]
+  }
+
+  /** The cook's own words in something heard while the phone made sound. A clip's words aren't known, so over a clip
+   *  only a plain command, or words with the sous-chef's name in them, count. */
+  private theirs(heard: string, over: Over): string {
+    if (over === 'clip') return matchFast(heard) || named(heard) ? heard : ''
+    if (over !== 'voice') return heard
+    // "Say next when ready" is often answered with the phone's own word: a bare command or yes/no is the cook's.
+    const answer = matchFast(heard) || (this.held && !this.deps.speaking?.() && yesNo(heard) !== null)
+    return heard.split(/\s+/).length <= 2 && answer ? heard : this.voice.own(heard, this.reading())
+  }
+
+  /** Words still being said: the moment they are the cook's and not the phone's, the phone stops talking. */
+  overhear(partial: string, over: Over) {
+    if (over !== 'voice' || !this.deps.speaking?.()) return
+    const words = this.voice.foreign(partial.trim(), this.reading())
+    if (words.length >= 2 || matchFast(words.join(' '))) this.deps.controller().run({ type: 'stop_speaking' })
+  }
+
+  /** A final transcript: everything the cook says is for the sous-chef. `direct`: push-to-talk or typed. */
+  async hear(said: string, direct = false, over: Over = null) {
+    const utterance = (direct ? said : this.theirs(said.trim(), over)).trim()
+    // One stray word left over from the phone's own voice is a misheard word, unless it is a command.
+    if (!utterance || (over === 'voice' && !direct && !utterance.includes(' ') && !matchFast(utterance) && !this.held)) return
+    if (over === 'voice' && this.deps.speaking?.()) this.deps.controller().run({ type: 'stop_speaking' })
     if (this.held && this.now() - this.held.at > HOLD_MS) this.held = null
     const answer = this.held ? yesNo(utterance) : null
     if (answer !== null) {
@@ -187,20 +209,17 @@ export class SousChef {
       return answer ? this.confirm() : this.dismiss()
     }
     const fast = matchFast(utterance)
-    if (!fast && !direct && !addressed(utterance) && this.now() > this.talkUntil) return this.add({ who: 'you', text: utterance, ignored: true })
     this.add({ who: 'you', text: utterance })
     if (fast) return this.fastPath(utterance, fast)
 
+    // One at a time: words said while it is still thinking wait their turn instead of mixing two conversations.
+    this.waiting++
     this.busy = true
     this.changed()
-    try {
-      await this.think(utterance)
-    } catch {
-      this.alert('info', say('offline', this.state().lang))
-    } finally {
-      this.busy = false
-      this.changed()
-    }
+    const turn = this.turn.then(() => this.think(utterance, direct)).catch(() => { this.alert('info', say('offline', this.state().lang)) })
+      .finally(() => { this.busy = --this.waiting > 0; this.changed() })
+    this.turn = turn
+    return turn
   }
 
   /** Obvious commands: the same tools the model uses, with the time guard on. */
@@ -235,7 +254,7 @@ export class SousChef {
   }
 
   /** The agent loop: model step, run its calls, send results, until it just talks. */
-  private async think(utterance: string) {
+  private async think(utterance: string, direct: boolean) {
     const note = this.pending.length ? `(Since you last spoke: ${this.pending.join(' ')})\n` : ''
     this.pending = []
     this.sources = []
@@ -243,7 +262,7 @@ export class SousChef {
     let text: string | null = null, done = false
     let timerDue = wantsTimer(utterance) // small models say "I'll start a timer" without doing it: checked below
     for (let round = 0; round < MAX_ROUNDS; round++) {
-      const reply = await this.deps.assist(this.request())
+      const reply = await this.deps.assist({ ...this.request(), direct })
       this.push(reply.message)
       reply.warnings.forEach((w) => this.alert('warn', w))
       reply.notes.forEach((n) => this.alert('info', n))
@@ -276,7 +295,7 @@ export class SousChef {
     }
     if (!done) text = say('tooLong', this.state().lang) // ran out of rounds: stop politely rather than go on
     if (text) {
-      this.reply(text, this.sources)
+      this.reply(text, this.sources, { full: wantsMore(utterance), quiet: this.waiting > 1 }) // newer words are waiting: show it, don't say it
       void pastSave(this.state().recipe_id, utterance, text).catch(() => {})
     }
     this.trim()
@@ -335,6 +354,12 @@ export class SousChef {
       return
     }
   }
+}
+
+/** The part of a reply that is spoken: two short sentences. All of it is on screen. */
+export function brief(text: string): string {
+  const two = text.split(/(?<=[.!?।])\s+/).slice(0, 2).join(' ')
+  return two.length <= SPOKEN ? two : `${two.slice(0, SPOKEN).replace(/\s+\S*$/, '')}…`
 }
 
 /** Local time with its UTC offset, e.g. 2026-12-18T18:00:00+05:30. */

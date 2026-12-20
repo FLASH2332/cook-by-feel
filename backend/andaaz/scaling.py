@@ -28,8 +28,8 @@ def scale(recipe: Recipe, servings: int) -> Recipe:
             if a[key] is not None:
                 a[key] = _round(a[key] * f, 0)
     if r > BIG_BATCH:
-        out["notices"].append(f"This is {r:g}x the original. Cooking times are kept as Paati's; "
-                              "cook in batches or use a bigger vessel, and check by her cues, not the clock.")
+        out["notices"].append(f"This is {r:g}x the original. Cooking times are kept as in the original; "
+                              "cook in batches or use a bigger vessel, and check by the cues, not the clock.")
     return out
 
 

@@ -251,3 +251,12 @@ After the first AWS run failed with "JSONDecodeError: Extra data" (the model ret
 - Cook together is shown again, beside Cook with other dishes.
 - Brass stays as the revamp has it, with `--brass-ink` for text, instead of the QA pass's darker brass everywhere.
 - **Checked:** types, build, 269 web tests. **Not checked:** the merged pages in a browser; steps in `docs/DEPLOY.md` section 6.
+
+## Sous-chef listens to everything; short answers; ingredients sidebar (Dec 20)
+- No more "not for me": every phrase goes to the model in English, Hindi and Tamil. The word lists that judged it knew little Tamil or Hindi. The model stays silent for talk that is for someone else.
+- The cook can talk over the phone: it removes its own words from what it hears, and stops talking for theirs. Over a playing video clip only commands, or words with "chef" in them, count.
+- Answers are one or two short sentences (two are spoken, all are on screen) unless the cook asks to explain.
+- Ingredients are in a collapsible sidebar, opened by the button or the sous-chef (`show_panel`). The step's own "You need" list is gone; the step's ingredients are highlighted there, and allergy warnings stay in the step.
+- "Paati" is only on the home page; the app and its prompts say "the cook", "the recipe" or "the video".
+- Web tests always run in demo mode; a `.env.local` used to point them at the live API.
+- Unverified: talking over the phone with a real microphone and speaker.

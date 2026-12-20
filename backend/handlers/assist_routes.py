@@ -61,7 +61,7 @@ def _chat(rid, item, store, event):
     safety = check_text(answer) + check_text(text)
     invented = assist.unsupported_numbers(answer, recipe, segments, observations, text)
     if invented:
-        safety.append(f"Check before using: {', '.join(invented)} is not in Paati's recipe or video.")
+        safety.append(f"Check before using: {', '.join(invented)} is not in the recipe or video.")
     return _reply(200, {"answer": answer, "citations": assist.citations(raw.get("citations"), recipe["duration_s"]),
                         "safety": list(dict.fromkeys(safety))})
 

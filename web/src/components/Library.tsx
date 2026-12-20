@@ -8,7 +8,7 @@ import type { LibraryItem } from '../types'
 import './Library.css'
 
 const STATUS: Record<string, string> = {
-  READY: 'ready', ASKING: 'asking Paati', PROCESSING: 'being written', UPLOADING: 'uploading', LIVE: 'recording', FAILED: 'failed',
+  READY: 'ready', ASKING: 'has questions', PROCESSING: 'being written', UPLOADING: 'uploading', LIVE: 'recording', FAILED: 'failed',
 }
 
 // Derived client-side from the recipe itself (the library list has no amounts).

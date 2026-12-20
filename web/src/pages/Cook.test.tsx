@@ -64,6 +64,12 @@ it('registers its UI tools while cooking; a tool reads its result back at once',
   expect(r.text).toMatch(/^Timer "dal" running, (10:00|9:59) left of 10:00\.$/) // a second may pass on a busy machine
   await act(async () => { r = await callTool('show_panel', { panel: 'ingredients' }) })
   expect(document.querySelector('.cook-side.is-open')).toBeTruthy()
+  await act(async () => { await callTool('show_panel', { panel: 'none' }) })
+  expect(document.querySelector('.cook-side.is-open')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /Ingredients/ })) // and by hand, open then closed
+  expect(document.querySelector('.cook-side.is-open')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /Ingredients/ }))
+  expect(document.querySelector('.cook-side.is-open')).toBeNull()
   cleanup()
   expect(listTools().some((x) => x.name === 'next_step')).toBe(false)
 })

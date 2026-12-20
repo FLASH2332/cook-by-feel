@@ -45,7 +45,7 @@ export default function Recipe() {
   const [feedback, setFeedback] = useState(false)
   const [more, setMore] = useState(false)
   const [tab, setTab] = useState<Tab>('ingredients')
-  const [paatis, setPaatis] = useState(false) // "Paati's original" toggle over your edits
+  const [paatis, setPaatis] = useState(false) // "The original" toggle over your edits
   const [proofOn, setProofOn] = useFlag('andaaz-proof', true)
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export default function Recipe() {
     const load = () => api.getRecipe(id).then((s) => {
       if (s.status === 'UPLOADING' || s.status === 'PROCESSING') return nav(`/upload?id=${id}`, { replace: true })
       setState(s)
-      if (s.status === 'ASKING') timer = window.setTimeout(load, 10000) // Paati's answers arrive while we wait
+      if (s.status === 'ASKING') timer = window.setTimeout(load, 10000) // the cook's answers arrive while we wait
     }).catch((e: Error) => setError(e.message))
     load()
     return () => clearTimeout(timer)
@@ -153,18 +153,18 @@ export default function Recipe() {
       <section>
         <h2>Ingredients</h2>
         {canEdit && <YoursBar recipe={state.recipe} paatis={paatis} setPaatis={setPaatis} />}
-        <p className="note">Amounts marked “estimated by code” are ranges computed by code from Paati's by-eye phrases;
-          confirmed ones came from Paati.</p>
+        <p className="note">Amounts marked “estimated by code” are ranges computed by code from by-eye phrases;
+          confirmed ones came from the cook.</p>
         <Ingredients items={r.ingredients} seek={seek} lang={lang} />
         <details className="explainer">
           <summary>Where each amount comes from</summary>
           <dl>
-            <dt>said</dt><dd>Paati said it out loud in the video.</dd>
+            <dt>said</dt><dd>Said out loud in the video.</dd>
             <dt>seen</dt><dd>Read from what the video shows, like the size of a scoop.</dd>
             <dt>on screen</dt><dd>Printed text in the video, like a packet label.</dd>
-            <dt>Paati</dt><dd>Paati answered our question about it.</dd>
+            <dt>the cook</dt><dd>The cook answered our question about it.</dd>
             <dt>family</dt><dd>A family measure you accepted, like “our katori = 150 ml”.</dd>
-            <dt>estimated by code</dt><dd>A range from a table of by-eye phrases (“oru kai”, “konjam”). Ask Paati to confirm.</dd>
+            <dt>estimated by code</dt><dd>A range from a table of by-eye phrases (“oru kai”, “konjam”). Ask the cook to confirm.</dd>
           </dl>
           <p className="muted">The bar next to each source shows how sure we are.</p>
         </details>

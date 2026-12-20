@@ -1,11 +1,11 @@
 // Hands-free cook-along: an ingredients step, then one step per screen; named timers that carry across steps,
-// steps read aloud on arrival, Paati's clip per step, feedback any time. Implements CookController and registers
+// steps read aloud on arrival, the video's clip per step, feedback any time. Implements CookController and registers
 // what it can do as UI tools (lib/cookTools.ts) for the sous-chef, the fast path and WebMCP.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { ClipPlayer, type ClipHandle } from '../components/ClipPlayer'
-import { CookIngredients, IngredientRow } from '../components/CookIngredients'
+import { CookIngredients } from '../components/CookIngredients'
 import CookTimers from '../components/CookTimers'
 import CookWhistle from '../components/CookWhistle'
 import { SousChefSlot } from '../components/SousChefSlot'
@@ -26,12 +26,12 @@ import { cookTools } from '../lib/cookTools'
 import { registerTools } from '../lib/uiTools'
 import { cookReducer, cookState, decodePlan, freshSession, loadSession, orderSteps, replan, stepTimerName, timing, type CookPlan } from '../lib/cookState'
 import { LANG_NAMES, t, textIn, useLang } from '../lib/i18n'
-import { beep, speak, useWakeLock } from '../lib/speech'
+import { beep, speak, spoken, useWakeLock } from '../lib/speech'
 import { timerLeft } from '../lib/timers'
 import { AiLabel } from '../components/AiLabel'
 import { Uncertain, UncertainTag } from '../components/Uncertain'
 import { stepIsUncertain, stepUncertainties } from '../lib/uncertainty'
-import type { ChatAnswer, Ingredient, Lang, Recipe, Reference, RescueResult, Step } from '../types'
+import type { ChatAnswer, Lang, Recipe, Reference, RescueResult, Step } from '../types'
 
 const CHECK_KINDS = ['look', 'smell', 'sound', 'touch']
 const ALOUD_KEY = 'andaaz-read-aloud'
@@ -64,6 +64,8 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
   const [checkin, setCheckin] = useState<null | 'ask' | 'wait'>(null)
   const [aloud, setAloud] = useState(() => localStorage.getItem(ALOUD_KEY) !== 'off')
   const [panel, setPanel] = useState<Panel>('none')
+  // The ingredients sidebar: open beside the step on wide screens, over it on a phone. The sous-chef opens it too (show_panel).
+  const [side, setSide] = useState<'ingredients' | 'swaps' | null>(() => (window.innerWidth >= 1100 ? 'ingredients' : null))
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [pics, setPics] = useState<{ q: string; refs: Reference[] } | null>(null)
   const [fix, setFix] = useState<RescueResult | null>(null)
@@ -88,7 +90,7 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
   useWakeLock(started)
   // Esc closes the drawer, sheets and the rescue picker.
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setPanel('none'); setPicking(false) } }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setPanel('none'); setSide(null); setPicking(false) } }
     document.addEventListener('keydown', esc)
     return () => document.removeEventListener('keydown', esc)
   }, [])
@@ -153,7 +155,7 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
     const url = step && !merged ? await api.stepAudio(id, step.id, lang).catch(() => null) : null // Polly's clip doesn't say the dish
     if (mine !== speech.current) return
     // In the page (not detached) so the sous-chef's echo filter sees it playing.
-    if (url) { player.current?.remove(); player.current = document.body.appendChild(new Audio(url)); void player.current.play() }
+    if (url) { spoken.text = textIn(step!, lang); player.current?.remove(); player.current = document.body.appendChild(new Audio(url)); void player.current.play() }
     else speak(i === 0 ? `${t(lang, 'gather')}: ${view.ingredients.map((x) => x.name).join(', ')}`
       : step ? `${merged && cur.dish ? `${cur.dish}: ` : ''}${textIn(step, lang)}` : t(lang, 'servedWarm'), lang)
   }
@@ -176,7 +178,9 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
     else if (a.type === 'read_step') void readAloud()
     else if (a.type === 'stop_speaking') silence()
     else if (a.type === 'show') {
-      setPanel(a.panel === 'video' ? 'none' : a.panel)
+      const list = a.panel === 'ingredients' || a.panel === 'swaps' ? a.panel : null
+      if (list || a.panel === 'none') setSide(list)
+      setPanel(list || a.panel === 'video' ? 'none' : a.panel)
       if (a.panel === 'video') clip.current?.play()
     }
     else if (a.type === 'video') { if (a.op === 'pause') clip.current?.pause(); else clip.current?.play() }
@@ -219,7 +223,7 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
     const at = steps.find((x) => x.step.start_s <= from && from < x.step.end_s)
     if (!at || !clip.current) return 'No video on this screen, or that time is outside the steps.'
     clip.current.playRange(from, at.step.end_s)
-    return `Playing Paati's video from ${videoClock(from)} (step ${steps.indexOf(at) + 1}).`
+    return `Playing the video from ${videoClock(from)} (step ${steps.indexOf(at) + 1}).`
   }
 
   // The sous-chef's handle: always reads the latest render (and the session as of the last action).
@@ -296,7 +300,7 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
       <h1 className="cook-text cook-text-small">{view.title}</h1>
       {view.allergens.length > 0 && <p className="cook-allergens">⚠ {view.allergens.map((a) =>
         `${a.allergen}: ${a.ingredient_ids.map((x) => byId.get(x)?.name).join(', ')}`).join(' · ')}</p>}
-      <CookIngredients recipe={view} lang={lang} current={[]} allergic={allergic} swaps />
+      {!side && <CookIngredients recipe={view} lang={lang} current={[]} allergic={allergic} swaps />}
       {view.prep_ahead.length > 0 && <ul className="cook-prep">{view.prep_ahead.map((p) => <li key={p.id}>⏰ {p.text_en} ({p.lead_min} min)</li>)}</ul>}
       {view.utensils.length > 0 && <p className="cook-utensils">{view.utensils.map((u) => u.name).join(' · ')}</p>}
     </>
@@ -318,13 +322,15 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
         onReplan={(r) => { if (r.suggestions[0]) run({ type: "alert", level: "info", text: r.suggestions[0] }) }} />}
       {clipUrl
         ? <ClipPlayer key={`clip-${step.id}`} src={clipUrl} start={step.start_s} end={step.end_s} poster={step.imageUrl} ref={clip}
-            label={`${t(lang, 'watchPaati')} · ${videoClock(step.start_s)}`} />
+            label={`${t(lang, 'watchStep')} · ${videoClock(step.start_s)}`} />
         : step.imageUrl && <img className="cook-img" src={step.imageUrl} alt="" width={480} height={270} />}
       <h1 className="cook-text" lang={lang}>{textIn(step, lang)}</h1>
       {stepIsUncertain(step, byId) && <p className="cook-uncertain"><UncertainTag lang={lang} /></p>}
       <Uncertain items={stepUncertainties(step)} lang={lang} />
       {lang !== 'en' && (lang === 'hi' ? step.text_hi : step.text_ta) && <AiLabel kind="translation" lang={lang} />}
       {lang === 'ta' && <p className="cook-note">{t(lang, 'noTamilVoice')}</p>}
+      {allergic && step.ingredient_ids.map((x) => byId.get(x)).filter((x) => !!x && x.allergens.length > 0).map((x) => (
+        <p key={x!.id} className="safety" role="alert">⚠ {t(lang, 'allergen')}: {x!.name} ({x!.allergens.join(', ')})</p>))}
       {step.safety.map((s) => <p key={s} className="safety" role="alert">⚠ {s}</p>)}
       {step.cues.length > 0 && (
         <ul className="cues">
@@ -343,33 +349,23 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
         <button className="timer-new" onClick={() => setPanel('timers')}>+ {t(lang, 'newTimer')}</button>
       </div>
       <div className="help-row"><HowButton step={step} utensils={view.utensils} lang={lang} /><CheckButton lang={lang} /></div>
-      {step.ingredient_ids.length > 0 && (
-        <section className="cook-ings">
-          <h2>{t(lang, 'youNeed')}</h2>
-          <ul>
-            {step.ingredient_ids.map((x) => byId.get(x)).filter((x): x is Ingredient => !!x).map((x) => (
-              <IngredientRow key={x.id} ing={x} lang={lang} warn={allergic && x.allergens.length > 0} />
-            ))}
-          </ul>
-        </section>
-      )}
     </>
   )
 
   return (
     <CookControllerContext.Provider value={controller}>
-      <div className="cook-layout">
-        <aside className={`cook-side${panel === 'ingredients' || panel === 'swaps' ? ' is-open' : ''}`} aria-label={t(lang, 'ingredients')}>
-          <header><h2>{t(lang, 'ingredients')}</h2><button className="cook-side-close" onClick={close} aria-label={t(lang, 'close')}>✕</button></header>
-          <CookIngredients recipe={view} lang={lang} current={step?.ingredient_ids ?? []} allergic={allergic} swaps={panel === 'swaps'} />
-          {(panel === 'swaps' || allergic) && view.allergens.length > 0 && <SafeSwaps recipe={view} lang={lang} />}
+      <div className={`cook-layout${side ? ' has-side' : ''}`}>
+        <aside id="cook-side" className={`cook-side${side ? ' is-open' : ''}`} aria-label={t(lang, 'ingredients')}>
+          <header><h2>{t(lang, 'ingredients')}</h2><button className="cook-side-close" onClick={() => setSide(null)} aria-label={t(lang, 'close')}>✕</button></header>
+          <CookIngredients recipe={view} lang={lang} current={step?.ingredient_ids ?? []} allergic={allergic} swaps={side === 'swaps' || i === 0} />
+          {(side === 'swaps' || allergic) && view.allergens.length > 0 && <SafeSwaps recipe={view} lang={lang} />}
           {session.notes.length > 0 && <><h3>{t(lang, 'notes')}</h3><ul className="cook-notes">{session.notes.map((x, k) => <li key={k}>{x}</li>)}</ul></>}
         </aside>
 
         <main className="cook cook-step">
           <header className="cook-top">
             <Link className="cook-exit" to={merged ? '/cook-many' : `/recipe/${id}`} aria-label={t(lang, 'leaveCook')}>✕</Link>
-            <button className="chip-btn" onClick={() => setPanel(panel === 'ingredients' ? 'none' : 'ingredients')} aria-pressed={panel === 'ingredients'}>
+            <button className="chip-btn" onClick={() => setSide(side ? null : 'ingredients')} aria-expanded={!!side} aria-controls="cook-side">
               🧺 {t(lang, 'ingredients')}</button>
             <button className="chip-btn" onClick={() => setPicking(true)}>🛟 {t(lang, 'fixBtn')}</button>
             <div className="cook-more">

@@ -1,4 +1,4 @@
-// The sous-chef's tools that need the server: web search, videos, what Paati's video showed, past questions, and
+// The sous-chef's tools that need the server: web search, videos, what the cook's video showed, past questions, and
 // "check my dish". Demo mode (no VITE_API_URL) answers with small canned data, labelled as demo.
 import { api, call } from '../api'
 import type { Lang } from '../types'

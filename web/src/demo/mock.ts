@@ -22,9 +22,9 @@ let liveQuestions = freshQuestions()
 const live = { segments: 0, answered: 0, finished: false }
 
 const family: FamilyMeasure[] = [
-  { name: 'katori', ml: 150, status: 'accepted', source: 'Paati, while cooking' },
-  { name: 'karandi', ml: 15, status: 'proposed', source: 'Paati, answering a question' },
-  { name: 'oru kai', ml: 45, status: 'proposed', source: 'her handful in the video' },
+  { name: 'katori', ml: 150, status: 'accepted', source: 'the cook, while cooking' },
+  { name: 'karandi', ml: 15, status: 'proposed', source: 'the cook, answering a question' },
+  { name: 'oru kai', ml: 45, status: 'proposed', source: 'a handful in the video' },
 ]
 
 // Pongal row of backend andaaz/appliance.py (5 whistles): minutes per appliance; Instant Pot includes 20 min overhead.
@@ -119,7 +119,7 @@ export const mockApi: Api = {
   },
   async plan(_id, servings, serveAt, _f, appliance) { return mockPlan(servings, serveAt, appliance) },
   async chat() {
-    return { answer: 'In the video she stirs until it is thick and glossy, about 5 minutes on low heat.',
+    return { answer: 'In the video it is stirred until it is thick and glossy, about 5 minutes on low heat.',
       citations: [{ start_s: 130, end_s: 160 }], safety: [] }
   },
   async stepAudio() { return null },
@@ -141,7 +141,7 @@ export const mockApi: Api = {
     const dishes = recipes.flatMap((r) => splitDishes(r).map((d) => ({ ...d, id: `${r.id}:${d.id}` })))
     const big = servings && recipes.some((r) => servings / r.servings > 3)
     return { ...schedule(dishes, new Date(serveAt), crew, equipment, new Date()),
-      notices: big ? ['More than 3x the original: cook in batches or a bigger vessel; check by her cues, not the clock.'] : [] }
+      notices: big ? ['More than 3x the original: cook in batches or a bigger vessel; check by the cues, not the clock.'] : [] }
   },
   ...yoursApi(pongal),
   // sous-chef: canned replies through the same time guard as the backend

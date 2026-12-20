@@ -6,7 +6,8 @@ import { useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { CookControllerContext } from '../lib/cookController'
 import { SousChef } from '../lib/sousChef/agent'
-import { Recognition, listenOnce, useListening } from '../lib/sousChef/listen'
+import { Recognition, listenOnce, speaking, useListening } from '../lib/sousChef/listen'
+import { spoken } from '../lib/speech'
 import { registerTools } from '../lib/uiTools'
 import type { Lang } from '../types'
 import { AiLabel } from './AiLabel'
@@ -23,7 +24,6 @@ const L = {
   anyway: ['Do it anyway', 'फिर भी करें', 'அப்படியும் செய்'],
   keep: ['Leave it', 'रहने दें', 'விடு'],
   thinking: ['Thinking…', 'सोच रही हूँ…', 'யோசிக்கிறேன்…'],
-  notForMe: ['not for me', 'मेरे लिए नहीं', 'எனக்கு அல்ல'],
   sources: ['Sources', 'स्रोत', 'ஆதாரங்கள்'],
   readyBy: ['Ready by', 'तैयार', 'தயார்'],
   hint: ['Ask me anything: "start a timer to boil eggs", "I don\'t have jaggery", "how do I use the cooker?".',
@@ -42,7 +42,7 @@ export function SousChefSlot() {
   const ctl = useRef(controller)
   useEffect(() => { ctl.current = controller })
   const [a] = useState(() => new SousChef({
-    controller: () => ctl.current!, dish, onChange: render,
+    controller: () => ctl.current!, dish, onChange: render, speaking, spoken: () => spoken.text,
     assist: (req) => api.assist(req.state.recipe_id, req),
   }))
   const lang = controller?.state().lang ?? 'en'
@@ -53,10 +53,15 @@ export function SousChefSlot() {
     const h = setInterval(() => a.tick(), 1000)
     return () => clearInterval(h)
   }, [controller, a])
-  const [listening, hearing] = useListening(mic && !talking, lang, (t) => void a.hear(t))
+  const [listening, hearing] = useListening(mic && !talking, lang,
+    { onFinal: (t, over) => void a.hear(t, false, over), onPartial: (t, over) => a.overhear(t, over) })
 
   if (!controller) return null
-  const pushToTalk = () => setTalking(() => listenOnce(lang, (t) => void a.hear(t, true), () => setTalking(null)))
+  const pushToTalk = () => {
+    controller.run({ type: 'stop_speaking' }) // holding the button is the cook's turn: the phone goes quiet
+    controller.run({ type: 'video', op: 'pause' })
+    setTalking(() => listenOnce(lang, (t) => void a.hear(t, true), () => setTalking(null)))
+  }
   // Alerts already show as Cook's banners; here only the conversation.
   const recent = a.log.filter((e) => !e.level).slice(-4)
 
@@ -78,8 +83,8 @@ export function SousChefSlot() {
       <ol className="sous-log" aria-live="polite">
         {recent.length === 0 && <li className="sous-hint">{tr(lang, 'hint')}</li>}
         {recent.map((e) => (
-          <li key={e.id} className={`sous-${e.who}${e.level ? ` sous-${e.level}` : ''}${e.ignored ? ' sous-ignored' : ''}`}>
-            {e.text}{e.ignored && <small> · {tr(lang, 'notForMe')}</small>}
+          <li key={e.id} className={`sous-${e.who}${e.level ? ` sous-${e.level}` : ''}`}>
+            {e.text}
             {e.sources && e.sources.length > 0 && (
               <small className="sous-sources">{tr(lang, 'sources')}: {e.sources.map((x) => (
                 <a key={x.url} href={x.url} target="_blank" rel="noreferrer noopener">{x.title.slice(0, 40)}</a>))}</small>)}

@@ -1,4 +1,4 @@
-"""Live cooking routes: Paati's phone uploads short segments while she cooks and gets one question at a time."""
+"""Live cooking routes: the cook's phone uploads short segments while she cooks and gets one question at a time."""
 import json
 import os
 import time

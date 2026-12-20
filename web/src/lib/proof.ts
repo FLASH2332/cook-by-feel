@@ -10,7 +10,7 @@ export interface Proof {
   title: string
   start_s: number | null      // the clip (steps)
   end_s: number | null
-  quote: string | null        // Paati's words, original script
+  quote: string | null        // the cook's words, original script
   quote_check: 'verified' | 'unverified' | 'unchecked'   // steps are checked against the transcript by code; amounts are not
   frame_s: number | null      // a still of the amount / the step's first second
   imageUrl?: string

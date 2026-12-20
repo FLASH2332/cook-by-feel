@@ -82,7 +82,7 @@ describe('layoutCard', () => {
   it('lists the footer lines: tagline, credit and the estimated-amounts disclosure', () => {
     const all = lay().texts.map((t) => t.text).join(' ')
     expect(all).toContain('measured, not guessed')
-    expect(all).toContain('Recipe by Paati')
+    expect(all).toContain('Recipe by a home cook')
     expect(all).toContain('Estimated amounts')
   })
   it('follows the recipe language for headings and steps', () => {

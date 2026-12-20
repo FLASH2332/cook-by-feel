@@ -21,6 +21,7 @@ export interface SousRequest {
   order: string[]                 // step ids in cooking order (a plan can reorder them)
   recipes?: { id: string; dish: string; servings: number; stepIds: string[] }[] // cooking several recipes at once: every dish, so the answer covers them all
   said: { text: string; ago_s: number }[] // what the phone already said, so the model doesn't repeat it
+  direct?: boolean                // typed or push-to-talk: surely for the sous-chef, so it always answers
   localNow: string                // the phone's local time with its UTC offset, for deadlines like "guests at 7"
 }
 

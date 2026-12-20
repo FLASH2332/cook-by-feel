@@ -1,4 +1,4 @@
-"""After-cooking questions: Paati opens a link with a per-question token, sees the moment, and answers.
+"""After-cooking questions: the cook opens a link with a per-question token, sees the moment, and answers.
 
 The token stands for a Step Functions task token; answering resumes the paused workflow exactly once.
 """

@@ -77,7 +77,7 @@ def recipe_outcome(store, rid: str, item: dict | None, ok: bool, asking: bool = 
                  f"/recipe/{rid}", key=f"recipe#{rid}#failed")
         else:
             tell(store, owner_of(item), "recipe_ready", f"{plain(title, 60)} is ready",
-                 "Paati has a few questions about it." if asking else "Your recipe is ready to cook.", f"/recipe/{rid}",
+                 "There are a few questions about it." if asking else "Your recipe is ready to cook.", f"/recipe/{rid}",
                  key=f"recipe#{rid}#ready")
     except Exception as e:
         print(f"notification not saved: {e!r}")

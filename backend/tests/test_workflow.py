@@ -35,8 +35,8 @@ class Model:
     def converse(self, modelId, messages, inferenceConfig, **_):
         prompt = messages[-1]["content"][-1]["text"]
         reply = (self.merge if prompt.startswith("You are writing a recipe") else
-                 self.parse if prompt.startswith("A grandmother answered") else
-                 self.questions if prompt.startswith("A grandmother is cooking") else "{}")
+                 self.parse if prompt.startswith("A home cook answered") else
+                 self.questions if prompt.startswith("A home cook is cooking") else "{}")
         if isinstance(reply, Exception):
             raise reply
         return {"stopReason": "end_turn", "output": {"message": {"role": "assistant", "content": [{"text": reply}]}}}

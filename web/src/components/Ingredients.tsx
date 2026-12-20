@@ -38,8 +38,8 @@ function Row({ i, seek, lang }: { i: Ingredient; seek: (t: number) => void; lang
       <p className="ing-meta">
         {hh && m && hh !== a.phrase && <span className="household">{hh}</span>}
         <Provenance amount={a} />
-        {confirmed && <span className="chip chip-leaf">confirmed by Paati</span>}
-        {a.to_taste && <span className="chip">to taste: asked Paati; fallback range</span>}
+        {confirmed && <span className="chip chip-leaf">confirmed by the cook</span>}
+        {a.to_taste && <span className="chip">to taste: fallback range</span>}
         {i.allergens.map((x) => <span key={x} className="chip chip-chilli">{x}</span>)}
       </p>
       {a.quote && <p className="quote" lang="ta">“{a.quote}”</p>}

@@ -17,13 +17,13 @@ export type Measure = (text: string, font: Font) => number
 
 export const LABELS: Record<Lang, { ingredients: string; steps: string; more: (n: number) => string; tagline: string; estimated: string; scan: string }> = {
   en: { ingredients: 'Ingredients', steps: 'Steps', more: (n) => `+ ${n} more in the app`,
-    tagline: "Paati's recipe · measured, not guessed", scan: 'Scan to cook along',
-    estimated: 'Estimated amounts (~) are ranges worked out by code from her by-eye words.' },
+    tagline: "A home recipe · measured, not guessed", scan: 'Scan to cook along',
+    estimated: 'Estimated amounts (~) are ranges worked out by code from by-eye words.' },
   ta: { ingredients: 'தேவையான பொருட்கள்', steps: 'செய்முறை', more: (n) => `+ மேலும் ${n} செயலியில்`,
-    tagline: 'பாட்டியின் சமையல் · அளந்தது, ஊகம் அல்ல', scan: 'ஸ்கேன் செய்து சேர்ந்து சமைக்கவும்',
-    estimated: 'மதிப்பிடப்பட்ட அளவுகள் (~): பாட்டியின் கண்ணளவுச் சொற்களிலிருந்து கணினி கணக்கிட்ட வரம்புகள்.' },
+    tagline: 'வீட்டுச் சமையல் · அளந்தது, ஊகம் அல்ல', scan: 'ஸ்கேன் செய்து சேர்ந்து சமைக்கவும்',
+    estimated: 'மதிப்பிடப்பட்ட அளவுகள் (~): கண்ணளவுச் சொற்களிலிருந்து கணினி கணக்கிட்ட வரம்புகள்.' },
   hi: { ingredients: 'सामग्री', steps: 'विधि', more: (n) => `+ ऐप में ${n} और`,
-    tagline: 'Paati की रेसिपी · नापकर, अंदाज़े से नहीं', scan: 'स्कैन करके साथ पकाएँ',
+    tagline: 'घर की रेसिपी · नापकर, अंदाज़े से नहीं', scan: 'स्कैन करके साथ पकाएँ',
     estimated: 'अनुमानित मात्राएँ (~): दादी के अंदाज़ वाले शब्दों से कोड द्वारा निकाली गई सीमाएँ।' },
 }
 

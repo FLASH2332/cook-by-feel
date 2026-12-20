@@ -54,7 +54,7 @@ export function ExportMenu({ id, recipe: r }: { id: string; recipe: Recipe }) {
             <svg viewBox={`0 0 ${qr.size} ${qr.size}`} shapeRendering="crispEdges" role="img" aria-label="QR code: cook along">
               <rect width={qr.size} height={qr.size} fill="#fff" /><path d={qr.d} fill="#000" />
             </svg>
-            <figcaption>Scan to cook along with Paati's video</figcaption>
+            <figcaption>Scan to cook along with the video</figcaption>
           </figure>
           <p>Serves {r.servings}. Written down by Andaaz. “Estimated” amounts are worked out from the by-eye phrases.</p>
           <p className="print-credit">{creditLine(r)}</p>

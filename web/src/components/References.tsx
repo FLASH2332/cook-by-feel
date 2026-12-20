@@ -16,8 +16,8 @@ const L = {
   looking: ['Looking…', 'खोज रहे हैं…', 'தேடுகிறேன்…'],
   videos: ['Videos', 'वीडियो', 'வீடியோக்கள்'],
   pictures: ['Pictures', 'तस्वीरें', 'படங்கள்'],
-  note: ["Pictures and videos come from the web to show the technique; they are not Paati's own.",
-    'तस्वीरें और वीडियो वेब से हैं, पाटी के नहीं।', 'படங்களும் வீடியோக்களும் இணையத்திலிருந்து; பாட்டியுடையவை அல்ல.'],
+  note: ["Pictures and videos come from the web to show the technique; they are not from this recipe's video.",
+    'तस्वीरें और वीडियो वेब से हैं, इस रेसिपी के वीडियो से नहीं।', 'படங்களும் வீடியோக்களும் இணையத்திலிருந்து; இந்த சமையலின் வீடியோவிலிருந்து அல்ல.'],
 } satisfies Record<string, [string, string, string]>
 export const word = (lang: Lang, k: keyof typeof L) => L[k][{ en: 0, hi: 1, ta: 2 }[lang]]
 

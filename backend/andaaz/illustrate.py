@@ -1,4 +1,4 @@
-"""Which video frame illustrates each step: a real frame from Paati's video, never generated art."""
+"""Which video frame illustrates each step: a real frame from the cook's video, never generated art."""
 from typing import Optional
 
 

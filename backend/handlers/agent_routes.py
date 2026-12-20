@@ -102,7 +102,7 @@ def _videos(event, store):
 def look_text(segments: list, observations: list, step: dict | None, question: str) -> str:
     """The transcript and what the camera saw, around one step (or the whole video, best matches for the question first)."""
     lo, hi = (step["start_s"] - LOOK_PAD_S, step["end_s"] + LOOK_PAD_S) if step else (-1, 1e9)
-    lines = [(g["start_s"], f"[{g['start_s']:.0f}s] Paati said: {g['text'].strip()}") for g in segments
+    lines = [(g["start_s"], f"[{g['start_s']:.0f}s] Said: {g['text'].strip()}") for g in segments
              if g["end_s"] > lo and g["start_s"] < hi]
     for o in observations:
         if o["end_s"] > lo and o["start_s"] < hi:

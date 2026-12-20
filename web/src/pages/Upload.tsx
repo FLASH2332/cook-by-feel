@@ -9,7 +9,7 @@ const DEFAULT_LIMITS: UploadLimits = { maxVideoMinutes: 30, maxUploadMb: 2048 }
 const PIPELINE: { label: string; status: Status[] }[] = [
   { label: 'Upload the video', status: ['UPLOADING'] },
   { label: 'Listen, watch and write the recipe', status: ['PROCESSING'] },
-  { label: 'Ask Paati about the by-eye amounts', status: ['ASKING'] },
+  { label: 'Ask the cook about the by-eye amounts', status: ['ASKING'] },
   { label: 'Recipe ready', status: ['READY'] },
 ]
 
@@ -88,7 +88,7 @@ export default function Upload() {
 
       <label className="field">
         <span>Who is cooking? <small className="muted">(shown as the recipe's credit)</small></span>
-        <input value={cook} maxLength={40} onChange={(e) => setCook(e.target.value)} placeholder="Paati" />
+        <input value={cook} maxLength={40} onChange={(e) => setCook(e.target.value)} placeholder="Their name" />
       </label>
 
       <label className="consent">

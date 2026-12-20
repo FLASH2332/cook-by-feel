@@ -1,4 +1,4 @@
-// Your version over Paati's: edit in place (pencil), see and restore her original, notes, family adjustments.
+// Your version over the cook's: edit in place (pencil), see and restore her original, notes, family adjustments.
 import { useContext, useState } from 'react'
 import { api } from '../api'
 import type { Adjusted, Lang, Recipe, Step, YourIngredient, YourStep } from '../types'
@@ -14,13 +14,13 @@ const changes = (r: Recipe) =>
 
 export function YoursBar({ recipe, paatis, setPaatis }: { recipe: Recipe; paatis: boolean; setPaatis: (v: boolean) => void }) {
   const n = changes(recipe)
-  if (!n) return <p className="muted yours-hint">Tap ✎ on a step or an ingredient to make it your own. Paati's original is always kept.</p>
+  if (!n) return <p className="muted yours-hint">Tap ✎ on a step or an ingredient to make it your own. The original is always kept.</p>
   return (
     <div className="yours-bar" role="group" aria-label="Whose version">
       <span><b>{n}</b> change{n > 1 ? 's' : ''} of yours</span>
       <div className="lang-toggle">
         <button aria-pressed={!paatis} onClick={() => setPaatis(false)}>Your version</button>
-        <button aria-pressed={paatis} onClick={() => setPaatis(true)}>Paati's original</button>
+        <button aria-pressed={paatis} onClick={() => setPaatis(true)}>The original</button>
       </div>
     </div>
   )
@@ -43,9 +43,9 @@ function Mine({ original, editId }: { original: string; editId: string }) {
   return (
     <p className="yours-line">
       <span className="chip chip-yours">changed by you</span>
-      <button className="link-btn" onClick={() => setOpen(!open)}>{open ? 'hide' : 'see'} Paati's</button>
-      <button className="link-btn" onClick={async () => { await api.revertEdit(recipeId, editId); reload() }}>back to Paati's</button>
-      {open && <span className="yours-original" lang="ta">Paati: {original}</span>}
+      <button className="link-btn" onClick={() => setOpen(!open)}>{open ? 'hide' : 'see'} original</button>
+      <button className="link-btn" onClick={async () => { await api.revertEdit(recipeId, editId); reload() }}>back to original</button>
+      {open && <span className="yours-original" lang="ta">Original: {original}</span>}
     </p>
   )
 }

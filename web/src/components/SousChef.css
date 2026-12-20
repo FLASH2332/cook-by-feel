@@ -17,7 +17,6 @@
 .sous-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 16px; }
 .sous-log li { padding: 6px 10px; border-radius: 10px; max-width: 92%; }
 .sous-you { justify-self: end; background: var(--bg); border: 1px solid var(--line); }
-.sous-ignored { opacity: 0.55; font-style: italic; }
 .sous-chef { justify-self: start; background: var(--turmeric-wash); }
 .sous-busy { color: var(--muted); }
 .sous-alert { justify-self: stretch; max-width: none !important; border-left: 4px solid var(--brass); background: var(--brass-soft); }

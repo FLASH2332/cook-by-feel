@@ -1,7 +1,7 @@
-"""Your version over Paati's: an overrides layer applied at read time. Her original is never changed.
+"""Your version over the cook's: an overrides layer applied at read time. Her original is never changed.
 
 Edits are kept as a log ({"next", "edits", "feedback"} on the recipe item). At most one edit per
-(target, item, field) is active: a new one supersedes the old, so a revert always goes back to Paati's.
+(target, item, field) is active: a new one supersedes the old, so a revert always goes back to the cook's.
 """
 import copy
 
@@ -57,7 +57,7 @@ def revert(doc: dict, edit_id: str, at: str) -> dict | None:
 
 
 def apply_edits(recipe: dict, edits: list[dict]) -> dict:
-    """The recipe as you cook it: your active edits applied, each with Paati's original kept in `yours`."""
+    """The recipe as you cook it: your active edits applied, each with the cook's original kept in `yours`."""
     if not edits:
         return recipe
     out = copy.deepcopy(recipe)

@@ -25,7 +25,7 @@ def _form(fields: dict, filename: str, audio: bytes) -> tuple[bytes, str]:
 
 
 def _prompt() -> str:
-    """Paati's kitchen words, whole words only, within the length Groq accepts."""
+    """The cook's kitchen words, whole words only, within the length Groq accepts."""
     words = vocabulary.whisper_prompt().encode()
     return (words if len(words) <= MAX_PROMPT else words[:MAX_PROMPT].rsplit(b", ", 1)[0]).decode()
 

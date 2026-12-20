@@ -1,7 +1,7 @@
 """How sure we are of an ingredient's amount, 0..1. Below ASK_BELOW the cook is asked.
 
 Base, by where the number came from:
-    confirmed by Paati (or her answer)          1.0   (final, nothing added)
+    confirmed by the cook (or her answer)          1.0   (final, nothing added)
     no number at all (unresolved)               0.0   (final, nothing added)
     exact, she said it                          0.85
     exact, label on screen                      0.75  (a packet size is not always the amount used)

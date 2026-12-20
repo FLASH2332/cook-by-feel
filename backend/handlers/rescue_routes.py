@@ -1,5 +1,5 @@
 """POST /recipes/{id}/rescue: the cook made a mistake ("too salty, fix it"); checked options from andaaz.rescue,
-picked and worded for this recipe by the model, with a disclosure that they are not from Paati's video."""
+picked and worded for this recipe by the model, with a disclosure that they are not from the cook's video."""
 import os
 
 from andaaz import rescue

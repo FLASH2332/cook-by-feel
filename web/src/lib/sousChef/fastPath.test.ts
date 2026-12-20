@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addressed, matchFast, yesNo } from './fastPath'
+import { matchFast, named, wantsMore, yesNo } from './fastPath'
 
 describe('matchFast', () => {
   it.each([
@@ -72,16 +72,11 @@ describe('yesNo', () => {
     ['no', false], ['nahi rehne do', false], ['keep it', false], ['the rice is boiling', null]])('%s', (s, v) => expect(yesNo(s)).toBe(v))
 })
 
-describe('addressed', () => {
-  it('sends questions, wake words and cooking talk; not chatter', () => {
-    for (const s of ['chef, I need more time', 'kitna namak?', 'guests at 7', 'it is burning', 'என்ன செய்வது'])
-      expect(addressed(s), s).toBe(true)
-    for (const s of ['call me back later mom', 'haha that is funny']) expect(addressed(s), s).toBe(false)
-  })
-
-  it('a missing ingredient or a doubt is for the sous-chef, in three languages', () => {
-    for (const s of ["I don't have jaggery", 'I ran out of ghee', 'can I use honey instead of sugar', 'is it ok if I skip the cashews',
-      'show me how to use a cooker', 'ghee nahi hai', 'गुड़ नहीं है', 'நெய் இல்லை', 'sakkarai theernthu pochu', 'चीनी की जगह शहद चलेगा'])
-      expect(addressed(s), s).toBe(true)
+describe('named and wantsMore', () => {
+  it('knows its name and a request for a long answer, in three languages', () => {
+    for (const s of ['chef, pause', 'शेफ रुको', 'செஃப் நிறுத்து']) expect(named(s), s).toBe(true)
+    expect(named('add the rice')).toBe(false)
+    for (const s of ['explain why', 'विस्तार से बताओ', 'விளக்கமாக சொல்லு']) expect(wantsMore(s), s).toBe(true)
+    expect(wantsMore('kitna namak')).toBe(false)
   })
 })

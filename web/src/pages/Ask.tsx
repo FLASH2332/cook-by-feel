@@ -1,4 +1,4 @@
-// Paati opens this from a WhatsApp link after cooking: one question, the clip it is about, one big button.
+// The cook opens this from a WhatsApp link after cooking: one question, the clip it is about, one big button.
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api, type ApiError } from '../api'
@@ -37,8 +37,8 @@ export default function Ask() {
   if (phase === 'thanks' || phase === 'answered') {
     return (
       <main className="ask ask-done">
-        <p className="ask-done-ta" lang="ta">{phase === 'thanks' ? 'நன்றி பாட்டி!' : 'ஏற்கனவே பதில் சொல்லிவிட்டீர்கள்'}</p>
-        <h1>{phase === 'thanks' ? 'Thank you Paati!' : 'This one is already answered'}</h1>
+        <p className="ask-done-ta" lang="ta">{phase === 'thanks' ? 'நன்றி!' : 'ஏற்கனவே பதில் சொல்லிவிட்டீர்கள்'}</p>
+        <h1>{phase === 'thanks' ? 'Thank you!' : 'This one is already answered'}</h1>
         <p>{phase === 'thanks'
           ? 'Your answer goes straight into the recipe for the grandchildren.'
           : 'Someone already answered this question, or the link is too old. Nothing more to do here.'}</p>
@@ -71,7 +71,7 @@ export default function Ask() {
   )
 }
 
-/** The moment in her video this question is about, looping, muted. */
+/** The moment in the video this question is about, looping, muted. */
 function AskClip({ url, start, end }: { url: string; start: number; end: number }) {
   const ref = useRef<HTMLVideoElement>(null)
   const [broken, setBroken] = useState(false)

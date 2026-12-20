@@ -1,4 +1,4 @@
-// Paati's phone while she cooks: records in self-contained segments, uploads them in order,
+// The cook's phone while she cooks: records in self-contained segments, uploads them in order,
 // and shows one question at a time while the dish is still on the stove.
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'

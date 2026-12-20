@@ -2,7 +2,7 @@
 // within a window (shorter for urgent alerts and direct replies), the model is told what was already said, and
 // speech the microphone hears back (its own voice, or the step being read aloud) is recognised as an echo.
 
-const words = (s: string) => new Set(s.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean))
+const words = (s: string) => new Set(s.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean))
 
 /** Share of the smaller text's words that are in the other one (1 = one says nothing the other doesn't). */
 export function overlap(a: string, b: string): number {
@@ -18,6 +18,15 @@ const alike = (a: string, b: string) => {
 
 export const REPEAT_MS = 5 * 60_000, URGENT_REPEAT_MS = 20_000, REPLY_REPEAT_MS = 20_000, ECHO_MS = 20_000
 const KEEP_MS = 15 * 60_000
+const WORD_MS = 600 // a long text is still being spoken long after it started
+/** The same word, allowing for what a recogniser does to endings (Tamil and Hindi most of all). */
+const same = (a: string, b: string) => {
+  if (a === b) return true
+  const n = Math.min(a.length, b.length)
+  let k = 0
+  while (k < n && a[k] === b[k]) k++
+  return k >= 3 && k >= n * 0.7
+}
 
 export class Voice {
   private said: { text: string; at: number }[] = []
@@ -41,10 +50,19 @@ export class Voice {
     return this.said.slice(-n).map((x) => ({ text: x.text, ago_s: Math.round((now - x.at) / 1000) }))
   }
 
-  /** The microphone picked up the phone's own speech: most of what was heard is in something said just now. */
-  isEcho(heard: string): boolean {
+  /** The words heard while the phone was speaking that aren't the phone's own. `reading` is what the app reads aloud
+   *  itself (the step). */
+  foreign(heard: string, reading: string[] = []): string[] {
     const now = this.now()
-    return words(heard).size >= 2 && this.said.some((x) => now - x.at < ECHO_MS && overlap(heard, x.text) >= 0.7
-      && words(heard).size <= words(x.text).size + 1)
+    const mine = [...this.said.filter((x) => now - x.at < ECHO_MS + words(x.text).size * WORD_MS).map((x) => x.text), ...reading]
+      .flatMap((t) => [...words(t)])
+    return heard.split(/\s+/).filter((w) => { const k = [...words(w)][0]; return k && !mine.some((m) => same(k, m)) })
+  }
+
+  /** What the cook said in such a phrase, '' when it was only the phone's voice. */
+  own(heard: string, reading: string[] = []): string {
+    const left = this.foreign(heard, reading), n = heard.split(/\s+/).filter(Boolean).length
+    // Mostly new words, or a short phrase with any: the cook, about the same thing. Else the phone, plus what is left.
+    return left.length > n / 2 || (left.length && n <= 4) ? heard : left.join(' ')
   }
 }

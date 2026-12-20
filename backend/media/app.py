@@ -163,7 +163,7 @@ def _is_silent(audio: Path) -> bool:
 
 
 def _prompt() -> str:
-    """Paati's words as Whisper's initial_prompt; WHISPER_PROMPT overrides it, an empty one turns it off."""
+    """Kitchen words as Whisper's initial_prompt; WHISPER_PROMPT overrides it, an empty one turns it off."""
     from andaaz import vocabulary
     return os.environ.get("WHISPER_PROMPT", vocabulary.whisper_prompt())
 

@@ -21,7 +21,7 @@ RPM = 10           # Google shows a project's real limit only in AI Studio
 
 
 def _words() -> list[str]:
-    """Paati's words first, then every ingredient name we know, in the three languages."""
+    """The cook's words first, then every ingredient name we know, in the three languages."""
     found = [*(w for lang in vocabulary.LANGUAGES for w in vocabulary.FIXED[lang]),
              *(p.replace("-", " ") for lang in vocabulary.LANGUAGES for p in vocabulary.phrases(lang))]
     return list(dict.fromkeys(found))[:MAX_WORDS]

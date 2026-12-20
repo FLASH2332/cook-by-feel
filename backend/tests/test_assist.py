@@ -116,7 +116,7 @@ def test_chat_keeps_only_valid_citations(store, monkeypatch):
 def test_chat_flags_numbers_that_are_not_in_the_recipe(store, monkeypatch):
     store.notes = ([{"start_s": 0, "end_s": 5, "text": "रेंडु katori arisi, 5 minutes"}], [])
     body = chat(store, monkeypatch, {"answer": "Use 2 katori, cook 5 min, then 250 ml water.", "citations": []})[1]
-    assert body["safety"] == ["Check before using: 250 is not in Paati's recipe or video."]
+    assert body["safety"] == ["Check before using: 250 is not in the recipe or video."]
 
 
 def test_chat_on_unknown_step_or_language(store, monkeypatch):

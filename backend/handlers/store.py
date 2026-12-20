@@ -204,7 +204,7 @@ class Store:
                 continue
         raise RuntimeError(f"Live session {rid} is too busy to update")
 
-    # Paati's after-cooking links: one random token per question, pointing at a Step Functions task token.
+    # The cook's after-cooking links: one random token per question, pointing at a Step Functions task token.
     def put_token(self, token: str, rid: str, question_id: str, task_token: str) -> None:
         self.table.put_item(Item={"pk": f"ASK#{token}", "sk": "TOKEN", "recipe_id": rid, "question_id": question_id,
                                   "task_token": task_token, "status": "open"})

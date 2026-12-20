@@ -9,7 +9,7 @@ export type CookAction =
   | { type: 'read_step' }                                      // read the current step aloud
   | { type: 'stop_speaking' }
   | { type: 'show'; panel: Panel }                             // open a panel / sidebar section
-  | { type: 'video'; op: 'play' | 'pause' | 'replay' }         // the current step's clip from Paati's video
+  | { type: 'video'; op: 'play' | 'pause' | 'replay' }         // the current step's clip from the video
   | { type: 'timer'; op: 'start' | 'pause' | 'resume' | 'reset' | 'cancel' | 'add_time'
       name?: string                                            // named timers; default: the current step's
       minutes?: number                                         // start: length (default: step duration); add_time: delta
@@ -40,7 +40,7 @@ export interface CookState {
   step_text: string | null
   dish: string | null           // multi-dish / cooking together: which dish this step is for
   on_step_s: number             // how long the cook has been on this step
-  expected_step_s: number | null // from Paati's video / plan
+  expected_step_s: number | null // from the video / plan
   timers: TimerView[]
   now: string
   serve_at: string | null       // from a plan, if any

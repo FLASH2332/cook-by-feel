@@ -62,7 +62,7 @@ export function toJsonLd(r: Recipe) {
 
 export function toText(r: Recipe): string {
   return [
-    `# ${r.title}`, '', `Serves ${r.servings}. Cooked by eye by Paati, written down by Andaaz.`, '',
+    `# ${r.title}`, '', `Serves ${r.servings}. Cooked by eye, written down by Andaaz.`, '',
     '## Ingredients', ...r.ingredients.map((i) => `- ${ingredientLine(i)}`), '',
     '## Steps', ...r.steps.map((s, n) => `${n + 1}. ${s.text_en}${s.cues.length ? ` — ${cueText(s)}` : ''}`),
     ...(r.allergens.length ? ['', `Contains: ${r.allergens.map((a) => a.allergen).join(', ')}`] : []),

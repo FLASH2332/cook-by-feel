@@ -15,18 +15,18 @@ LONG_STEP_S = 300        # a step this long with no time and no cue gets a "time
 TIME_PRIORITY = 0.5      # where time questions sort among amount confidences (lowest asked first)
 
 TEMPLATES = {
-    "amount": ("Paati, how much {name} do you use?",
-               "पाटी, आप कितना {local} डालती हैं?",
-               "பாட்டி, {local} எவ்வளவு போடுவீங்க?"),
-    "to_taste": ("Paati, you add {name} to taste. About how much do you usually put?",
-                 "पाटी, {local} आप स्वाद अनुसार डालती हैं। आम तौर पर लगभग कितना डालती हैं?",
-                 "பாட்டி, {local} ருசிக்கு ஏத்த மாதிரி போடுவீங்க. பொதுவா சுமாரா எவ்வளவு போடுவீங்க?"),
-    "whistle": ("Paati, about how many minutes do the {count} whistles take, and on what flame?",
-                "पाटी, {count} सीटी आने में लगभग कितने मिनट लगते हैं, और आँच कितनी रखती हैं?",
-                "பாட்டி, {count} விசில் வர சுமாரா எத்தனை நிமிஷம் ஆகும், அடுப்பு எந்த தீயில வைப்பீங்க?"),
-    "long": ("Paati, how many minutes does this take: \"{en}\"?",
-             "पाटी, इसमें कितने मिनट लगते हैं: \"{hi}\"?",
-             "பாட்டி, இதுக்கு எத்தனை நிமிஷம் ஆகும்: \"{ta}\"?"),
+    "amount": ("How much {name} do you use?",
+               "आप कितना {local} डालती हैं?",
+               "{local} எவ்வளவு போடுவீங்க?"),
+    "to_taste": ("You add {name} to taste. About how much do you usually put?",
+                 "{local} आप स्वाद अनुसार डालती हैं। आम तौर पर लगभग कितना डालती हैं?",
+                 "{local} ருசிக்கு ஏத்த மாதிரி போடுவீங்க. பொதுவா சுமாரா எவ்வளவு போடுவீங்க?"),
+    "whistle": ("About how many minutes do the {count} whistles take, and on what flame?",
+                "{count} सीटी आने में लगभग कितने मिनट लगते हैं, और आँच कितनी रखती हैं?",
+                "{count} விசில் வர சுமாரா எத்தனை நிமிஷம் ஆகும், அடுப்பு எந்த தீயில வைப்பீங்க?"),
+    "long": ("How many minutes does this take: \"{en}\"?",
+             "इसमें कितने मिनट लगते हैं: \"{hi}\"?",
+             "இதுக்கு எத்தனை நிமிஷம் ஆகும்: \"{ta}\"?"),
 }
 
 

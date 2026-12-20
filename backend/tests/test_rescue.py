@@ -85,7 +85,7 @@ def test_route_returns_checked_options_with_disclosure(store, monkeypatch):
     assert [o["id"] for o in body["options"]] == ["spicy.coconut"]       # curd is not offered: it was filtered before the model
     assert [f["id"] for f in body["filtered"]] == ["spicy.curd"]
     assert body["problems"] == [{"id": "spicy", "label": "too spicy"}]
-    assert "Taste and add a little" in body["note"] and "not from Paati" in body["disclosure"]
+    assert "Taste and add a little" in body["note"] and "not from the video" in body["disclosure"]
     prompt = model.calls[0][0]["content"][0]["text"]
     assert "spicy.coconut" in prompt and "spicy.curd" not in prompt
 

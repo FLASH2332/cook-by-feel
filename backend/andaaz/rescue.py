@@ -3,7 +3,7 @@
 The table is the source of truth: the model only picks and rephrases options that exist here, and may not add
 amounts. Amounts are proportions ("a small piece", "a splash at a time, tasting"), so nothing is scaled and
 nothing is invented. A fix that uses an ingredient the cook is allergic to is filtered out with the reason, never hidden
-silently and never blocking the other options. These are suggestions from general cooking knowledge, not from Paati's video.
+silently and never blocking the other options. These are suggestions from general cooking knowledge, not from the cook's video.
 """
 import re
 
@@ -104,7 +104,7 @@ OPTIONS: list[dict] = [
     dict(id="lumps.steam", do="Cover and steam on the lowest heat so the lumps cook through, then break them with a fork or the back of a ladle.",
          why="Lumps of dry flour or semolina cook through in steam.", suits="upma, kesari, pongal, porridge", caution="Add a splash of hot water if it is dry.", uses=(), needs_stove=True, minutes=5),
     # undercooked
-    dict(id="undercooked.simmer", do="Add a splash of hot water, cover and cook on low, checking by Paati's cue rather than the clock.",
+    dict(id="undercooked.simmer", do="Add a splash of hot water, cover and cook on low, checking by the recipe's cue rather than the clock.",
          why="The food needs more heat and moisture.", suits="dal, rice, vegetables, gravy", caution="Kidney beans and other beans must be fully soft: never serve them undercooked.", uses=(), needs_stove=True, minutes=10),
     dict(id="undercooked.cooker", do="Close the cooker again and give it a few more whistles; open it only after the pressure has fully dropped.",
          why="Pressure cooks hard dal, rice and beans fastest.", suits="dal, rice, beans, chickpeas", caution="Never force the lid or lift the weight to hurry it.", uses=(), needs_stove=True, minutes=10),
@@ -149,8 +149,8 @@ BY_ID = {o["id"]: o for o in OPTIONS}
 NOTE = {"en": "Taste and add a little at a time: you can always add more, you cannot take it out.",
         "hi": "चखते जाइए और थोड़ा-थोड़ा डालिए: बाद में और डाल सकते हैं, निकाल नहीं सकते।",
         "ta": "சுவைத்துப் பார்த்து கொஞ்சம் கொஞ்சமாகச் சேருங்கள்: பிறகு சேர்க்கலாம், எடுக்க முடியாது."}
-DISCLOSURE = {"en": "Suggestion, not from Paati's video.", "hi": "सुझाव, पाटी के वीडियो से नहीं।",
-              "ta": "ஆலோசனை, பாட்டியின் வீடியோவில் இல்லை."}
+DISCLOSURE = {"en": "Suggestion, not from the video.", "hi": "सुझाव, वीडियो से नहीं।",
+              "ta": "ஆலோசனை, வீடியோவில் இல்லை."}
 MAX_OPTIONS = 3
 _DIGITS = re.compile(r"\d+")
 

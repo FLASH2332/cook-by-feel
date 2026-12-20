@@ -232,7 +232,7 @@ def check(store, monkeypatch, reply, **body):
 
 
 def test_check_dish_compares_with_the_stored_frame_and_states_the_limits(store, monkeypatch):
-    status, out, seen = check(store, monkeypatch, {"verdict": "problem", "see": "Dark at the edges.", "compare": "Paati's is glossy.",
+    status, out, seen = check(store, monkeypatch, {"verdict": "problem", "see": "Dark at the edges.", "compare": "The video's is glossy.",
                                                    "advice": "Lower the heat.", "problem": "burnt edges"})
     assert status == 200 and out["verdict"] == "problem" and out["rescue"] is True and out["hadFrame"] is True
     assert seen["frame"].startswith(b"\xff\xd8") and seen["step"]["id"] == "s2"

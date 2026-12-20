@@ -3,7 +3,7 @@ import type { CookAction, CookState } from '../cookActions'
 import type { CookControllerApi } from '../cookController'
 import { cookTools } from '../cookTools'
 import { registerTools } from '../uiTools'
-import { GAP_MS, HOLD_MS, MAX_ROUNDS, SousChef, UNATTENDED_AFTER_MS, localIso } from './agent'
+import { GAP_MS, HOLD_MS, MAX_ROUNDS, SousChef, UNATTENDED_AFTER_MS, brief, localIso, type AgentDeps } from './agent'
 import { FULL_STEPS, done, state, timer } from './fixtures'
 import type { SousReply, SousRequest } from './types'
 
@@ -18,18 +18,76 @@ function reply(o: Partial<SousReply> = {}): SousReply {
     message: { role: 'assistant', content: [...(o.text ? [{ text: o.text }] : []), ...calls.map((c) => use(c.id, c.name, c.input))] }, ...o }
 }
 
-function setup(s: Partial<CookState> = {}, replies: Partial<SousReply>[] = []) {
+function setup(s: Partial<CookState> = {}, replies: Partial<SousReply>[] = [], deps: Partial<AgentDeps> = {}) {
   let current = state(s), clock = 0
   const ran: CookAction[] = []
   const ui = { state: () => current, run: (a: CookAction) => { ran.push(a) }, steps: () => FULL_STEPS, plan: () => null,
     setPlan() {}, playVideo: () => 'playing', pictures: async () => 'shown', swaps: () => 'swaps', ask: async (q: string) => `About ${q}: two katori.`, rescue: async () => 'fixes' } as CookControllerApi
   const requests: SousRequest[] = []
   const assist = vi.fn(async (req: SousRequest) => { requests.push(structuredClone(req)); return reply(replies.shift() ?? { text: 'OK.' }) })
-  const agent = new SousChef({ controller: () => ui, assist, now: () => clock })
+  const agent = new SousChef({ controller: () => ui, assist, now: () => clock, ...deps })
   off.push(registerTools(cookTools(ui)), registerTools(agent.tools()))
   return { agent, ran, assist, requests, set: (o: Partial<CookState>) => { current = { ...current, ...o } },
     advance: (ms: number) => { clock += ms } }
 }
+const STEP = 'Add the jaggery and stir on a low flame until it melts'
+
+describe('listening all the time, in any language', () => {
+  it('sends everything the cook says to the model; nothing is "not for me"', async () => {
+    const { agent, requests } = setup()
+    for (const s of ['इसमें कुछ गड़बड़ लग रही है', 'குழம்பு ரொம்ப தண்ணியா இருக்கு', 'the brown one then']) await agent.hear(s)
+    expect(requests).toHaveLength(3)
+    expect(requests[0].direct).toBe(false)
+    await agent.hear('hmm', true)
+    expect(requests[3].direct).toBe(true)
+  })
+
+  it('hears the cook over its own voice, stops talking for them, and never answers itself', async () => {
+    let talking = true
+    const { agent, ran, requests } = setup({}, [], { speaking: () => talking, spoken: () => STEP })
+    agent.overhear('add the jaggery and', 'voice')
+    await agent.hear(STEP, false, 'voice')
+    expect(ran).toEqual([])
+    expect(requests).toHaveLength(0)
+    agent.overhear('stir on a low my cooker is making noise', 'voice')
+    expect(ran).toEqual([{ type: 'stop_speaking' }])
+    talking = false
+    await agent.hear('my cooker is making noise', false, 'voice')
+    await agent.hear('more jaggery', false, 'voice')
+    expect(requests).toHaveLength(2)
+  })
+
+  it('works the same for Tamil and Hindi: its own words are an echo, new ones are the cook', async () => {
+    const ta = 'வெல்லம் சேர்த்து உருகும் வரை கிளறவும்', hi = 'गुड़ डालकर पिघलने तक चलाएँ'
+    for (const [said, cook] of [[ta, 'வெல்லம் இல்லை என்ன செய்வது'], [hi, 'गुड़ नहीं है क्या करूँ']]) {
+      const { agent, requests } = setup({}, [], { speaking: () => true, spoken: () => said })
+      await agent.hear(said, false, 'voice')
+      expect(requests, said).toHaveLength(0)
+      await agent.hear(cook, false, 'voice')
+      expect(requests, cook).toHaveLength(1)
+    }
+  })
+
+  it('takes a one-word command said over the phone saying that word, and a clip only lets commands or its name through', async () => {
+    const { agent, ran, requests } = setup({ step_index: 1, step_id: 's1' }, [], { speaking: () => true, spoken: () => 'Say next when ready' })
+    await agent.hear('next', false, 'voice')
+    expect(ran).toContainEqual({ type: 'goto_step', to: 'next' })
+    await agent.hear('now I put in the rice', false, 'clip')
+    expect(requests).toHaveLength(0)
+    await agent.hear('chef is this too thick', false, 'clip')
+    expect(requests).toHaveLength(1)
+  })
+
+  it('answers one at a time when the cook keeps talking, and says only two sentences aloud', async () => {
+    const { agent, ran, requests } = setup({}, [{ text: 'One.' }, { text: 'Two. Three! Four.' }])
+    await Promise.all([agent.hear('is it thick enough'), agent.hear('and the salt')])
+    expect(requests[1].messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user'])
+    expect(ran).toEqual([{ type: 'say', text: 'Two. Three!' }])
+    expect(agent.busy).toBe(false)
+    expect(agent.log.filter((e) => e.who === 'chef').map((e) => e.text)).toEqual(['One.', 'Two. Three! Four.'])
+    expect(brief('ஒன்று. இரண்டு. மூன்று.')).toBe('ஒன்று. இரண்டு.')
+  })
+})
 const spoken = (ran: CookAction[]) => ran.filter((a) => a.type === 'say' || (a.type === 'alert' && a.level !== 'info'))
 
 describe('hearing the cook', () => {
@@ -66,9 +124,6 @@ describe('hearing the cook', () => {
     const { agent, ran, requests } = setup({}, [
       { calls: [{ id: 'a', name: 'set_deadline', input: { at: '2026-12-18T13:30:00.000Z' } }, { id: 'b', name: 'replan', input: {} }] },
       { text: 'Noted: ready by 7.' }])
-    await agent.hear('ha ha that is funny')
-    expect(requests).toHaveLength(0)
-    expect(agent.log.at(-1)).toMatchObject({ who: 'you', ignored: true })
     await agent.hear('guests at 7, chef')
     expect(requests).toHaveLength(2)
     expect(requests[0].tools.map((t) => t.name)).toEqual(expect.arrayContaining(['next_step', 'timer_start', 'show_panel', 'set_deadline', 'ask_recipe']))
@@ -159,10 +214,10 @@ describe('not repeating itself', () => {
   it('does not answer its own voice, or the step being read aloud', async () => {
     const { agent, assist, set, advance } = setup({}, [{ text: 'Keep stirring till the jaggery melts, and the timer is on.' }])
     await agent.hear('what now chef?')
-    await agent.hear('stirring till the jaggery melts and the timer is on')     // the mic heard the phone
+    await agent.hear('stirring till the jaggery melts and the timer is on', false, 'voice')     // the mic heard the phone
     set({ step_index: 3, step_id: 's3', step_text: 'Fry cashews in ghee until golden.', read_aloud: true })
     agent.tick()
-    await agent.hear('fry cashews in ghee until golden')
+    await agent.hear('fry cashews in ghee until golden', false, 'voice')
     expect(assist).toHaveBeenCalledTimes(1)
     advance(60_000)
     await agent.hear('fry cashews in ghee until golden')                        // much later: the cook saying it
@@ -199,14 +254,14 @@ describe('not repeating itself', () => {
     expect(ran).toHaveLength(2)
   })
 
-  it('keeps non-urgent alerts apart and checks in once on a long step with Paati\'s cue', () => {
+  it('keeps non-urgent alerts apart and checks in once on a long long step with the cue', () => {
     const { agent, ran, advance, set } = setup({ timers: [timer('rice', 's2', 50)], on_step_s: 460 })
     agent.tick()
     expect(ran).toHaveLength(1)
     advance(GAP_MS - 1000); agent.tick()
     expect(ran).toHaveLength(1)
     advance(1000); agent.tick()
-    expect(ran[1]).toEqual({ type: 'say', text: 'Take your time. Paati waits till: Thick and glossy. Say next when it looks like that.' })
+    expect(ran[1]).toEqual({ type: 'say', text: 'Wait for: Thick and glossy. Then say next.' })
     set({ on_step_s: 2000 }); advance(GAP_MS * 10); agent.tick()
     expect(ran).toHaveLength(2)
     expect(ran.some((a) => a.type === 'goto_step')).toBe(false)   // never moves the cook on
@@ -223,7 +278,7 @@ describe('not repeating itself', () => {
   it('suggests preparing the next step once while a step cooks by itself', () => {
     const { agent, ran, advance } = setup({ step_index: 1, step_id: 's1', timers: [timer('dal', 's1', 500)] })
     for (let n = 0; n < 200; n++) { agent.tick(); advance(1000) }
-    expect(ran).toEqual([{ type: 'say', text: 'While this cooks, you could get ready for the next step: Melt the jaggery and stir it in.' }])
+    expect(ran).toEqual([{ type: 'say', text: 'Meanwhile, get ready: Melt the jaggery and stir it in.' }])
   })
 })
 
