@@ -279,3 +279,8 @@ After the first AWS run failed with "JSONDecodeError: Extra data" (the model ret
 - Fix: the phone stopped filming after the first 45 seconds (turning the camera on also ran the clean-up that ends recording), so a live recipe only had its start.
 - Fix: after 30 minutes the phone kept filming pieces the server refuses and "Finished cooking" hung. It now stops there and says so.
 - Unverified: a real phone camera, and live mode on AWS.
+
+## Video no longer restarts, calendar errors explained, Options overlays the page (Dec 20)
+- While a recipe waited on questions it reloaded every 10 seconds with a new signed video address, restarting the player. The address is now kept, and renewed only if it stops working.
+- A refused Nylas key is logged and reported as a setup problem.
+- Options is a sidebar over the whole page, above the small corner video.

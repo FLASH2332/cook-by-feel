@@ -28,6 +28,9 @@ import './Recipe.css'
 
 type Tab = 'ingredients' | 'steps' | 'ask' | 'learn'
 const TABS: [Tab, string][] = [['ingredients', 'Ingredients'], ['steps', 'Steps'], ['ask', 'Ask'], ['learn', 'Learn']]
+/** A reload signs the video's address afresh, and a new address restarts the player: keep the one it is playing. */
+const sameVideo = (old: RecipeState | null, next: RecipeState): RecipeState =>
+  old?.videoUrl && next.videoUrl?.split('?')[0] === old.videoUrl.split('?')[0] ? { ...next, videoUrl: old.videoUrl } : next
 const WIDE = 1000 // px: the options sit beside the video from here up (Recipe.css), over it below
 const LANGS: [Lang, string][] = [['en', 'English'], ['hi', 'हिन्दी'], ['ta', 'தமிழ்']]
 
@@ -40,6 +43,7 @@ export default function Recipe() {
   const [active, setActive] = useState<string | null>(null)
   const [dish, setDish] = useState<string | null>(null)
   const video = useRef<HTMLVideoElement>(null)
+  const renewed = useRef(0)
   const stopClip = useRef<() => void>(() => {})
   const [feedback, setFeedback] = useState(false)
   const [side, setSide] = useState(() => window.innerWidth >= WIDE)
@@ -52,7 +56,7 @@ export default function Recipe() {
     let timer = 0
     const load = () => api.getRecipe(id).then((s) => {
       if (s.status === 'UPLOADING' || s.status === 'PROCESSING') return nav(`/upload?id=${id}`, { replace: true })
-      setState(s)
+      setState((old) => sameVideo(old, s))
       if (s.status === 'ASKING') timer = window.setTimeout(load, 10000) // the cook's answers arrive while we wait
     }).catch((e: Error) => setError(e.message))
     load()
@@ -66,6 +70,11 @@ export default function Recipe() {
     seen.observe(dock.current)
     return () => seen.disconnect()
   }, [shown])
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setSide(false) }
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [])
   // "Ask the cook" on an unsure amount opens their questions.
   useEffect(() => onAskCook(() => {
     setTab('ask')
@@ -79,7 +88,7 @@ export default function Recipe() {
   }
   const canEdit = state.canEdit !== false // older API replies and demo data: yes
   const r = forDish(paatis ? original(state.recipe) : state.recipe, dish)
-  const reload = () => api.getRecipe(id).then(setState).catch((e: Error) => setError(e.message))
+  const reload = () => api.getRecipe(id).then((s) => setState((old) => sameVideo(old, s))).catch((e: Error) => setError(e.message))
 
   const play = (start: number, end: number, stepId: string | null = null) => {
     stopClip.current()
@@ -89,6 +98,12 @@ export default function Recipe() {
   // A little before and after: the model's time for a moment can be a second or two late.
   const seek = (t: number) => play(Math.max(0, t - 2), t + 3)
   const playStep = (s: Step) => play(s.start_s, s.end_s, s.id)
+  // The kept address stops working after an hour: fetch a new one, at most once a minute.
+  const renew = () => {
+    if (Date.now() - renewed.current < 60_000) return
+    renewed.current = Date.now()
+    api.getRecipe(id).then(setState).catch(() => {})
+  }
   const chooseLang = (l: Lang) => { setLang(l); saveLang(l) }
   const pick = (act: () => void) => () => { act(); if (window.innerWidth < WIDE) setSide(false) }
 
@@ -97,7 +112,7 @@ export default function Recipe() {
   const ranged = eye.filter((i) => i.amount.metric_min !== null)
 
   return (
-    <YoursContext.Provider value={{ recipeId: id, reload, paatis, canEdit }}><main className={`recipe${side ? ' has-side' : ''}`}>
+    <YoursContext.Provider value={{ recipeId: id, reload, paatis, canEdit }}><main className="recipe">
       <header className="recipe-head">
         <div>
           <h1>{state.recipe.title}</h1>
@@ -120,7 +135,7 @@ export default function Recipe() {
       <div className="recipe-layout">
       <div className="recipe-body">
       <div ref={dock} className={`video-dock${away ? ' is-away' : ''}`}>
-        <video ref={video} src={state.videoUrl ?? undefined} controls playsInline preload="metadata" />
+        <video ref={video} src={state.videoUrl ?? undefined} controls playsInline preload="metadata" onError={renew} />
       </div>
 
       {r.notices.map((n) => { const u = noticeUncertainty(n); return u ? <Uncertain key={n} items={[u]} lang={lang} /> : <p key={n} className="note">{n}</p> })}

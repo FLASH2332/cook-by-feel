@@ -34,9 +34,12 @@ def _call(method: str, path: str, query: dict | None = None, body: dict | None =
         with _open(req, timeout=20) as r:
             return json.loads(r.read() or b"{}")
     except urllib.error.HTTPError as e:
+        print(f"[nylas] {method} {path.split('/grants/')[0]} returned {e.code}: {e.read()[:300]!r}")
         # A grant that is gone, revoked or expired: the person has to connect again.
         if grant and e.code in (401, 403, 404):
             raise NylasError("Reconnect your calendar", 409, True) from None
+        if e.code in (401, 403):   # our own key, not the person's calendar
+            raise NylasError("The calendar is not set up correctly: its service refused this app's key.") from None
         raise NylasError("The calendar service had a problem. Try again in a moment.") from None
     except (urllib.error.URLError, TimeoutError, ValueError):
         raise NylasError("The calendar service could not be reached. Try again in a moment.") from None
