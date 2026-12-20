@@ -3,10 +3,17 @@ const MAX_SIDE = 1280   // big enough to read packet labels, small enough to sen
 
 export async function toJpeg(file: File): Promise<string> {
   const img = await createImageBitmap(file)
-  const k = Math.min(1, MAX_SIDE / Math.max(img.width, img.height))
+  return draw(img, img.width, img.height)
+}
+
+/** What a live camera view shows now. */
+export const frameJpeg = (video: HTMLVideoElement) => draw(video, video.videoWidth, video.videoHeight)
+
+function draw(img: CanvasImageSource, width: number, height: number): string {
+  const k = Math.min(1, MAX_SIDE / Math.max(width, height))
   const canvas = document.createElement('canvas')
-  canvas.width = Math.round(img.width * k)
-  canvas.height = Math.round(img.height * k)
+  canvas.width = Math.round(width * k)
+  canvas.height = Math.round(height * k)
   canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
   return canvas.toDataURL('image/jpeg', 0.82)
 }

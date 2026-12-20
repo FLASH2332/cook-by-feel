@@ -345,14 +345,14 @@ def test_brass_uruli_is_retried_with_simpler_words(monkeypatch):
     def opener(request, timeout):
         q = request.full_url
         asked.append(q)
-        pages = COMMONS if "gsrsearch=uruli+filetype" in q else {"query": {"pages": []}}
+        pages = COMMONS if "gsrsearch=uruli+deepcat" in q else {"query": {"pages": []}}
         return io.BytesIO(json.dumps(pages).encode())
     monkeypatch.setattr(references.urllib.request, "urlopen", opener)
     assert references.variants("brass uruli")[:2] == ["brass uruli", "uruli"]
-    assert len(references.find("brass uruli")) == 2 and len(asked) == 2
+    assert len(references.find("brass uruli")) == 2 and len(asked) == 3   # Wikipedia first
 
 
-def test_wikipedia_page_image_is_the_last_fallback(monkeypatch):
+def test_wikipedia_page_image_alone_is_enough(monkeypatch):
     def opener(request, timeout):
         if "wikipedia" in request.full_url:
             return io.BytesIO(json.dumps({"query": {"pages": [{"title": "Pressure cooker", "index": 1,

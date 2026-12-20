@@ -42,8 +42,7 @@ html.elder .app-links a, html.elder .app-back, html.elder .elder-toggle { min-he
 @media print { .app-header, .tab-bar { display: none; } }
 
 /* Large print: small in-page link buttons still get a real tap target. */
-html.elder .link-btn, html.elder .proof-btn, html.elder .ingredient > .link-btn, html.elder .proof-facts button,
-html.elder .proof-screen button, html.elder .cite { min-height: 52px; }
+html.elder .link-btn, html.elder .cite { min-height: 52px; }
 html.elder .app-brand { min-height: 64px; }
 html.elder .app-account, html.elder .bell { min-height: 64px; min-width: 64px; }
 /* Five links, the bell, the account and Large print need a wide window to sit in one row with the name shown. */

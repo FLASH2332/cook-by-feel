@@ -48,7 +48,6 @@ export function Variants({ variants }: { variants: Variant[] }) {
   if (!variants?.length) return null
   return (
     <section className="variants">
-      <h2>Ways to change it</h2>
       <p className="muted">How families commonly make this dish differently. Suggestions, not from the video.</p>
       <ul>
         {variants.map((v) => (

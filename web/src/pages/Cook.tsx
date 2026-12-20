@@ -65,7 +65,7 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
   const [aloud, setAloud] = useState(() => localStorage.getItem(ALOUD_KEY) !== 'off')
   const [panel, setPanel] = useState<Panel>('none')
   // The ingredients sidebar: open beside the step on wide screens, over it on a phone. The sous-chef opens it too (show_panel).
-  const [side, setSide] = useState<'ingredients' | 'swaps' | null>(() => (window.innerWidth >= 1100 ? 'ingredients' : null))
+  const [side, setSide] = useState<'ingredients' | 'swaps' | null>(() => (window.innerWidth >= 1280 ? 'ingredients' : null))
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [pics, setPics] = useState<{ q: string; refs: Reference[] } | null>(null)
   const [fix, setFix] = useState<RescueResult | null>(null)
@@ -230,13 +230,13 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
   const snapshot = () => ({ ...cookState(merged?.primary ?? id, lang, sessionRef.current, steps, plan, Date.now(), (s) => textIn(s, lang),
     `${t(lang, 'gather')}: ${view?.ingredients.map((x) => x.name).join(', ')}`), read_aloud: aloud && lang !== 'ta' })
   const swaps = (name: string) => (view ? swapsText(view, name) : 'The recipe is not loaded yet.')
-  const latest = useRef({ run, state: snapshot, plan, steps, pictures, ask, playVideo, rescue, swaps })
-  useEffect(() => { latest.current = { run, plan, state: snapshot, steps, pictures, ask, playVideo, rescue, swaps } })
+  const latest = useRef({ run, state: snapshot, plan, steps, pictures, ask, playVideo, rescue, swaps, utensils: view?.utensils ?? [] })
+  useEffect(() => { latest.current = { run, plan, state: snapshot, steps, pictures, ask, playVideo, rescue, swaps, utensils: view?.utensils ?? [] } })
   const controller = useMemo<CookControllerApi>(() => ({
     state: () => latest.current.state(), run: (a) => latest.current.run(a), plan: () => latest.current.plan, setPlan,
     steps: () => latest.current.steps.map((x) => x.step), playVideo: (s) => latest.current.playVideo(s),
     pictures: (q) => latest.current.pictures(q), ask: (q) => latest.current.ask(q),
-    rescue: (p) => latest.current.rescue(p), swaps: (n) => latest.current.swaps(n),
+    rescue: (p) => latest.current.rescue(p), utensils: () => latest.current.utensils, swaps: (n) => latest.current.swaps(n),
     recipes: () => (merged ? contexts(merged, latest.current.steps.map((x) => x.step)) : undefined),
   }), [])
   useEffect(() => (started ? registerTools(cookTools(controller)) : undefined), [started, controller])

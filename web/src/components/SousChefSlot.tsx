@@ -36,7 +36,7 @@ export function SousChefSlot() {
   const controller = useContext(CookControllerContext)
   const dish = useSearchParams()[0].get('dish')
   const [, render] = useReducer((n: number) => n + 1, 0)
-  const [mic, setMic] = useState(false)
+  const [mic, setMic] = useState(true) // listening from the start; the browser asks the first time
   const [talking, setTalking] = useState<null | (() => void)>(null)
   const [typed, setTyped] = useState('')
   const ctl = useRef(controller)
@@ -54,7 +54,12 @@ export function SousChefSlot() {
     return () => clearInterval(h)
   }, [controller, a])
   const [listening, hearing] = useListening(mic && !talking, lang,
-    { onFinal: (t, over) => void a.hear(t, false, over), onPartial: (t, over) => a.overhear(t, over) })
+    { onFinal: (t, over) => void a.hear(t, false, over), onPartial: (t, over) => a.overhear(t, over), onDenied: () => setMic(false) })
+
+  // The newest line stays in view.
+  const log = useRef<HTMLOListElement>(null)
+  const count = a.log.length
+  useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight }, [count, a.busy])
 
   if (!controller) return null
   const pushToTalk = () => {
@@ -63,7 +68,7 @@ export function SousChefSlot() {
     setTalking(() => listenOnce(lang, (t) => void a.hear(t, true), () => setTalking(null)))
   }
   // Alerts already show as Cook's banners; here only the conversation.
-  const recent = a.log.filter((e) => !e.level).slice(-4)
+  const recent = a.log.filter((e) => !e.level).slice(-20) // phones show the last four (SousChef.css)
 
   return (
     <section className="sous" aria-label={tr(lang, 'title')}>
@@ -80,7 +85,7 @@ export function SousChefSlot() {
         </>}
       </div>
 
-      <ol className="sous-log" aria-live="polite">
+      <ol ref={log} className="sous-log" aria-live="polite">
         {recent.length === 0 && <li className="sous-hint">{tr(lang, 'hint')}</li>}
         {recent.map((e) => (
           <li key={e.id} className={`sous-${e.who}${e.level ? ` sous-${e.level}` : ''}`}>

@@ -12,7 +12,6 @@ export function Looks({ recipe }: { recipe: Recipe }) {
 
   return (
     <section className="looks" id="looks">
-      <h2>What it looks like: pictures and videos</h2>
       <p className="muted">Tap an ingredient or utensil to see it, and a video of how it is used. Or type anything, like "how to use a pressure cooker".</p>
       <ul className="taplist">
         {names.map(([n, kind]) => <li key={`${kind}-${n}`}><button onClick={() => setShown({ q: n, kind })}>{n}</button></li>)}

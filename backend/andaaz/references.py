@@ -7,6 +7,8 @@ import hashlib
 import json
 import os
 import re
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from html import unescape
@@ -24,6 +26,15 @@ COMMON = {"water", "salt", "sugar", "oil", "rice", "milk", "onion", "tomato", "p
           "lemon", "ladle", "spoon", "knife", "bowl", "plate", "pan", "pot", "stove", "cup", "glass"}
 CATEGORIES_SKIPPED = ("liquid", "salt")
 MAX_PREFETCH = 12
+
+
+# Where each kind of thing is filed on Commons: "pan" alone finds chimpanzees (Pan troglodytes) and a Greek god.
+SHELF = {"utensil": "Kitchenware", "ingredient": "Food ingredients"}
+
+
+# Bare words that mean something else, or too much, on their own.
+PLAIN = {"pan": "frying pan", "pot": "cooking pot", "cooker": "pressure cooker"}
+BUSY_WAIT_S = 2
 
 
 def search_url(q: str) -> str:
@@ -56,9 +67,7 @@ def parse(data: dict) -> list[dict]:
 
 
 def fetch(q: str, opener=None) -> list[dict]:
-    request = urllib.request.Request(search_url(q), headers={"user-agent": USER_AGENT})
-    with (opener or urllib.request.urlopen)(request, timeout=6) as response:
-        return parse(json.load(response))
+    return parse(_open(search_url(q), opener))
 
 
 def wanted(recipe: dict) -> list[tuple[str, str]]:
@@ -84,6 +93,7 @@ WIKI = "https://en.wikipedia.org/w/api.php"
 def variants(q: str) -> list[str]:
     """The query, then simpler words (no adjectives like brass), then the app's own canonical name for it."""
     thing = HOW.sub("", q).strip() or q
+    thing = PLAIN.get(thing.lower(), thing)
     plain = " ".join(w for w in thing.split() if w.lower() not in ADJECTIVES)
     out = [thing]
     for v in (plain, names.canonical(plain or q)):
@@ -92,40 +102,59 @@ def variants(q: str) -> list[str]:
     return out
 
 
-def wiki_images(q: str, opener=None) -> list[dict]:
-    """Fallback: the lead picture of the best-matching Wikipedia pages."""
-    params = {"action": "query", "format": "json", "formatversion": "2", "generator": "search", "gsrsearch": q,
-              "gsrlimit": "3", "prop": "pageimages", "piprop": "thumbnail", "pithumbsize": str(THUMB_PX)}
-    request = urllib.request.Request(f"{WIKI}?{urllib.parse.urlencode(params)}", headers={"user-agent": USER_AGENT})
-    with (opener or urllib.request.urlopen)(request, timeout=6) as response:
-        data = json.load(response)
-    pages = sorted(data.get("query", {}).get("pages", []), key=lambda p: p.get("index", 0))
+def _open(url: str, opener=None) -> dict:
+    """One GET. Wikimedia turns away quick repeated searches (429): wait a moment and ask once more."""
+    request = urllib.request.Request(url, headers={"user-agent": USER_AGENT})
+    for last in (False, True):
+        try:
+            with (opener or urllib.request.urlopen)(request, timeout=6) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or last:
+                raise
+            time.sleep(BUSY_WAIT_S)
+
+
+def wiki_images(names_: list[str], opener=None) -> list[dict]:
+    """The lead picture of the first Wikipedia page with exactly one of these names, if any. A name with several
+    meanings ("Mace") has none."""
+    params = {"action": "query", "format": "json", "formatversion": "2", "titles": "|".join(names_), "redirects": "1",
+              "prop": "pageimages|pageprops", "ppprop": "disambiguation", "piprop": "thumbnail", "pithumbsize": str(THUMB_PX)}
+    pages = _open(f"{WIKI}?{urllib.parse.urlencode(params)}", opener).get("query", {}).get("pages", [])
     return [{"title": p["title"], "thumb": p["thumbnail"]["source"],
              "url": f"https://en.wikipedia.org/wiki/{urllib.parse.quote(p['title'].replace(' ', '_'))}",
-             "license": "see the Wikipedia page", "author": "Wikipedia contributors"} for p in pages if p.get("thumbnail")]
+             "license": "see the Wikipedia page", "author": "Wikipedia contributors"}
+            for p in pages if p.get("thumbnail") and "disambiguation" not in p.get("pageprops", {})][:1]
 
 
-def find(q: str, opener=None) -> list[dict]:
-    """Commons for each simpler wording, then Wikipedia. Raises if nothing was found and any request failed."""
-    tries = [(fetch, v) for v in variants(q)] + [(wiki_images, variants(q)[-1])]
-    errors = 0
-    for fn, text in tries:
+def find(q: str, kind: str = "utensil", opener=None) -> list[dict]:
+    """The Wikipedia picture of the thing, then Commons' own shelf for this kind of thing with simpler and simpler words,
+    down to the plain utensil ("tadka pan" -> "frying pan"). Raises if nothing was found and any request failed."""
+    words = variants(q)
+    last = words[-1].split()
+    if kind == "utensil" and 1 < len(last) <= 3:
+        words.append(PLAIN.get(last[-1].lower(), last[-1]))
+    words = list(dict.fromkeys(words))
+    found, errors = [], 0
+    tries = [(wiki_images, words)] + [(fetch, f'{v} deepcat:"{SHELF[kind]}"') for v in words]
+    for fn, what in tries:
         try:
-            if found := fn(text, opener):
-                return found
+            found += fn(what, opener)
         except Exception as e:
             errors += 1
-            print(f"[references] {text}: {e}")
-    if errors:   # some lookups failed and none found anything: say so, rather than claim there are no pictures
+            print(f"[references] {what}: {e}")
+        if found and fn is fetch:
+            break
+    if errors and not found:   # some lookups failed and none found anything: say so, rather than claim there are no pictures
         raise RuntimeError("Wikimedia could not be reached")
-    return []
+    return found[:LIMIT]
 
 
 def lookup(store, q: str, kind: str, opener=None) -> list[dict]:
-    key = f"cache/refs/{hashlib.sha256(f'{kind}:{q.strip().lower()}'.encode()).hexdigest()}.json"
+    key = f"cache/refs/v2/{hashlib.sha256(f'{kind}:{q.strip().lower()}'.encode()).hexdigest()}.json"
     if store.head(key):
         return store.get_json(key)
-    found = find(q.strip(), opener)
+    found = find(q.strip(), kind, opener)
     if found:   # never remember "nothing": it may only have been a busy moment
         store.put_json(key, found)
     return found

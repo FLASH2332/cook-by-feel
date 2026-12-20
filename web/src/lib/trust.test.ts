@@ -3,7 +3,6 @@ import { pongal } from '../demo/pongal'
 import { quiet } from '../demo/quiet'
 import { DISCLOSURE, disclosureText, isTranslated } from './disclosure'
 import { elderFromUrl } from './elder'
-import { selectProof } from './proof'
 import { amountUncertainties, noticeUncertainty, stepIsUncertain, stepUncertainties, uncertaintyText } from './uncertainty'
 import { verifiedLabel, verifiedSummary } from './verified'
 
@@ -70,30 +69,6 @@ describe('disclosure', () => {
     expect(isTranslated({ text_hi: 'x', text_ta: '' }, 'hi')).toBe(true)
     expect(isTranslated({ text_hi: 'x', text_ta: '' }, 'ta')).toBe(false)
     expect(isTranslated({ text_hi: 'x', text_ta: 'y' }, 'en')).toBe(false)
-  })
-})
-
-describe('proof selection', () => {
-  it('a step shows its clip, quote and screen text', () => {
-    const p = selectProof(pongal, { kind: 'step', id: 's1' })!
-    expect([p.start_s, p.end_s, p.quote_check]).toEqual([0, 28, 'verified'])
-    expect(p.title).toBe('Step 1')
-  })
-  it('marks an unverified quote', () => {
-    const p = selectProof({ ...quiet, steps: quiet.steps.map((s) => (s.id === 's3' ? { ...s, quote: 'pathu nimisham' } : s)) }, { kind: 'step', id: 's3' })!
-    expect(p.quote_check).toBe('unverified')
-    expect(p.uncertain.map((u) => u.code)).toEqual(['quote_unverified'])
-  })
-  it('an ingredient shows its frame, source, confidence and nearby on-screen text', () => {
-    const p = selectProof(pongal, { kind: 'ingredient', id: 'dal' })!
-    expect([p.frame_s, p.source, p.confidence]).toEqual([20, 'code', 0.55])
-    expect(p.uncertain[0].code).toBe('low_confidence')
-    expect(selectProof(pongal, { kind: 'ingredient', id: 'rice' })!.screen).toEqual([]) // frame_s null
-    expect(selectProof({ ...pongal, ingredients: pongal.ingredients.map((i) => (i.id === 'rice' ? { ...i, amount: { ...i.amount, frame_s: 13 } } : i)) }, { kind: 'ingredient', id: 'rice' })!.screen).toHaveLength(1)
-  })
-  it('nothing selected, nothing shown', () => {
-    expect(selectProof(pongal, null)).toBeNull()
-    expect(selectProof(pongal, { kind: 'step', id: 'nope' })).toBeNull()
   })
 })
 

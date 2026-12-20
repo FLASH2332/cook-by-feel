@@ -4,7 +4,7 @@ import { createContext, useContext } from 'react'
 import type { CookController } from './cookActions'
 import type { DishContext } from './cookMany'
 import type { CookPlan } from './cookState'
-import type { Step } from '../types'
+import type { Step, Utensil } from '../types'
 
 export interface CookControllerApi extends CookController {
   plan(): CookPlan | null
@@ -15,6 +15,7 @@ export interface CookControllerApi extends CookController {
   ask(question: string): Promise<string>  // answer from the recipe, what was said and the video (POST /chat)
   swaps(ingredient: string): string    // the recipe's checked substitutes for an ingredient, as text
   rescue(problem: string): Promise<string> // fixes for a cooking mistake, shown in a sheet (POST /rescue); what they are
+  utensils?(): Pick<Utensil, 'name'>[] // the recipe's utensils, for "How do I do this?"
   recipes?(): DishContext[] | undefined // cooking several recipes at once: each dish and its step ids in order (sent to /assist)
 }
 

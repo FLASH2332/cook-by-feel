@@ -35,3 +35,4 @@
 .sous-past { margin: 6px 0; }
 .sous-past ul { padding-left: 18px; margin: 6px 0; }
 .help-row { display: flex; flex-wrap: wrap; margin: 6px 0; }
+@media (max-width: 1099px) { .sous-log li:nth-last-child(n + 5) { display: none; } } /* phones: the last few only */

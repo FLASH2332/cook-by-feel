@@ -26,7 +26,7 @@ const watchSpeech = () => {
 }
 const sounding = (): Over => Date.now() - last.clip < ECHO_TAIL_MS ? 'clip' : speaking() || Date.now() - last.voice < ECHO_TAIL_MS ? 'voice' : null
 
-export interface Heard { onFinal(text: string, over: Over): void; onPartial?(text: string, over: Over): void }
+export interface Heard { onFinal(text: string, over: Over): void; onPartial?(text: string, over: Over): void; onDenied?(): void }
 
 function recogniser(lang: Lang, continuous: boolean, heard: Heard, onHearing: (h: boolean) => void): Rec {
   const r = new Recognition!()
@@ -57,7 +57,7 @@ export function useListening(on: boolean, lang: Lang, heard: Heard): [boolean, b
     if (!on || !Recognition) return
     let live = true
     const r = recogniser(lang, true, { onFinal: (t, o) => handler.current.onFinal(t, o), onPartial: (t, o) => handler.current.onPartial?.(t, o) }, setHearing), unwatch = watchSpeech()
-    r.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') live = false }
+    r.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { live = false; handler.current.onDenied?.() } }
     r.onend = () => { if (live) r.start(); else setActive(false) }
     r.start()
     setActive(true)

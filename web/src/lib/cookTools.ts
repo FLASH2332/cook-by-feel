@@ -7,7 +7,7 @@ import type { CookAction, CookState, Panel } from './cookActions'
 import type { CookControllerApi } from './cookController'
 import { conflict, targetTimer, type PaceStep } from './sousChef/pace'
 import type { Args, InputSchema, Prop, UiTool, Verdict } from './uiTools'
-import { openHelp } from './sousChef/help'
+import { camera, helpTopics, openCamera, openHelp } from './sousChef/help'
 import type { Lang } from '../types'
 
 const TIMER_OPS = ['start', 'pause', 'resume', 'reset', 'cancel', 'add_time'] as const
@@ -97,8 +97,21 @@ const TABLE: Record<string, Row> = {
   show_reference: { description: 'Open pictures or an embedded YouTube video on screen for a technique, utensil or ingredient ("how to use a pressure cooker", "what is tamarind").',
     props: { query: { type: 'string' }, kind: { type: 'string', enum: ['picture', 'video'] } }, required: ['query', 'kind'],
     run: (_, a) => { openHelp({ kind: 'reference', query: a.query as string, media: a.kind as 'picture' | 'video' }); return `Showing ${a.kind}s for "${a.query}" on screen.` } },
-  check_dish: { description: 'Open the camera sheet so the cook can photograph the dish; it is compared with this step and the video\'s frame, and the result shows on screen.',
-    run: () => { openHelp({ kind: 'check' }); return 'Camera sheet opened. The cook takes a photo and sees the verdict on screen.' } },
+  show_how: { description: 'Open the "How do I do this?" sheet for the current step: pictures and videos of its utensil or technique.',
+    run: (ui) => {
+      const s = ui.state(), step = ui.steps().find((x) => x.id === s.step_id), topics = step ? helpTopics(step, ui.utensils?.() ?? []) : []
+      if (!topics.length) return 'No step is open; use show_reference with what they asked about.'
+      openHelp({ kind: 'reference', query: topics[0], topics })
+      return `Opened, showing "${topics[0]}".`
+    } },
+  check_dish: { description: 'Open the "Check my dish" sheet, where the cook can take or choose a photo themself. To do it hands-free use open_camera.',
+    run: () => { openHelp({ kind: 'check' }); return 'Opened. The cook takes a photo and sees the verdict on screen.' } },
+  open_camera: { description: 'Turn on the camera in the "Check my dish" sheet, with a live view.', run: () => openCamera() },
+  take_photo: { description: 'Take the photo with the open camera; it is compared with this step and the video\'s frame. Returns the verdict: tell the cook in a sentence.',
+    run: () => camera.snap?.() ?? 'The camera is not on. Call open_camera first.' },
+  close_camera: { description: 'Turn the camera off; the sheet and its result stay.',
+    run: () => { if (!camera.snap) return 'The camera was not on.'; openHelp({ kind: 'check' }); return 'Camera off.' } },
+  close_help: { description: 'Close the "How do I do this?" or "Check my dish" sheet (turns the camera off too).', run: () => { openHelp(null); return 'Closed.' } },
   find_swaps: { description: "The recipe's checked substitutes for an ingredient (with effect and allergens). Use when the cook is missing something.",
     props: { ingredient: { type: 'string' } }, required: ['ingredient'], run: (ui, a) => ui.swaps(a.ingredient as string) },
   ask_recipe: { description: 'Look up an answer in the recipe, what was said and the video (slower; use when the answer is not in your notes).',

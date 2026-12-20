@@ -6,7 +6,7 @@ import { cookTools } from '../cookTools'
 import { callTool, registerTools } from '../uiTools'
 import { MAX_ROUNDS, SousChef } from './agent'
 import { FULL_STEPS, state } from './fixtures'
-import { helpTopics, onHelp, type HelpRequest } from './help'
+import { camera, helpTopics, onHelp, type HelpRequest } from './help'
 import { demoAssist } from './demo'
 import { swapsText } from './swaps'
 import type { SousReply, SousRequest } from './types'
@@ -109,12 +109,21 @@ describe('a conversation', () => {
 describe('the new UI tools', () => {
   it('show_reference and check_dish open the help sheets; find_swaps and get_state answer', async () => {
     setup()
-    const seen: HelpRequest[] = []
+    const seen: (HelpRequest | null)[] = []
     off.push(onHelp((r) => seen.push(r)))
     await callTool('show_reference', { query: 'pressure cooker', kind: 'video' })
     await callTool('check_dish')
     expect(seen).toEqual([{ kind: 'reference', query: 'pressure cooker', media: 'video' }, { kind: 'check' }])
     expect((await callTool('show_reference', { query: 'x', kind: 'gif' })).ok).toBe(false)
+    expect((await callTool('take_photo')).text).toMatch(/open_camera first/)
+    off.push(onHelp((r) => { camera.snap = r?.kind === 'check' && r.camera ? async () => '{"verdict":"not_yet"}' : null })) // the sheet, with its camera
+    expect((await callTool('open_camera')).text).toMatch(/camera is on/)
+    expect((await callTool('take_photo')).text).toContain('not_yet')
+    expect((await callTool('close_camera')).text).toBe('Camera off.')
+    await callTool('show_how')
+    expect(seen.at(-1)).toMatchObject({ kind: 'reference', topics: [expect.any(String)] })
+    await callTool('close_help')
+    expect(seen.at(-1)).toBeNull()
     expect((await callTool('find_swaps', { ingredient: 'jaggery' })).text).toBe('swaps for jaggery')
     const st = JSON.parse((await callTool('get_state')).text)
     expect(st.timers).toEqual([]) ; expect(typeof st.local_time).toBe('string')

@@ -260,3 +260,11 @@ After the first AWS run failed with "JSONDecodeError: Extra data" (the model ret
 - "Paati" is only on the home page; the app and its prompts say "the cook", "the recipe" or "the video".
 - Web tests always run in demo mode; a `.env.local` used to point them at the live API.
 - Unverified: talking over the phone with a real microphone and speaker.
+
+## Clearer recipe and cook-along pages, right pictures, camera tools (Dec 20)
+- Recipe page: the video is large under the banner, and plays small in the corner once scrolled off. Other actions are in an Options sidebar (open on wide screens). Ingredients show one line and open on tap. Tabs: Ingredients, Steps, Ask, Learn.
+- "See the frame" plays from 2 s before the moment to 3 s after. The proof panel is gone; it repeated what the ingredient shows.
+- Cook-along on wide screens: ingredients on the left edge, a bigger video in the middle, the sous-chef on the right edge. The microphone is on from the start.
+- "Check my dish" has a live camera. New sous-chef tools: show_how, open_camera, take_photo, close_camera, close_help.
+- "What it looks like" searches kitchenware or food only ("pan" used to find chimpanzees, Pan troglodytes), led by the Wikipedia picture of that name, and retries once when Wikimedia is busy.
+- Unverified: the microphone and live camera on a real phone.

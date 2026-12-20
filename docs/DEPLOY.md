@@ -132,7 +132,7 @@ Test on a phone and on a laptop: the layout differs. You can rehearse everything
 **E. Recipe page**
 1. Cook along is docked above the tabs on a phone. The row has Cook together, Cook with other dishes, Plan for a festival, Groceries and Export.
 2. Tabs: Ingredients (with "What it looks like: pictures and videos" below), Steps, Notes. Tap "pressure cooker" → pictures; with a Tavily key, videos that play in the page.
-3. More → How did it turn out?, Proof panel. Esc or a tap outside closes every menu.
+3. Options (open beside the video on a laptop, a drawer on a phone) → How did it turn out?, Groceries, Export. An ingredient opens on tap; See the frame plays from just before the moment.
 
 **F. Cooking and the sous-chef**
 1. The bar has ✕, Ingredients, Fix a problem and ⋯ (language, read aloud, feedback, plan).
