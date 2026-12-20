@@ -120,7 +120,7 @@ input, select, textarea { font: inherit; min-height: var(--tap); padding: 8px 12
 .consent { display: flex; gap: 14px; align-items: flex-start; font-size: 18px; margin: 20px 0; padding: 16px;
   background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); }
 .consent input { width: 28px; height: 28px; flex: none; accent-color: var(--leaf); }
-.live { position: fixed; inset: 0; z-index: 10; max-width: none; padding: 0; background: var(--night); color: var(--bg);
+.live { position: fixed; inset: var(--header-h) 0 0; z-index: 10; max-width: none; padding: 0; background: var(--night); color: var(--bg);
   display: flex; flex-direction: column; }
 .live-cam { width: 100%; flex: 1; min-height: 0; object-fit: cover; background: #000; display: block; }
 .live-demo { background: var(--turmeric); color: var(--ink); border-radius: 6px; padding: 0 8px; font-weight: 700; }

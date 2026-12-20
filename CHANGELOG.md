@@ -273,3 +273,9 @@ After the first AWS run failed with "JSONDecodeError: Extra data" (the model ret
 - `deploy.ps1` asks AWS whether this account has Transcribe and chooses it, else Gemini, else Groq. `AWS_SPEECH` still decides when set to gemini or groq.
 - At run time a refused or failed Transcribe falls back to the same keys, for videos and for the cook's spoken answers.
 - Unverified: a real Transcribe job, as our account is refused it.
+
+## Live cooking checked for real (Dec 20)
+- A full session with real services (two WebM pieces with speech, one question answered by voice) gave a correct recipe, locally.
+- Fix: the phone stopped filming after the first 45 seconds (turning the camera on also ran the clean-up that ends recording), so a live recipe only had its start.
+- Fix: after 30 minutes the phone kept filming pieces the server refuses and "Finished cooking" hung. It now stops there and says so.
+- Unverified: a real phone camera, and live mode on AWS.

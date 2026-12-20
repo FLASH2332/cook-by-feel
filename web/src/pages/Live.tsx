@@ -11,6 +11,7 @@ import type { LiveState, Question } from '../types'
 // Each segment is its own recorder run, so every blob is a complete, decodable file.
 const SEGMENT_MS = api.demo ? 8_000 : 45_000
 const POLL_MS = 3_000
+export const MAX_SEGMENTS = 40 // 30 minutes: what the server takes (live_routes.py); one more would be refused forever
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export default function Live() {
@@ -23,6 +24,7 @@ export default function Live() {
   const [pending, setPending] = useState(0)
   const [state, setState] = useState<LiveState | null>(null)
   const [later, setLater] = useState<string[]>([])
+  const [full, setFull] = useState(false) // 30 minutes recorded: nothing more is filmed
   const [finishing, setFinishing] = useState<'no' | 'confirm' | 'yes'>('no')
   const video = useRef<HTMLVideoElement>(null)
   const recording = useRef(false)
@@ -35,7 +37,9 @@ export default function Live() {
 
   useEffect(() => { if (video.current && stream) video.current.srcObject = stream }, [stream])
   // Leaving the page stops the camera and the segment loop.
-  useEffect(() => () => { recording.current = false; stream?.getTracks().forEach((t) => t.stop()) }, [stream])
+  // Two effects: one with [stream] would also clean up when the camera comes on, and end the loop after one piece.
+  useEffect(() => () => { recording.current = false }, [])
+  useEffect(() => () => { stream?.getTracks().forEach((t) => t.stop()) }, [stream])
 
   // Uploads go strictly in order; a failed one is retried with backoff while recording carries on.
   function pump(liveId: string) {
@@ -69,7 +73,8 @@ export default function Live() {
         queue.current.push({ index, blob: new Blob(chunks, { type: rec.mimeType }) })
         setPending(queue.current.length)
         void pump(liveId)
-        if (recording.current) record(liveId, s, index + 1)
+        if (recording.current && index + 1 < MAX_SEGMENTS) record(liveId, s, index + 1)
+        else if (recording.current) { recording.current = false; setFull(true) }
         done()
       }
     })
@@ -161,7 +166,8 @@ export default function Live() {
     <main className="live">
       <video ref={video} className="live-cam" autoPlay muted playsInline />
       <div className="live-status" aria-live="polite">
-        <span className="live-rec"><span className="rec-dot" aria-hidden />Recording</span>
+        {full ? <span className="live-demo">30 minutes recorded, the most I can take. Tap Finished cooking.</span>
+          : <span className="live-rec"><span className="rec-dot" aria-hidden />Recording</span>}
         {api.demo && <span className="live-demo">Demo data</span>}
         <span>{uploaded} sent{pending > 0 && `, ${pending} waiting`}</span>
         <span>{state?.segmentsDone ?? 0} read</span>
