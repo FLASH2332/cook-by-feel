@@ -12,7 +12,7 @@ from handlers.openai_compat import DAILY, RETRY_WAITS_S, ThrottlingException
 
 URL = "https://api.groq.com/openai/v1/audio/transcriptions"
 MODEL = "whisper-large-v3"   # better than -turbo at Tamil and Hindi, the same free limits
-MAX_PROMPT = 896             # characters; longer is refused with a 400
+MAX_PROMPT = 896             # bytes, although Groq says characters (Tamil and Hindi take 3 each); longer is a 400
 RPM = 10                     # the free plan; also 100 requests and 2 hours of audio a day
 
 
@@ -26,8 +26,8 @@ def _form(fields: dict, filename: str, audio: bytes) -> tuple[bytes, str]:
 
 def _prompt() -> str:
     """Paati's kitchen words, whole words only, within the length Groq accepts."""
-    words = vocabulary.whisper_prompt()
-    return words if len(words) <= MAX_PROMPT else words[:MAX_PROMPT].rsplit(", ", 1)[0]
+    words = vocabulary.whisper_prompt().encode()
+    return (words if len(words) <= MAX_PROMPT else words[:MAX_PROMPT].rsplit(b", ", 1)[0]).decode()
 
 
 def _speech(segment: dict) -> bool:

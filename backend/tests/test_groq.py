@@ -95,4 +95,4 @@ def test_geminis_used_up_day_is_not_retried():
 def test_the_word_list_fits_what_groq_accepts():
     from andaaz import vocabulary
     words = groq._prompt()
-    assert 500 < len(words) <= 896 and set(words.split(", ")) <= set(vocabulary.whisper_prompt().split(", "))
+    assert 700 < len(words.encode()) <= 896 and set(words.split(", ")) <= set(vocabulary.whisper_prompt().split(", "))
