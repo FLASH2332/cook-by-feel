@@ -36,6 +36,7 @@ LLM_RPM=8
 VIDEO_MAX_FRAMES=12
 ```
 - `LLM_RPM` is **per running Lambda**, up to ~10 can run at once: provider limit 40 → use 4–8.
+- **Photos from another provider:** set `PHOTO_LLM_BASE_URL`, `PHOTO_LLM_API_KEY` and `PHOTO_MODEL_ID` (any OpenAI-compatible API with a model that accepts images). Video frames, pantry and dish photos go there; text and the sous-chef stay on the main provider.
 - Non-Gemini models get frames (one per 3 s), not video, and speech comes from Transcribe. If NVIDIA rejects a request with too many images, lower `VIDEO_MAX_FRAMES`.
 - Optional: `SOUS_MODEL_ID=<a stronger model for the voice agent>` (defaults to `TEXT_MODEL_ID`), `MODEL_CACHE=on` (replay model answers: for a repeatable demo), `MAX_VIDEO_MINUTES`, `MAX_UPLOAD_MB`, `PREFETCH_REFERENCES=on`, `TRANSCRIBE_VOCABULARY=off` (skip custom vocabularies if Transcribe rejects them), `ALLOWED_ORIGIN=https://<your amplify domain>` (after step 4).
 

@@ -100,13 +100,34 @@ def _client():
                         config=Config(read_timeout=300, retries={"max_attempts": 4, "mode": "adaptive"}))
 
 
+def has_pictures(messages: list) -> bool:
+    return any("image" in block or "video" in block for m in messages for block in m["content"])
+
+
+class PhotoRouter:
+    """Requests with pictures (video frames, pantry and dish photos) go to the photo provider, the rest to the main one."""
+
+    def __init__(self, main, photo, photo_model: str):
+        self.main, self.photo, self.photo_model = main, photo, photo_model
+
+    def converse(self, modelId: str, messages: list, **rest) -> dict:
+        if has_pictures(messages):
+            return self.photo.converse(modelId=self.photo_model, messages=messages, **rest)
+        return self.main.converse(modelId=modelId, messages=messages, **rest)
+
+
 def client(store=None):
-    inner = _client()
-    if limiter():   # cache hits below don't count against the limit
-        inner = LimitedClient(inner, limiter())
-    if os.environ.get("MODEL_CACHE") != "on":
-        return inner
-    if store is None:
+    def wrap(inner):
+        if limiter():   # cache hits below don't count against the limit
+            inner = LimitedClient(inner, limiter())
+        return CachedClient(inner, store) if os.environ.get("MODEL_CACHE") == "on" else inner
+    if store is None and os.environ.get("MODEL_CACHE") == "on":
         from handlers.store import Store
         store = Store()
-    return CachedClient(inner, store)
+    main = wrap(_client())
+    if not os.environ.get("PHOTO_LLM_BASE_URL"):
+        return main
+    from handlers.openai_compat import OpenAICompatClient
+    # extra={}: LLM_EXTRA_BODY is for the main provider, another one may refuse those fields
+    photo = OpenAICompatClient(os.environ["PHOTO_LLM_BASE_URL"], os.environ.get("PHOTO_LLM_API_KEY", ""), extra={})
+    return PhotoRouter(main, wrap(photo), os.environ["PHOTO_MODEL_ID"])

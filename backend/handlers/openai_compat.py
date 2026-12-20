@@ -66,8 +66,10 @@ def _parts(block: dict) -> list[dict]:
 
 
 class OpenAICompatClient:
-    def __init__(self, base_url: str, api_key: str = "", opener=urllib.request.urlopen, sleep=time.sleep):
+    def __init__(self, base_url: str, api_key: str = "", opener=urllib.request.urlopen, sleep=time.sleep,
+                 extra: dict | None = None):
         self.base_url, self.api_key, self.opener, self.sleep = base_url.rstrip("/"), api_key, opener, sleep
+        self.extra = extra   # None: EXTRA_BODY
 
     def _post(self, body: dict) -> dict:
         headers = {"content-type": "application/json"}
@@ -95,7 +97,7 @@ class OpenAICompatClient:
 
     def converse(self, modelId: str, messages: list[dict], inferenceConfig: dict, system: list[dict] | None = None,
                  toolConfig: dict | None = None) -> dict:
-        body = {**EXTRA_BODY, "model": modelId, "messages": chat_messages(messages, system),
+        body = {**(EXTRA_BODY if self.extra is None else self.extra), "model": modelId, "messages": chat_messages(messages, system),
                 "temperature": inferenceConfig["temperature"], "max_tokens": inferenceConfig["maxTokens"]}
         if toolConfig:
             body["tools"] = [{"type": "function", "function": {

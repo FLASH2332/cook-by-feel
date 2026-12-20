@@ -105,6 +105,17 @@ Parameters:
     Type: String
     NoEcho: true
     Default: ""
+  PhotoLlmBaseUrl:
+    Type: String
+    Default: ""
+    Description: Another OpenAI-compatible API only for requests with pictures (video frames, pantry and dish photos); empty = the main provider
+  PhotoLlmApiKey:
+    Type: String
+    NoEcho: true
+    Default: ""
+  PhotoModelId:
+    Type: String
+    Default: ""
   # wave B agent parameters
   TavilyApiKey:
     Type: String
@@ -154,6 +165,9 @@ Globals:
         COGNITO_CLIENT_ID: !Ref UserPoolClient
         OWNER_EMAIL: !Ref OwnerEmail
         PREFETCH_REFERENCES: !Ref PrefetchReferences  # references
+        PHOTO_LLM_BASE_URL: !Ref PhotoLlmBaseUrl  # photo provider
+        PHOTO_LLM_API_KEY: !Ref PhotoLlmApiKey
+        PHOTO_MODEL_ID: !Ref PhotoModelId
         NYLAS_API_KEY: !Ref NylasApiKey  # wave B calendar
         NYLAS_CLIENT_ID: !Ref NylasClientId
         NYLAS_API_URI: !Ref NylasApiUri

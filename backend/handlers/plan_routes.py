@@ -1,6 +1,6 @@
 """Festival planning: scale a recipe, make the shopping list and a timeline back from serving time."""
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from andaaz import festivals
 from andaaz.appliance import APPLIANCES, convert
@@ -37,6 +37,8 @@ def _plan(rid, item, store, event) -> dict:
         return _error(400, "serveAt must be an ISO date and time")
     if serve_at.tzinfo is None:
         serve_at = serve_at.replace(tzinfo=festivals.IST)
+    if serve_at <= now and not body.get("serveAt") and body.get("festivalId") == "sunday-lunch":
+        serve_at += timedelta(days=7)   # asked on a Sunday afternoon: next week's lunch
     if serve_at <= now:
         return _error(400, "Serving time must be in the future")
     appliance = body.get("appliance") or "pressure_cooker"
