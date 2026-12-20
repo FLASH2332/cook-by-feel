@@ -32,10 +32,10 @@ LLM_BASE_URL=https://integrate.api.nvidia.com/v1
 LLM_API_KEY=nvapi-...
 TEXT_MODEL_ID=nvidia/nemotron-3-nano-omni-30b-a3b-reasoning
 LLM_EXTRA_BODY={"chat_template_kwargs": {"enable_thinking": false}}
-LLM_RPM=8
+LLM_RPM=40
 VIDEO_MAX_FRAMES=12
 ```
-- `LLM_RPM` is **per running Lambda**, up to ~10 can run at once: provider limit 40 → use 4–8.
+- `LLM_RPM` is the provider's real limit, counted over **all** Lambdas and all its models together (text and sous-chef). Reading videos and writing recipes stop at 70 % of it, so the sous-chef keeps room. `PHOTO_LLM_RPM` is the same for the photo provider (OpenRouter free models: 20). Don't use the same key locally at the same time: that is not counted.
 - **Photos from another provider:** set `PHOTO_LLM_BASE_URL`, `PHOTO_LLM_API_KEY` and `PHOTO_MODEL_ID` (any OpenAI-compatible API with a model that accepts images). Video frames, pantry and dish photos go there; text and the sous-chef stay on the main provider.
 - Non-Gemini models get frames (one per 3 s), not video, and speech comes from Transcribe. If NVIDIA rejects a request with too many images, lower `VIDEO_MAX_FRAMES`.
 - Optional: `SOUS_MODEL_ID=<a stronger model for the voice agent>` (defaults to `TEXT_MODEL_ID`), `MODEL_CACHE=on` (replay model answers: for a repeatable demo), `MAX_VIDEO_MINUTES`, `MAX_UPLOAD_MB`, `PREFETCH_REFERENCES=on`, `TRANSCRIBE_VOCABULARY=off` (skip custom vocabularies if Transcribe rejects them), `ALLOWED_ORIGIN=https://<your amplify domain>` (after step 4).
@@ -178,7 +178,7 @@ See the cost table in the previous deploy message / `docs/ARCHITECTURE.md`: idle
 |---|---|
 | Answer from Paati fails with AccessDenied | The Ask route's `states:SendTaskSuccess` permission; it is already `"*"` in the template: redeploy if you changed it |
 | FAILED: `SubscriptionRequiredException ... StartTranscriptionJob` | The AWS account is on the Free plan, which has no Amazon Transcribe. Upgrade it to the Paid plan (Billing console); remaining credits carry over |
-| `ThrottlingException` / many retries | Provider rate limit: lower `LLM_RPM`; check Lambda concurrency (10) |
+| `ThrottlingException` / many retries | The provider refuses although `LLM_RPM` (or `PHOTO_LLM_RPM`) is set to its limit: set it a little lower; check Lambda concurrency (10) |
 | FAILED: "(...ValueError: Video is longer than ... seconds)" | Over `MAX_VIDEO_MINUTES` (default 30) |
 | First recipe after deploy is slow to start | The custom vocabularies are created on first use (up to 60 s); set `TRANSCRIBE_VOCABULARY=off` to skip them |
 | FAILED at Cut/Join with disk errors | `/tmp` size (Prepare 6 GB, Cut 2 GB); lower `MAX_UPLOAD_MB` |

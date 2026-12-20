@@ -27,6 +27,7 @@ FRAME_EVERY_S = float(os.environ.get("VIDEO_FRAME_EVERY_S", "3"))
 MAX_FRAMES = int(os.environ.get("VIDEO_MAX_FRAMES", "30"))
 
 
+DAILY = re.compile(r"per[- ]day|daily", re.I)
 THINK = re.compile(r"<think>.*?</think>", re.S)
 
 
@@ -70,6 +71,7 @@ class OpenAICompatClient:
                  extra: dict | None = None):
         self.base_url, self.api_key, self.opener, self.sleep = base_url.rstrip("/"), api_key, opener, sleep
         self.extra = extra   # None: EXTRA_BODY
+        self.before = lambda: None   # the rate limit (models._limited), asked before every attempt
 
     def _post(self, body: dict) -> dict:
         headers = {"content-type": "application/json"}
@@ -78,6 +80,7 @@ class OpenAICompatClient:
         request = urllib.request.Request(f"{self.base_url}/chat/completions", data=json.dumps(body).encode(),
                                          method="POST", headers=headers)
         for wait in (*RETRY_WAITS_S, None):
+            self.before()
             after = 0.0
             try:
                 with self.opener(request, timeout=600) as response:
@@ -85,6 +88,8 @@ class OpenAICompatClient:
             except urllib.error.HTTPError as e:
                 if e.code not in (429, 500, 502, 503):
                     raise RuntimeError(f"Model API returned {e.code}: {e.read().decode(errors='replace')[:500]}") from None
+                if e.code == 429 and DAILY.search(said := e.read().decode(errors="replace")[:500]):
+                    raise RuntimeError(f"The model provider's limit for today is used up: {said}") from None   # retrying only wastes more
                 problem = f"returned {e.code}"
                 # A 429 may say how long to wait; never wait less than that.
                 given = (e.headers.get("retry-after") or "") if e.headers else ""

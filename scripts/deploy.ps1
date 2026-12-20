@@ -61,7 +61,7 @@ $params = @("AppKey=$($envFile['ANDAAZ_APP_KEY'])", "LlmProvider=$provider")
 $map = [ordered]@{
     GEMINI_API_KEY = 'GeminiApiKey'; LLM_BASE_URL = 'LlmBaseUrl'; LLM_API_KEY = 'LlmApiKey'
     TEXT_MODEL_ID = 'TextModelId'; VIDEO_MODEL_ID = 'VideoModelId'; SOUS_MODEL_ID = 'SousModelId'
-    PHOTO_LLM_BASE_URL = 'PhotoLlmBaseUrl'; PHOTO_LLM_API_KEY = 'PhotoLlmApiKey'; PHOTO_MODEL_ID = 'PhotoModelId'
+    PHOTO_LLM_BASE_URL = 'PhotoLlmBaseUrl'; PHOTO_LLM_API_KEY = 'PhotoLlmApiKey'; PHOTO_MODEL_ID = 'PhotoModelId'; PHOTO_LLM_RPM = 'PhotoLlmRpm'
     LLM_RPM = 'LlmRpm'; VIDEO_MAX_FRAMES = 'VideoMaxFrames'; MODEL_CACHE = 'ModelCache'
     MAX_VIDEO_MINUTES = 'MaxVideoMinutes'; MAX_UPLOAD_MB = 'MaxUploadMb'; PREFETCH_REFERENCES = 'PrefetchReferences'
     TAVILY_API_KEY = 'TavilyApiKey'; ALLOWED_ORIGIN = 'AllowedOrigin'; TRANSCRIBE_VOCABULARY = 'TranscribeVocabulary'

@@ -71,7 +71,7 @@ Parameters:
   LlmRpm:
     Type: String
     Default: ""
-    Description: Model requests per minute allowed per Lambda instance (empty = no limit); see docs/LOCAL.md
+    Description: The main provider's requests per minute, over all Lambdas and all its models together (empty = no limit)
   ModelCache:
     Type: String
     Default: "off"
@@ -116,6 +116,10 @@ Parameters:
   PhotoModelId:
     Type: String
     Default: ""
+  PhotoLlmRpm:
+    Type: String
+    Default: ""
+    Description: The photo provider's requests per minute, over all Lambdas (empty = no limit)
   # wave B agent parameters
   TavilyApiKey:
     Type: String
@@ -168,6 +172,7 @@ Globals:
         PHOTO_LLM_BASE_URL: !Ref PhotoLlmBaseUrl  # photo provider
         PHOTO_LLM_API_KEY: !Ref PhotoLlmApiKey
         PHOTO_MODEL_ID: !Ref PhotoModelId
+        PHOTO_LLM_RPM: !Ref PhotoLlmRpm
         NYLAS_API_KEY: !Ref NylasApiKey  # wave B calendar
         NYLAS_CLIENT_ID: !Ref NylasClientId
         NYLAS_API_URI: !Ref NylasApiUri

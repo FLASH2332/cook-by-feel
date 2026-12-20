@@ -315,7 +315,7 @@ The local runner `scripts/local.py:149` (`run_pipeline`) mirrors this file by ha
 | `MediaMemoryMb` | – | 3008 | Prepare, Transcribe, LiveSegment, Cut |
 | `MapConcurrency` | – | 2 | Account Lambda concurrency limit is 10 (`docs/account-probe.md`) |
 | `AllowedOrigin` | – | `*` | CORS for S3 and API |
-| `LlmRpm` | `LLM_RPM` | "" | Per Lambda **instance**, not global |
+| `LlmRpm` | `LLM_RPM` | "" | Per provider, over all Lambdas (DynamoDB counter) |
 | `ModelCache` | `MODEL_CACHE` | off | S3 replay of identical model calls |
 | `MaxVideoMinutes`, `MaxUploadMb` | `MAX_VIDEO_MINUTES`, `MAX_UPLOAD_MB` | 30, 2048 | Also served by `GET /config` |
 | `PrefetchReferences` | `PREFETCH_REFERENCES` | off | Wikimedia fetch during merge |
@@ -397,7 +397,7 @@ Top limitations. The full list, grouped by area, is in `docs/ARCHITECTURE.md` un
    - History lives in memory, 6 turns, and holds only the replies.
    - 500-token output; the invented-number check is not applied to `say`.
    - The `pace.py`/`pace.ts` twins and the local `run_pipeline` copy are kept in step by hand.
-8. **Costs nobody cleans up:** no S3 lifecycle; `LLM_RPM` applies per instance; no cost dashboards or alarms in the template.
+8. **Costs nobody cleans up:** no S3 lifecycle; no cost dashboards or alarms in the template.
 
 ### Where docs and code disagree
 

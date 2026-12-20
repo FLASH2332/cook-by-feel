@@ -73,7 +73,7 @@ def _settings() -> None:
         "SPEECH_PROVIDER": env.get("SPEECH_PROVIDER", speech), "WHISPER_MODEL": env.get("WHISPER_MODEL", "small"),
         "WHISPER_DOWNLOAD": "1", "WHISPER_DEVICE": env.get("WHISPER_DEVICE", "cpu"),
         "PHOTO_LLM_BASE_URL": env.get("PHOTO_LLM_BASE_URL", ""), "PHOTO_LLM_API_KEY": env.get("PHOTO_LLM_API_KEY", ""),
-        "PHOTO_MODEL_ID": env.get("PHOTO_MODEL_ID", ""),
+        "PHOTO_MODEL_ID": env.get("PHOTO_MODEL_ID", ""), "PHOTO_LLM_RPM": env.get("PHOTO_LLM_RPM", ""),
         "LLM_EXTRA_BODY": env.get("LLM_EXTRA_BODY", ""), "VIDEO_MAX_FRAMES": env.get("VIDEO_MAX_FRAMES", "30"),
         "MODEL_CACHE": env.get("MODEL_CACHE", "on"), "LLM_RPM": env.get("LLM_RPM", ""),
         "PIPELINE_CONCURRENCY": env.get("PIPELINE_CONCURRENCY", "2"),

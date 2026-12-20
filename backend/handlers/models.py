@@ -5,12 +5,11 @@ All expose boto3's bedrock-runtime `converse(modelId, messages, inferenceConfig[
 Bedrock Converse messages, content blocks and tool calls (toolUse / toolResult) are the one internal format.
 With MODEL_CACHE=on, answers are kept in S3 and replayed, so a repeat run makes no model calls.
 """
-import collections
 import hashlib
 import json
 import os
-import threading
 import time
+from urllib.parse import urlsplit
 
 
 def _plain(value):
@@ -31,36 +30,32 @@ def cache_key(modelId: str, messages: list, inferenceConfig: dict, extra: dict |
 
 
 class RateLimiter:
-    """At most `per_minute` calls in any 60 s window; callers wait for a free slot. Shared by every thread of
-    this process (local mode: the whole backend). Separate Lambdas each have their own, see the limitations."""
+    """At most `per_minute` calls a minute to one provider, counted together by every Lambda (an atomic DynamoDB
+    counter per minute; local mode the same, on moto). Work nobody is waiting for (reading videos, writing recipes)
+    stops at 70 %, so the sous-chef always has room. A person waits at most MAX_WAIT_S, then hears "busy, try again".
+    shortcut: fixed minutes, so two bursts can meet at the turn of a minute; the provider's 429 is then retried."""
 
-    def __init__(self, per_minute: int, clock=time.monotonic, sleep=time.sleep):
-        self.per_minute, self.clock, self.sleep = per_minute, clock, sleep
-        self.calls, self.lock = collections.deque(), threading.Lock()
+    BACKGROUND, MAX_WAIT_S = 0.7, 8
+
+    def __init__(self, store, name: str, per_minute: int, clock=time.time, sleep=time.sleep):
+        self.store, self.name, self.per_minute, self.clock, self.sleep = store, name, per_minute, clock, sleep
 
     def wait(self) -> None:
+        waiting = bool(os.environ.get("LLM_RETRY_WAITS"))   # set on the function that answers people (template.yaml)
+        limit = self.per_minute if waiting else max(1, int(self.per_minute * self.BACKGROUND))
         while True:
-            with self.lock:
-                now = self.clock()
-                while self.calls and now - self.calls[0] >= 60:
-                    self.calls.popleft()
-                if len(self.calls) < self.per_minute:
-                    self.calls.append(now)
+            now = self.clock()
+            try:
+                if self.store.count(f"rpm#{self.name}#{int(now // 60)}", limit, int(now) + 600):
                     return
-                pause = 60 - (now - self.calls[0])
+            except Exception as e:   # the counter must never be the reason there is no answer
+                print(f"[rate limit] not counted: {e!r}")
+                return
+            pause = 60 - now % 60
+            if waiting and pause > self.MAX_WAIT_S:
+                from handlers.openai_compat import ThrottlingException
+                raise ThrottlingException(f"{self.name}: {self.per_minute} requests a minute are used up")
             self.sleep(pause)
-
-
-_limiter = None
-
-
-def limiter():
-    """The process-wide limiter for LLM_RPM (requests per minute), or None when LLM_RPM is unset."""
-    global _limiter
-    rpm = int(os.environ.get("LLM_RPM") or 0)
-    if rpm and (_limiter is None or _limiter.per_minute != rpm):
-        _limiter = RateLimiter(rpm)
-    return _limiter if rpm else None
 
 
 class LimitedClient:
@@ -90,7 +85,7 @@ class CachedClient:
 def _client():
     if os.environ.get("LLM_PROVIDER") == "openai":
         from handlers.openai_compat import OpenAICompatClient
-        return OpenAICompatClient(os.environ["LLM_BASE_URL"], os.environ.get("LLM_API_KEY", ""))
+        return OpenAICompatClient(os.environ["LLM_BASE_URL"], os.environ.get("LLM_API_KEY", ""))   # counts itself
     if os.environ.get("LLM_PROVIDER") == "gemini":
         from handlers.gemini import GeminiClient
         return GeminiClient(os.environ["GEMINI_API_KEY"])
@@ -116,18 +111,31 @@ class PhotoRouter:
         return self.main.converse(modelId=modelId, messages=messages, **rest)
 
 
+def _limited(inner, store, name: str, rpm: str | None):
+    """`inner` with the provider's requests-per-minute limit, if one is set. The OpenAI-style client counts its
+    retries too; the others are counted once per call."""
+    if not int(rpm or 0):
+        return inner
+    limit = RateLimiter(store, name, int(rpm))
+    if hasattr(inner, "before"):
+        inner.before = limit.wait
+        return inner
+    return LimitedClient(inner, limit)
+
+
 def client(store=None):
-    def wrap(inner):
-        if limiter():   # cache hits below don't count against the limit
-            inner = LimitedClient(inner, limiter())
-        return CachedClient(inner, store) if os.environ.get("MODEL_CACHE") == "on" else inner
-    if store is None and os.environ.get("MODEL_CACHE") == "on":
+    env, cached = os.environ, os.environ.get("MODEL_CACHE") == "on"
+    if store is None and (cached or env.get("LLM_RPM") or env.get("PHOTO_LLM_RPM")):
         from handlers.store import Store
         store = Store()
-    main = wrap(_client())
-    if not os.environ.get("PHOTO_LLM_BASE_URL"):
+    keep = lambda inner: CachedClient(inner, store) if cached else inner  # noqa: E731  cache hits are not counted
+    name = urlsplit(env.get("LLM_BASE_URL", "")).netloc if env.get("LLM_PROVIDER") == "openai" else env.get("LLM_PROVIDER") or "bedrock"
+    main = keep(_limited(_client(), store, name, env.get("LLM_RPM")))
+    if not env.get("PHOTO_LLM_BASE_URL"):
         return main
     from handlers.openai_compat import OpenAICompatClient
     # extra={}: LLM_EXTRA_BODY is for the main provider, another one may refuse those fields
-    photo = OpenAICompatClient(os.environ["PHOTO_LLM_BASE_URL"], os.environ.get("PHOTO_LLM_API_KEY", ""), extra={})
-    return PhotoRouter(main, wrap(photo), os.environ["PHOTO_MODEL_ID"])
+    photo = OpenAICompatClient(env["PHOTO_LLM_BASE_URL"], env.get("PHOTO_LLM_API_KEY", ""), extra={})
+    other = urlsplit(env["PHOTO_LLM_BASE_URL"]).netloc   # the same provider for both: one shared limit
+    photo = _limited(photo, store, other, env.get("LLM_RPM") if other == name else env.get("PHOTO_LLM_RPM"))
+    return PhotoRouter(main, keep(photo), env["PHOTO_MODEL_ID"])
