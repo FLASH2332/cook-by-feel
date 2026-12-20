@@ -27,7 +27,7 @@ FRAME_EVERY_S = float(os.environ.get("VIDEO_FRAME_EVERY_S", "3"))
 MAX_FRAMES = int(os.environ.get("VIDEO_MAX_FRAMES", "30"))
 
 
-DAILY = re.compile(r"per[- ]day|daily", re.I)
+DAILY = re.compile(r"per[-_ ]?day|daily", re.I)
 THINK = re.compile(r"<think>.*?</think>", re.S)
 
 

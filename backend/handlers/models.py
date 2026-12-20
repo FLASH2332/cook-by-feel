@@ -131,6 +131,10 @@ def client(store=None):
     keep = lambda inner: CachedClient(inner, store) if cached else inner  # noqa: E731  cache hits are not counted
     name = urlsplit(env.get("LLM_BASE_URL", "")).netloc if env.get("LLM_PROVIDER") == "openai" else env.get("LLM_PROVIDER") or "bedrock"
     main = keep(_limited(_client(), store, name, env.get("LLM_RPM")))
+    if env.get("PHOTO_PROVIDER") == "gemini":   # watches the video itself; the others get still frames
+        from handlers.gemini import GeminiClient
+        photo = _limited(GeminiClient(env["GEMINI_API_KEY"]), store, "gemini", env.get("PHOTO_LLM_RPM"))
+        return PhotoRouter(main, keep(photo), env["PHOTO_MODEL_ID"])
     if not env.get("PHOTO_LLM_BASE_URL"):
         return main
     from handlers.openai_compat import OpenAICompatClient

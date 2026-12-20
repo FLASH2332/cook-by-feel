@@ -72,6 +72,7 @@ def _settings() -> None:
         "BEDROCK_REGION": env.get("BEDROCK_REGION", "us-east-1"),
         "SPEECH_PROVIDER": env.get("SPEECH_PROVIDER", speech), "WHISPER_MODEL": env.get("WHISPER_MODEL", "small"),
         "WHISPER_DOWNLOAD": "1", "WHISPER_DEVICE": env.get("WHISPER_DEVICE", "cpu"),
+        "PHOTO_PROVIDER": env.get("PHOTO_PROVIDER", ""), "GROQ_API_KEY": env.get("GROQ_KEY", ""),
         "PHOTO_LLM_BASE_URL": env.get("PHOTO_LLM_BASE_URL", ""), "PHOTO_LLM_API_KEY": env.get("PHOTO_LLM_API_KEY", ""),
         "PHOTO_MODEL_ID": env.get("PHOTO_MODEL_ID", ""), "PHOTO_LLM_RPM": env.get("PHOTO_LLM_RPM", ""),
         "LLM_EXTRA_BODY": env.get("LLM_EXTRA_BODY", ""), "VIDEO_MAX_FRAMES": env.get("VIDEO_MAX_FRAMES", "30"),

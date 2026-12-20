@@ -62,6 +62,7 @@ $map = [ordered]@{
     GEMINI_API_KEY = 'GeminiApiKey'; LLM_BASE_URL = 'LlmBaseUrl'; LLM_API_KEY = 'LlmApiKey'
     TEXT_MODEL_ID = 'TextModelId'; VIDEO_MODEL_ID = 'VideoModelId'; SOUS_MODEL_ID = 'SousModelId'
     PHOTO_LLM_BASE_URL = 'PhotoLlmBaseUrl'; PHOTO_LLM_API_KEY = 'PhotoLlmApiKey'; PHOTO_MODEL_ID = 'PhotoModelId'; PHOTO_LLM_RPM = 'PhotoLlmRpm'
+    PHOTO_PROVIDER = 'PhotoProvider'; GROQ_KEY = 'GroqApiKey'
     LLM_RPM = 'LlmRpm'; VIDEO_MAX_FRAMES = 'VideoMaxFrames'; MODEL_CACHE = 'ModelCache'
     MAX_VIDEO_MINUTES = 'MaxVideoMinutes'; MAX_UPLOAD_MB = 'MaxUploadMb'; PREFETCH_REFERENCES = 'PrefetchReferences'
     TAVILY_API_KEY = 'TavilyApiKey'; ALLOWED_ORIGIN = 'AllowedOrigin'; TRANSCRIBE_VOCABULARY = 'TranscribeVocabulary'
@@ -71,8 +72,10 @@ $map = [ordered]@{
 }
 # Without this the template's Gemini default would be asked of another provider (404 on every video part).
 if ($provider -eq 'openai' -and -not $envFile['VIDEO_MODEL_ID']) { $envFile['VIDEO_MODEL_ID'] = $envFile['TEXT_MODEL_ID'] }
-if ($envFile['PHOTO_LLM_BASE_URL'] -and -not $envFile['PHOTO_MODEL_ID']) { throw 'PHOTO_MODEL_ID is needed with PHOTO_LLM_BASE_URL' }
+if (($envFile['PHOTO_LLM_BASE_URL'] -or $envFile['PHOTO_PROVIDER']) -and -not $envFile['PHOTO_MODEL_ID']) { throw 'PHOTO_MODEL_ID is needed with PHOTO_LLM_BASE_URL or PHOTO_PROVIDER' }
 foreach ($k in $map.Keys) { if ($envFile[$k]) { $params += "$($map[$k])=$($envFile[$k])" } }
+# A Groq key means: speech to text with Groq. (SPEECH_PROVIDER in .env is for local mode only.)
+if ($envFile['GROQ_KEY']) { $params += 'SpeechProvider=groq' }
 # LLM_EXTRA_BODY is JSON; base64 keeps quotes and spaces out of the command line.
 if ($envFile['LLM_EXTRA_BODY']) {
     $params += "LlmExtraBodyB64=$([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($envFile['LLM_EXTRA_BODY'])))"

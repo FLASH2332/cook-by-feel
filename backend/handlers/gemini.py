@@ -9,7 +9,7 @@ import time
 import urllib.error
 import urllib.request
 
-from handlers.openai_compat import result_text
+from handlers.openai_compat import DAILY, result_text
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 RETRY_WAITS_S = tuple(float(x) for x in (os.environ.get("LLM_RETRY_WAITS") or "5,15,40").split(","))   # the API uses "2": someone is waiting
@@ -51,6 +51,8 @@ class GeminiClient:
                 if e.code not in (429, 500, 503):
                     detail = e.read().decode(errors="replace")[:500]
                     raise RuntimeError(f"Gemini returned {e.code}: {detail}") from None
+                if e.code == 429 and DAILY.search(said := e.read().decode(errors="replace")[:2000]):
+                    raise RuntimeError(f"Gemini's limit for today is used up: {said[:300]}") from None   # retrying only wastes more
                 problem = f"returned {e.code}"
             except (urllib.error.URLError, TimeoutError, ConnectionError) as e:   # the network dropped, or no answer in time
                 problem = f"could not be reached ({getattr(e, 'reason', e)})"

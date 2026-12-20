@@ -29,7 +29,12 @@ Parameters:
   SpeechProvider:
     Type: String
     Default: transcribe
-    AllowedValues: [transcribe, whisper]
+    AllowedValues: [transcribe, whisper, groq]
+  GroqApiKey:
+    Type: String
+    NoEcho: true
+    Default: ""
+    Description: Groq key, used when SpeechProvider is groq
   # vocabulary: Transcribe custom vocabulary (Paati's words); off = plain transcription
   TranscribeVocabulary:
     Type: String
@@ -105,6 +110,11 @@ Parameters:
     Type: String
     NoEcho: true
     Default: ""
+  PhotoProvider:
+    Type: String
+    Default: ""
+    AllowedValues: ["", gemini]
+    Description: gemini = requests with pictures or video go to Gemini (GeminiApiKey, PhotoModelId); empty = PhotoLlmBaseUrl or the main provider
   PhotoLlmBaseUrl:
     Type: String
     Default: ""
@@ -169,7 +179,9 @@ Globals:
         COGNITO_CLIENT_ID: !Ref UserPoolClient
         OWNER_EMAIL: !Ref OwnerEmail
         PREFETCH_REFERENCES: !Ref PrefetchReferences  # references
-        PHOTO_LLM_BASE_URL: !Ref PhotoLlmBaseUrl  # photo provider
+        PHOTO_PROVIDER: !Ref PhotoProvider  # photo provider
+        PHOTO_LLM_BASE_URL: !Ref PhotoLlmBaseUrl
+        GROQ_API_KEY: !Ref GroqApiKey
         PHOTO_LLM_API_KEY: !Ref PhotoLlmApiKey
         PHOTO_MODEL_ID: !Ref PhotoModelId
         PHOTO_LLM_RPM: !Ref PhotoLlmRpm
@@ -180,6 +192,7 @@ Globals:
         APP_URLS: !Join [",", !Ref AppUrls]
 
 Conditions:
+  UseGroq: !Equals [!Ref SpeechProvider, groq]
   HasMailFrom: !Not [!Equals [!Ref MailFrom, ""]]
   HasSousModel: !Not [!Equals [!Ref SousModelId, ""]]
   HasGoogle: !And [!Not [!Equals [!Ref GoogleClientId, ""]], !Not [!Equals [!Ref GoogleClientSecret, ""]]]
@@ -723,6 +736,7 @@ Resources:
       Timeout: 900
       Environment:
         Variables:
+          SPEECH_PROVIDER: !If [UseGroq, groq, transcribe]  # no Whisper in this function
           LLM_PROVIDER: !Ref LlmProvider
           GEMINI_API_KEY: !Ref GeminiApiKey
           LLM_BASE_URL: !Ref LlmBaseUrl

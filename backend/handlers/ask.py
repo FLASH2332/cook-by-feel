@@ -29,6 +29,9 @@ def hear(store, rid: str, audio_key: str) -> str:
     provider = os.environ.get("SPEECH_PROVIDER")
     if provider == "none":
         return ""
+    if provider == "groq":
+        from handlers import groq
+        return " ".join(s["text"] for s in groq.transcribe(store, audio_key, 0))
     if provider == "whisper":
         import tempfile
         from pathlib import Path
