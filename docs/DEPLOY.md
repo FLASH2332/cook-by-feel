@@ -73,8 +73,10 @@ VITE_COGNITO_DOMAIN=<CognitoDomain>
 ```
 **By hand:** build, zip, then Amplify console → Create new app → **Deploy without Git** → upload `dist.zip`.
 ```powershell
-cd web; npm ci; npm run build; Compress-Archive -Path dist\* -DestinationPath dist.zip -Force; cd ..
+cd web; npm ci; npm run build; tar.exe -a -cf dist.zip -C dist index.html favicon.svg icons.svg assets demo; cd ..
 ```
+(Not `Compress-Archive`: Windows PowerShell writes backslashes into the zip, and Amplify then can't find the files in `assets`.)
+
 **From Git:** the revamp added `amplify.jsonc` (repo root and `web/`). Push the branch, connect it in Amplify with app root `web`, and add the four `VITE_...` values above as environment variables in the Amplify console; a build without them shows demo data.
 
 **Then tell the backend your address.** The first deploy can't know it: put `APP_URLS=https://<your amplify domain>/,http://localhost:5173/` in `.env` (trailing slashes matter) and run `.\scripts\deploy.ps1` again. Until then sign-in works only on `http://localhost:5173`. Optionally also set `ALLOWED_ORIGIN=https://<your amplify domain>` (no slash); leave it at `*` while you still test from localhost.
