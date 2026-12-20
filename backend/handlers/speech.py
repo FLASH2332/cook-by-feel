@@ -1,4 +1,4 @@
-"""Speech to text with Amazon Transcribe, following speakers who switch between Tamil, Hindi and English."""
+"""Speech to text: which service hears a recording, and Amazon Transcribe, following speakers who switch between Tamil, Hindi and English."""
 import os
 import time
 import uuid
@@ -42,6 +42,27 @@ def segments_from_result(result: dict, offset_s: float) -> list[dict]:
         end = word_end
     close()
     return segments
+
+
+def listen(store, audio_key: str, offset_s: float, *, recipe_id: str, index: int) -> list[dict]:
+    """A recording in S3 as [{start_s, end_s, text}], with SPEECH_PROVIDER: gemini, groq, or else Amazon Transcribe.
+    Not every AWS account has Transcribe: when it fails, the keys that were deployed take over (Gemini, then Groq)."""
+    from handlers import gemini_speech, groq
+    provider = os.environ.get("SPEECH_PROVIDER")
+    if provider == "gemini":
+        return gemini_speech.transcribe(store, audio_key, offset_s)   # has Groq as its own backup
+    if provider == "groq":
+        return groq.transcribe(store, audio_key, offset_s)
+    import boto3
+    try:
+        return transcribe_job(boto3.client("transcribe"), store.get_json, bucket=store.bucket, audio_key=audio_key,
+                              recipe_id=recipe_id, index=index, offset_s=offset_s, media_format=audio_key.rsplit(".", 1)[-1])
+    except Exception as e:
+        backup = gemini_speech if os.environ.get("GEMINI_API_KEY") else groq if os.environ.get("GROQ_API_KEY") else None
+        if not backup:
+            raise
+        print(f"[speech] Amazon Transcribe failed, using {backup.__name__}: {e!r}")
+        return backup.transcribe(store, audio_key, offset_s)
 
 
 def transcribe_job(client, read_json, *, bucket: str, audio_key: str, recipe_id: str, index: int,

@@ -74,11 +74,22 @@ $map = [ordered]@{
 if ($provider -eq 'openai' -and -not $envFile['VIDEO_MODEL_ID']) { $envFile['VIDEO_MODEL_ID'] = $envFile['TEXT_MODEL_ID'] }
 if (($envFile['PHOTO_LLM_BASE_URL'] -or $envFile['PHOTO_PROVIDER']) -and -not $envFile['PHOTO_MODEL_ID']) { throw 'PHOTO_MODEL_ID is needed with PHOTO_LLM_BASE_URL or PHOTO_PROVIDER' }
 foreach ($k in $map.Keys) { if ($envFile[$k]) { $params += "$($map[$k])=$($envFile[$k])" } }
-# Speech to text on AWS: AWS_SPEECH (gemini, groq or transcribe); without it, a Groq key means Groq.
-# (SPEECH_PROVIDER in .env is for local mode only.)
-$speech = if ($envFile['AWS_SPEECH']) { $envFile['AWS_SPEECH'] } elseif ($envFile['GROQ_KEY']) { 'groq' } else { '' }
+# Speech to text on AWS: AWS_SPEECH=gemini or groq uses that. Otherwise Amazon Transcribe when this account has it
+# (asked here), else the keys in .env. (SPEECH_PROVIDER in .env is for local mode only.)
+$speech = $envFile['AWS_SPEECH']
 if ($speech -eq 'gemini' -and -not $envFile['GEMINI_API_KEY']) { throw 'GEMINI_API_KEY is needed for AWS_SPEECH=gemini' }
-if ($speech) { $params += "SpeechProvider=$speech" }
+if ($speech -eq 'groq' -and -not $envFile['GROQ_KEY']) { throw 'GROQ_KEY is needed for AWS_SPEECH=groq' }
+if (-not $speech -or $speech -eq 'transcribe') {
+    $said = aws transcribe list-vocabularies --max-results 1 --region $region 2>&1 | Out-String
+    # Any other error (say, your user may not list vocabularies) proves nothing: the app then tries, and has the keys.
+    $refused = $said -match 'SubscriptionRequired|OptInRequired|needs a subscription'
+    $speech = if (-not $refused) { 'transcribe' } elseif ($envFile['GEMINI_API_KEY']) { 'gemini' } elseif ($envFile['GROQ_KEY']) { 'groq' } else { 'transcribe' }
+    if ($refused -and $speech -eq 'transcribe') {
+        Write-Warning 'This AWS account has no Amazon Transcribe, and .env has no GEMINI_API_KEY or GROQ_KEY: speech will not be heard.'
+    } elseif ($refused) { Write-Host "This AWS account has no Amazon Transcribe: using $speech for speech." -ForegroundColor Yellow }
+}
+Write-Host "Speech to text: $speech"
+$params += "SpeechProvider=$speech"
 # LLM_EXTRA_BODY is JSON; base64 keeps quotes and spaces out of the command line.
 if ($envFile['LLM_EXTRA_BODY']) {
     $params += "LlmExtraBodyB64=$([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($envFile['LLM_EXTRA_BODY'])))"

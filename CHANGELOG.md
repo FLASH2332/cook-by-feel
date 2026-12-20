@@ -268,3 +268,8 @@ After the first AWS run failed with "JSONDecodeError: Extra data" (the model ret
 - "Check my dish" has a live camera. New sous-chef tools: show_how, open_camera, take_photo, close_camera, close_help.
 - "What it looks like" searches kitchenware or food only ("pan" used to find chimpanzees, Pan troglodytes), led by the Wikipedia picture of that name, and retries once when Wikimedia is busy.
 - Unverified: the microphone and live camera on a real phone.
+
+## Amazon Transcribe when the account has it, API keys when not (Dec 20)
+- `deploy.ps1` asks AWS whether this account has Transcribe and chooses it, else Gemini, else Groq. `AWS_SPEECH` still decides when set to gemini or groq.
+- At run time a refused or failed Transcribe falls back to the same keys, for videos and for the cook's spoken answers.
+- Unverified: a real Transcribe job, as our account is refused it.

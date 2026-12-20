@@ -25,17 +25,18 @@ Parameters:
     Type: String
     NoEcho: true
     Default: ""
-    Description: Google AI Studio key, used when LlmProvider is gemini
+    Description: Google AI Studio key, used when LlmProvider or SpeechProvider is gemini, and for speech when Amazon Transcribe fails
   SpeechProvider:
     Type: String
     Default: transcribe
     AllowedValues: [transcribe, whisper, groq, gemini]
+    Description: transcribe falls back to Gemini, then Groq, when it fails and their keys are set (not every account has it)
   GroqApiKey:
     Type: String
     NoEcho: true
     Default: ""
-    Description: Groq key, used when SpeechProvider is groq, and as the backup when it is gemini
-  # vocabulary: Transcribe custom vocabulary (Paati's words); off = plain transcription
+    Description: Groq key, used when SpeechProvider is groq, and as the backup for the others
+  # vocabulary: Transcribe custom vocabulary (kitchen words); off = plain transcription
   TranscribeVocabulary:
     Type: String
     Default: "on"

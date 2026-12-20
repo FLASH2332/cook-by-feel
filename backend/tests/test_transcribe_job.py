@@ -101,3 +101,36 @@ def test_a_job_that_never_finishes_times_out():
     client = StubTranscribe(*[{"TranscriptionJobStatus": "IN_PROGRESS"}] * 5)
     with pytest.raises(TimeoutError):
         run(client, timeout_s=9)
+
+
+REFUSED = RuntimeError("SubscriptionRequiredException: The AWS Access Key Id needs a subscription for the service")
+
+
+@pytest.mark.parametrize("keys, heard", [
+    ({"GEMINI_API_KEY": "g", "GROQ_API_KEY": "q"}, "gemini"), ({"GEMINI_API_KEY": "", "GROQ_API_KEY": "q"}, "groq"), ({}, None)])
+def test_an_account_without_transcribe_uses_the_keys_it_has(monkeypatch, keys, heard):
+    import boto3
+
+    from handlers import ask, gemini_speech, groq, pipeline, speech
+    for k in ("GEMINI_API_KEY", "GROQ_API_KEY"):
+        monkeypatch.setenv(k, keys.get(k, ""))
+    monkeypatch.setenv("SPEECH_PROVIDER", "transcribe")
+    monkeypatch.setattr(boto3, "client", lambda *a, **kw: None)
+    for module, name in ((gemini_speech, "gemini"), (groq, "groq")):
+        monkeypatch.setattr(module, "transcribe", lambda store, key, offset, name=name: [{"start_s": offset, "end_s": 9, "text": name}])
+    store = type("Store", (), {"bucket": "b", "get_json": None})()
+    chunk = {"audio_key": "work/r1/a.wav", "start_s": 5, "index": 0}
+
+    monkeypatch.setattr(speech, "transcribe_job", lambda *a, media_format, **kw: [{"start_s": 5, "end_s": 9, "text": media_format}])
+    assert pipeline._listen(store, "r1", chunk)[0]["text"] == "wav"       # the account has it: used
+    assert ask.hear(store, "r1", "answers/q1.webm") == "webm"
+
+    def refused(*a, **kw):
+        raise REFUSED
+    monkeypatch.setattr(speech, "transcribe_job", refused)
+    if heard:
+        assert pipeline._listen(store, "r1", chunk) == [{"start_s": 5, "end_s": 9, "text": heard}]
+        assert ask.hear(store, "r1", "answers/q1.webm") == heard
+    else:
+        with pytest.raises(RuntimeError, match="needs a subscription"):
+            pipeline._listen(store, "r1", chunk)

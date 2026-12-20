@@ -108,24 +108,14 @@ def join(event, context):
 def _listen(store, rid: str, chunk: dict) -> list[dict]:
     if os.environ.get("SPEECH_PROVIDER") == "none":   # local testing without a speech model
         return []
-    if os.environ.get("SPEECH_PROVIDER") == "gemini":
-        from handlers import gemini_speech
-        return gemini_speech.transcribe(store, chunk["audio_key"], chunk["start_s"])
-    if os.environ.get("SPEECH_PROVIDER") == "groq":
-        from handlers import groq
-        return groq.transcribe(store, chunk["audio_key"], chunk["start_s"])
     if os.environ.get("SPEECH_PROVIDER") == "whisper":
         from media.app import transcribe as run
         with tempfile.TemporaryDirectory() as tmp:
             audio = Path(tmp) / "audio.wav"
             store.s3.download_file(store.bucket, chunk["audio_key"], str(audio))
             return run(audio, chunk["start_s"])
-    import boto3
-
-    from handlers.speech import transcribe_job
-    return transcribe_job(boto3.client("transcribe"), store.get_json, bucket=store.bucket,
-                          audio_key=chunk["audio_key"], recipe_id=rid, index=chunk["index"],
-                          offset_s=chunk["start_s"])
+    from handlers.speech import listen
+    return listen(store, chunk["audio_key"], chunk["start_s"], recipe_id=rid, index=chunk["index"])
 
 
 def transcribe(event, context):

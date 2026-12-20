@@ -29,12 +29,6 @@ def hear(store, rid: str, audio_key: str) -> str:
     provider = os.environ.get("SPEECH_PROVIDER")
     if provider == "none":
         return ""
-    if provider == "gemini":
-        from handlers import gemini_speech
-        return " ".join(s["text"] for s in gemini_speech.transcribe(store, audio_key, 0))
-    if provider == "groq":
-        from handlers import groq
-        return " ".join(s["text"] for s in groq.transcribe(store, audio_key, 0))
     if provider == "whisper":
         import tempfile
         from pathlib import Path
@@ -45,13 +39,8 @@ def hear(store, rid: str, audio_key: str) -> str:
             store.s3.download_file(store.bucket, audio_key, str(src))
             ffmpeg("-i", src, "-vn", "-ac", "1", "-ar", "16000", wav)
             return " ".join(s["text"] for s in transcribe(wav, 0))
-    import boto3
-
-    from handlers.speech import transcribe_job
-    segments = transcribe_job(boto3.client("transcribe"), store.get_json, bucket=store.bucket, audio_key=audio_key,
-                              recipe_id=rid, index=int(time.time() * 1000) % 10**9, offset_s=0,
-                              media_format=audio_key.rsplit(".", 1)[-1])
-    return " ".join(s["text"] for s in segments)
+    from handlers.speech import listen
+    return " ".join(s["text"] for s in listen(store, audio_key, 0, recipe_id=rid, index=int(time.time() * 1000) % 10**9))
 
 
 def _parse(question: dict, words: str) -> dict | None:
