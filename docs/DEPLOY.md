@@ -176,9 +176,9 @@ cd web; $env:VITE_API_URL="http://localhost:8000"; npm ci; npm run dev
 $env:SPEECH_PROVIDER="gemini"; uv run --group local scripts/local.py
 ```
 ```powershell
-cd web; npm run dev -- --mode offline
+cd web; npm run dev:offline
 ```
-`--mode offline` (`web/.env.offline`) points the site at this computer even when `web/.env.local` points at AWS. Recipes are kept in `.local/` when you stop the first terminal with Ctrl+C.
+It uses `web/.env.offline`, which points the site at this computer even when `web/.env.local` points at AWS. Recipes are kept in `.local/` when you stop the first terminal with Ctrl+C.
 
 To use your small real model instead, leave out the `LLM_` and `_MODEL_ID` settings; `.env` then decides. Automated tests: `uv run --group local pytest` and, in `web/`, `npm test`.
 
