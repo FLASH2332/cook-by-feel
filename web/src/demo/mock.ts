@@ -123,6 +123,7 @@ export const mockApi: Api = {
       citations: [{ start_s: 130, end_s: 160 }], safety: [] }
   },
   async stepAudio() { return null },
+  async speak() { return null },
   async family() { return family.map((m) => ({ ...m })) },
   async proposeFamily(name, ml) { family.push({ name, ml, status: 'proposed', source: 'added by you' }) },
   async updateFamily(name, change) { Object.assign(family.find((m) => m.name === name)!, change) },

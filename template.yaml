@@ -31,6 +31,11 @@ Parameters:
     Default: transcribe
     AllowedValues: [transcribe, whisper, groq, gemini]
     Description: transcribe falls back to Gemini, then Groq, when it fails and their keys are set (not every account has it)
+  SarvamApiKey:
+    Type: String
+    NoEcho: true
+    Default: ""
+    Description: Sarvam key for the Tamil voice (else Gemini's, which allows only a few a day)
   GroqApiKey:
     Type: String
     NoEcho: true
@@ -183,6 +188,7 @@ Globals:
         PHOTO_PROVIDER: !Ref PhotoProvider  # photo provider
         PHOTO_LLM_BASE_URL: !Ref PhotoLlmBaseUrl
         GROQ_API_KEY: !Ref GroqApiKey
+        SARVAM_API_KEY: !Ref SarvamApiKey
         PHOTO_LLM_API_KEY: !Ref PhotoLlmApiKey
         PHOTO_MODEL_ID: !Ref PhotoModelId
         PHOTO_LLM_RPM: !Ref PhotoLlmRpm
@@ -452,6 +458,9 @@ Resources:
         Chat:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: POST, Path: "/recipes/{id}/chat"}
+        Speak:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /speak}
         StepAudio:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: GET, Path: "/recipes/{id}/steps/{stepId}/audio"}

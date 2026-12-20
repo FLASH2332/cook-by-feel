@@ -9,7 +9,6 @@ const L = {
   back: ['Back', 'पीछे', 'முன்னாடி'],
   done: ['Done', 'हो गया', 'முடிந்தது'],
   readAloud: ['Read aloud', 'सुनाओ', 'படித்துக் காட்டு'],
-  noTamilVoice: ['AWS has no Tamil voice, so this step is text only.', 'AWS में तमिल आवाज़ नहीं है, सिर्फ़ लिखा हुआ।', 'AWS-ல் தமிழ் குரல் இல்லை, எழுத்து மட்டும்.'],
   startTimer: ['Start timer', 'टाइमर शुरू', 'டைமர் தொடங்கு'],
   pause: ['Pause', 'रोको', 'நிறுத்து'],
   resume: ['Resume', 'चालू', 'தொடர்'],

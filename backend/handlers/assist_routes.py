@@ -6,7 +6,7 @@ from urllib.parse import unquote
 
 from andaaz import assist
 from andaaz.safety import check_text
-from handlers import bedrock
+from handlers import bedrock, tts
 from handlers.api import _error, _reply
 from handlers.identity import current_user, owner_of
 from handlers.models import client as model_client
@@ -68,10 +68,8 @@ def _chat(rid, item, store, event):
 
 def _audio(rid, item, store, event):
     lang = (event.get("queryStringParameters") or {}).get("lang", "hi")
-    if lang == "ta":
-        return _error(400, "Tamil is text only (AWS has no Tamil voice)")
-    if lang not in VOICES:
-        return _error(400, "lang must be hi or en")
+    if lang != "ta" and lang not in VOICES:
+        return _error(400, "lang must be en, hi or ta")
     if not item["recipe"]:
         return _error(409, "The recipe is not ready yet")
     step_id = (event.get("pathParameters") or {}).get("stepId")
@@ -81,12 +79,22 @@ def _audio(rid, item, store, event):
     text = " ".join(t for t in [step[f"text_{lang}"], *(c[f"text_{lang}"] for c in step["cues"])] if t)
     if not text:
         return _error(409, "This step has no text in that language")
+    if lang == "ta":
+        return _reply(200, {"url": tts.tamil(store, text)})   # None: the app uses the phone's voice
     key = f"tts/{rid}/{step_id}-{lang}-{hashlib.sha256(text.encode()).hexdigest()[:8]}.mp3"
     if not store.head(key):
         audio = polly().synthesize_speech(Text=text, VoiceId="Kajal", Engine="neural", LanguageCode=VOICES[lang],
                                           OutputFormat="mp3")["AudioStream"].read()
         store.put_bytes(key, audio, "audio/mpeg")
     return _reply(200, {"url": store.url(key)})
+
+
+def _speak(event, store):
+    """What the sous-chef says in Tamil; English and Hindi are the phone's own voice."""
+    text = (_body(event) or {}).get("text")
+    if not isinstance(text, str) or not 0 < len(text.strip()) <= tts.MAX_CHARS:
+        return _error(400, f"Send up to {tts.MAX_CHARS} characters")
+    return _reply(200, {"url": tts.tamil(store, text)})
 
 
 def _family_add(event, store):
@@ -122,6 +130,7 @@ RECIPE = {
 OTHER = {
     "GET /family": lambda event, store: _reply(200, sorted(store.family(current_user(event)["id"]), key=lambda m: m["name"]))
     if current_user(event) else _reply(200, []),
+    "POST /speak": _speak,
     "POST /family": _family_add,
     "PATCH /family/{name}": _family_edit,
 }

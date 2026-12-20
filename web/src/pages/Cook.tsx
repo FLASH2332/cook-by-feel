@@ -26,7 +26,7 @@ import { cookTools } from '../lib/cookTools'
 import { registerTools } from '../lib/uiTools'
 import { cookReducer, cookState, decodePlan, freshSession, loadSession, orderSteps, replan, stepTimerName, timing, type CookPlan } from '../lib/cookState'
 import { LANG_NAMES, t, textIn, useLang } from '../lib/i18n'
-import { beep, speak, spoken, useWakeLock } from '../lib/speech'
+import { beep, play, speak, stopSpeaking, useWakeLock } from '../lib/speech'
 import { timerLeft } from '../lib/timers'
 import { AiLabel } from '../components/AiLabel'
 import { Uncertain, UncertainTag } from '../components/Uncertain'
@@ -74,7 +74,6 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
   // The session as of the last action, before React re-renders: tools read their result back from it at once.
   const sessionRef = useRef(session)
   useEffect(() => { sessionRef.current = session }, [session])
-  const player = useRef<HTMLAudioElement | null>(null)
   const speech = useRef(0) // bumped on every read/silence so a late Polly URL can't talk over the next step
   const clip = useRef<ClipHandle | null>(null)
 
@@ -145,17 +144,16 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
 
   function silence() {
     speech.current++
-    player.current?.pause()
-    if ('speechSynthesis' in window) speechSynthesis.cancel()
+    stopSpeaking()
   }
   async function readAloud() {
     silence()
-    if (lang === 'ta' || !view) return
+    if (!view) return
     const mine = speech.current
     const url = step && !merged ? await api.stepAudio(id, step.id, lang).catch(() => null) : null // Polly's clip doesn't say the dish
     if (mine !== speech.current) return
     // In the page (not detached) so the sous-chef's echo filter sees it playing.
-    if (url) { spoken.text = textIn(step!, lang); player.current?.remove(); player.current = document.body.appendChild(new Audio(url)); void player.current.play() }
+    if (url) play(url, textIn(step!, lang))
     else speak(i === 0 ? `${t(lang, 'gather')}: ${view.ingredients.map((x) => x.name).join(', ')}`
       : step ? `${merged && cur.dish ? `${cur.dish}: ` : ''}${textIn(step, lang)}` : t(lang, 'servedWarm'), lang)
   }
@@ -328,7 +326,6 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
       {stepIsUncertain(step, byId) && <p className="cook-uncertain"><UncertainTag lang={lang} /></p>}
       <Uncertain items={stepUncertainties(step)} lang={lang} />
       {lang !== 'en' && (lang === 'hi' ? step.text_hi : step.text_ta) && <AiLabel kind="translation" lang={lang} />}
-      {lang === 'ta' && <p className="cook-note">{t(lang, 'noTamilVoice')}</p>}
       {allergic && step.ingredient_ids.map((x) => byId.get(x)).filter((x) => !!x && x.allergens.length > 0).map((x) => (
         <p key={x!.id} className="safety" role="alert">⚠ {t(lang, 'allergen')}: {x!.name} ({x!.allergens.join(', ')})</p>))}
       {step.safety.map((s) => <p key={s} className="safety" role="alert">⚠ {s}</p>)}
@@ -410,7 +407,7 @@ function Cook({ plan: planProp, merged }: { plan?: CookPlan; merged?: Merged }) 
             <CookTimers timers={session.timers} now={now} lang={lang} stepOf={stepOf} here={i} run={run} goTo={go} />
             <nav className="cook-nav">
               <button onClick={() => go(i - 1)} disabled={i === 0}>{t(lang, 'back')}</button>
-              <button onClick={() => void readAloud()} disabled={lang === 'ta'} aria-label={t(lang, 'readAloud')}>🔊</button>
+              <button onClick={() => void readAloud()} aria-label={t(lang, 'readAloud')}>🔊</button>
               {i <= n && <button className="btn-primary" onClick={next}>{i === n ? t(lang, 'done') : t(lang, 'next')}</button>}
             </nav>
           </div>

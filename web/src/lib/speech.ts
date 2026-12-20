@@ -1,5 +1,6 @@
 // Browser sound and media helpers shared by Live, Ask and Cook: beeps, speech, wake lock, recording.
 import { useEffect } from 'react'
+import { api } from '../api'
 import type { Lang } from '../types'
 
 let ctx: AudioContext | null = null
@@ -31,13 +32,44 @@ const VOICE: Record<Lang, string> = { en: 'en-IN', hi: 'hi-IN', ta: 'ta-IN' }
 /** The last thing said or read aloud, so the sous-chef can tell its own voice from the cook's. */
 export const spoken = { text: '' }
 
-/** Speak with the browser voice. Returns false when there is no speech synthesis at all. */
+let turn = 0 // bumped by every new utterance, so a late recording can't talk over a newer one
+let player: HTMLAudioElement | null = null
+
+export function stopSpeaking() {
+  turn++
+  player?.pause()
+  player?.remove()
+  player = null
+  if ('speechSynthesis' in window) speechSynthesis.cancel()
+}
+
+/** Play a recording in the page (not detached), so the sous-chef's echo filter sees it playing. */
+export function play(url: string, text: string) {
+  stopSpeaking()
+  spoken.text = text
+  player = document.body.appendChild(new Audio(url))
+  void player.play().catch(() => {})
+}
+
+/** Say it: Tamil with a recorded voice (few phones have one), else the browser's voice. */
 export function speak(text: string, lang: Lang): boolean {
+  stopSpeaking()
+  if (lang !== 'ta' || api.demo) return browserSpeak(text, lang)
+  spoken.text = text
+  const mine = turn
+  void api.speak(text.slice(0, 700)).catch(() => null).then((url) => {
+    if (mine !== turn) return
+    if (url) play(url, text)
+    else browserSpeak(text, lang)
+  })
+  return true
+}
+
+function browserSpeak(text: string, lang: Lang): boolean {
   if (!('speechSynthesis' in window)) return false
   const u = new SpeechSynthesisUtterance(text)
   u.lang = VOICE[lang]
   u.voice = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-') === VOICE[lang]) ?? null
-  speechSynthesis.cancel()
   spoken.text = text
   speechSynthesis.speak(u)
   return true

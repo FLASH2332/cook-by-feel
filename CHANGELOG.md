@@ -284,3 +284,8 @@ After the first AWS run failed with "JSONDecodeError: Extra data" (the model ret
 - While a recipe waited on questions it reloaded every 10 seconds with a new signed video address, restarting the player. The address is now kept, and renewed only if it stops working.
 - A refused Nylas key is logged and reported as a setup problem.
 - Options is a sidebar over the whole page, above the small corner video.
+
+## Tamil voice, and assistants that stick to cooking (Dec 20)
+- Tamil is read aloud: steps, sous-chef replies and alerts. Sarvam Bulbul v3 when `SARVAM_API_KEY` is set, else Gemini's TTS (few free requests a day); audio is cached, and the phone's voice is the last resort.
+- The sous-chef and the recipe chat answer only about cooking, food, the kitchen and the app, and refuse other topics or attempts to lift that rule. This replaces "answers almost anything".
+- Unverified: the Sarvam voice (no key yet) and how either voice sounds to a Tamil speaker.

@@ -146,8 +146,13 @@ def audio(store, lang, step="s1"):
     return call(store, "GET /recipes/{id}/steps/{stepId}/audio", path={"id": "r1", "stepId": step}, query={"lang": lang})
 
 
-def test_tamil_audio_is_refused(store):
-    assert audio(store, "ta") == (400, {"error": "Tamil is text only (AWS has no Tamil voice)"})
+def test_tamil_has_its_own_voice_for_steps_and_replies(store, monkeypatch):
+    from handlers import tts
+    said = []
+    monkeypatch.setattr(tts, "tamil", lambda _, text: said.append(text) or "https://x/ta.mp3")
+    assert audio(store, "ta") == (200, {"url": "https://x/ta.mp3"})
+    assert call(store, "POST /speak", {"text": "சரி"}) == (200, {"url": "https://x/ta.mp3"}) and said[-1] == "சரி"
+    assert call(store, "POST /speak", {"text": "x" * (tts.MAX_CHARS + 1)})[0] == 400
 
 
 def test_step_audio_is_made_once_and_cached(store, monkeypatch):

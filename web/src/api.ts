@@ -24,7 +24,8 @@ export interface Api {
   festivals(): Promise<Festival[]>
   plan(id: string, servings: number, serveAt: string, festivalId?: string, appliance?: Appliance): Promise<Plan>
   chat(id: string, text: string, stepId: string | null, lang: Lang): Promise<ChatAnswer>
-  stepAudio(id: string, stepId: string, lang: 'hi' | 'en'): Promise<string | null>
+  stepAudio(id: string, stepId: string, lang: Lang): Promise<string | null>
+  speak(text: string): Promise<string | null> // a Tamil recording of the text, or null
   family(): Promise<FamilyMeasure[]>
   proposeFamily(name: string, ml: number): Promise<void>
   updateFamily(name: string, change: { status?: FamilyMeasure['status']; ml?: number }): Promise<void>
@@ -120,6 +121,7 @@ const httpApi: Api = {
   chat: (id, text, stepId, lang) => call('POST', `/recipes/${id}/chat`, { text, stepId, lang }),
   stepAudio: async (id, stepId, lang) =>
     (await call<{ url: string }>('GET', `/recipes/${id}/steps/${stepId}/audio?lang=${lang}`)).url,
+  speak: async (text) => (await call<{ url: string | null }>('POST', '/speak', { text })).url,
   family: () => call('GET', '/family'),
   proposeFamily: (name, ml) => call('POST', '/family', { name, ml }),
   updateFamily: (name, change) => call('PATCH', `/family/${encodeURIComponent(name)}`, change),

@@ -72,7 +72,7 @@ def _settings() -> None:
         "BEDROCK_REGION": env.get("BEDROCK_REGION", "us-east-1"),
         "SPEECH_PROVIDER": env.get("SPEECH_PROVIDER", speech), "WHISPER_MODEL": env.get("WHISPER_MODEL", "small"),
         "WHISPER_DOWNLOAD": "1", "WHISPER_DEVICE": env.get("WHISPER_DEVICE", "cpu"),
-        "PHOTO_PROVIDER": env.get("PHOTO_PROVIDER", ""), "GROQ_API_KEY": env.get("GROQ_KEY", ""),
+        "PHOTO_PROVIDER": env.get("PHOTO_PROVIDER", ""), "GROQ_API_KEY": env.get("GROQ_KEY", ""), "SARVAM_API_KEY": env.get("SARVAM_API_KEY", ""),
         "PHOTO_LLM_BASE_URL": env.get("PHOTO_LLM_BASE_URL", ""), "PHOTO_LLM_API_KEY": env.get("PHOTO_LLM_API_KEY", ""),
         "PHOTO_MODEL_ID": env.get("PHOTO_MODEL_ID", ""), "PHOTO_LLM_RPM": env.get("PHOTO_LLM_RPM", ""),
         "LLM_EXTRA_BODY": env.get("LLM_EXTRA_BODY", ""), "VIDEO_MAX_FRAMES": env.get("VIDEO_MAX_FRAMES", "30"),
@@ -383,8 +383,10 @@ def main() -> None:
         _patch_store()
         from handlers import api
         # Polly: no local voice; {"url": null} makes the web app use the browser's voice.
+        real = api.RECIPE_ROUTES["GET /recipes/{id}/steps/{stepId}/audio"]   # the Tamil voice works locally
         api.RECIPE_ROUTES["GET /recipes/{id}/steps/{stepId}/audio"] = \
-            lambda rid, item, store, event: api._reply(200, {"url": None})
+            lambda rid, item, store, event: real(rid, item, store, event) \
+            if (event.get("queryStringParameters") or {}).get("lang") == "ta" else api._reply(200, {"url": None})
         Handler.routes = _routes()
         threading.Thread(target=_reminders, daemon=True).start()
         server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
