@@ -176,6 +176,7 @@ See the cost table in the previous deploy message / `docs/ARCHITECTURE.md`: idle
 | Symptom | Likely cause / fix |
 |---|---|
 | Answer from Paati fails with AccessDenied | The Ask route's `states:SendTaskSuccess` permission; it is already `"*"` in the template: redeploy if you changed it |
+| FAILED: `SubscriptionRequiredException ... StartTranscriptionJob` | The AWS account is on the Free plan, which has no Amazon Transcribe. Upgrade it to the Paid plan (Billing console); remaining credits carry over |
 | `ThrottlingException` / many retries | Provider rate limit: lower `LLM_RPM`; check Lambda concurrency (10) |
 | FAILED: "(...ValueError: Video is longer than ... seconds)" | Over `MAX_VIDEO_MINUTES` (default 30) |
 | First recipe after deploy is slow to start | The custom vocabularies are created on first use (up to 60 s); set `TRANSCRIBE_VOCABULARY=off` to skip them |

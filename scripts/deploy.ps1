@@ -68,6 +68,8 @@ $map = [ordered]@{
     NYLAS_API_KEY = 'NylasApiKey'; NYLAS_CLIENT_ID = 'NylasClientId'; NYLAS_API_URI = 'NylasApiUri'; MAIL_FROM = 'MailFrom'
     SWIGGY_MCP_URL = 'SwiggyMcpUrl'
 }
+# Without this the template's Gemini default would be asked of another provider (404 on every video part).
+if ($provider -eq 'openai' -and -not $envFile['VIDEO_MODEL_ID']) { $envFile['VIDEO_MODEL_ID'] = $envFile['TEXT_MODEL_ID'] }
 foreach ($k in $map.Keys) { if ($envFile[$k]) { $params += "$($map[$k])=$($envFile[$k])" } }
 # LLM_EXTRA_BODY is JSON; base64 keeps quotes and spaces out of the command line.
 if ($envFile['LLM_EXTRA_BODY']) {
