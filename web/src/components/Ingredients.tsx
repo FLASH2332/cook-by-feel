@@ -2,7 +2,7 @@ import type { Ingredient, Lang } from '../types'
 import { AiLabel } from './AiLabel'
 import { Uncertain, UncertainTag } from './Uncertain'
 import { amountUncertainties } from '../lib/uncertainty'
-import { household, metric } from './format'
+import { household, metric, otherName } from './format'
 import { Provenance } from './Provenance'
 import { Swaps } from './Swaps'
 import { IngredientYours } from './Yours'
@@ -26,7 +26,7 @@ function Row({ i, seek, lang }: { i: Ingredient; seek: (t: number) => void; lang
       <summary>
         <span className="ing-head">
           <b>{i.name}</b>
-          {i.local_names.length > 0 && <span className="local" lang="ta">{i.local_names.join(', ')}</span>}
+          {otherName(i, lang) && <span className="local" lang={lang}>{otherName(i, lang)}</span>}
           {i.allergens.map((x) => <span key={x} className="chip chip-chilli">{x}</span>)}
           {confirmed && <span className="chip chip-leaf">✓ confirmed</span>}
           {unsure.length > 0 && <UncertainTag lang={lang} />}

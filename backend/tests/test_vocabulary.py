@@ -113,3 +113,11 @@ def test_the_job_carries_the_vocabularies():
     job = client.started[0]
     assert set(job["LanguageIdSettings"]) == {"ta-IN", "hi-IN", "en-IN"} and job["IdentifyMultipleLanguages"] is True
     assert "Settings" not in job
+
+
+def test_an_ingredient_is_named_in_hindi_and_tamil_script():
+    from andaaz import names
+    assert names.native("raw rice", ["pachai arisi"]) == {"hi": "चावल", "ta": "அரிசி"}
+    assert names.native("moong dal") == {"hi": "मूंग दाल", "ta": "பாசிப்பருப்பு"}
+    assert names.native("dragon fruit", ["ட்ராகன் பழம்"]) == {"ta": "ட்ராகன் பழம்"}
+    assert names.native("dragon fruit", ["pitaya"]) == {}

@@ -144,3 +144,4 @@
 .item-actions .link-btn, .item-actions .swaps summary { min-height: 36px; }
 .item-actions .swaps summary { font-weight: 500; text-decoration: underline; text-underline-offset: 3px; font-size: 0.9em; list-style-position: inside; }
 .item-actions .pencil { margin-left: auto; }
+.lang-row { display: flex; justify-content: flex-end; margin-top: 12px; }

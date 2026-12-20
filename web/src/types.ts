@@ -27,6 +27,7 @@ export interface Ingredient {
   id: string
   name: string
   local_names: string[]
+  names?: { hi?: string; ta?: string } // in Hindi and Tamil script (backend/andaaz/names.py)
   canonical: string | null
   category: string
   amount: Amount

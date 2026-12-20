@@ -147,6 +147,14 @@ export default function Recipe() {
         ))}
       </div>
 
+      {(tab === 'ingredients' || tab === 'steps') && (
+        <div className="lang-row">
+          <div className="lang-toggle" role="group" aria-label="Language">
+            {LANGS.map(([l, label]) => (
+              <button key={l} lang={l} aria-pressed={lang === l} onClick={() => chooseLang(l)}>{label}</button>
+            ))}
+          </div>
+        </div>)}
       <section role="tabpanel" id="panel-ingredients" aria-labelledby="tab-ingredients" hidden={tab !== 'ingredients'}>
         {r.allergens.length > 0 && (
           <p className="contains"><b>Contains</b> {r.allergens.map((a) => (
@@ -175,11 +183,6 @@ export default function Recipe() {
       <section role="tabpanel" id="panel-steps" aria-labelledby="tab-steps" hidden={tab !== 'steps'}>
         <div className="steps-head">
           <p className="muted">Tap a step number to watch that part of the video.</p>
-          <div className="lang-toggle" role="group" aria-label="Language">
-            {LANGS.map(([l, label]) => (
-              <button key={l} lang={l} aria-pressed={lang === l} onClick={() => chooseLang(l)}>{label}</button>
-            ))}
-          </div>
         </div>
         <Steps steps={r.steps} lang={lang} active={active} play={playStep} />
       </section>

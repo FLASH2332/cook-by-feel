@@ -123,3 +123,15 @@ def canonical(name: str, local_names: list[str] = ()) -> Optional[str]:
             return INDEX[k[:-1]]
     found = [a for k in keys for a in INDEX if f" {a} " in f" {k} "]
     return INDEX[max(found, key=len)] if found else None
+
+
+SCRIPTS = {"hi": "DEVANAGARI", "ta": "TAMIL"}
+
+
+def native(name: str, local_names: list[str] = ()) -> dict[str, str]:
+    """{"hi": ..., "ta": ...}: the ingredient's name in each script, from this table, else from what was said."""
+    canon = canonical(name) or canonical(name, local_names)
+    known = SYNONYMS.get(canon, "").split("|") + list(local_names)
+    found = {lang: next((n for n in known if n and unicodedata.name(n[0], "").startswith(script)), None)
+             for lang, script in SCRIPTS.items()}
+    return {lang: n for lang, n in found.items() if n}

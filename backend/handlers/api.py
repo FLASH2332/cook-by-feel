@@ -4,7 +4,7 @@ import os
 import traceback
 import uuid
 
-from andaaz import credits, limits
+from andaaz import credits, limits, names
 from handlers import guests, notify_store
 from handlers.identity import OWNER, current_user, owner_of
 
@@ -70,6 +70,9 @@ def _get(rid: str, item: dict, store, event) -> dict:
     user = current_user(event)
     from handlers.assist_routes import recipe_with_family  # family measures, your edits, accepted adjustments
     recipe = with_images(recipe_with_family(item, store), store)
+    if recipe and recipe.get("ingredients"):
+        recipe = {**recipe, "ingredients": [{**i, "names": names.native(i["name"], i.get("local_names") or [])}
+                                            for i in recipe["ingredients"]]}
     return _reply(200, {"status": item["status"], "stage": item["stage"],
                         "progress": {"done": int(item.get("chunks_done", 0)), "total": int(item.get("chunks_total", 0))},
                         "recipe": recipe, "canEdit": can_edit(user, item),

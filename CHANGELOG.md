@@ -293,3 +293,7 @@ After the first AWS run failed with "JSONDecodeError: Extra data" (the model ret
 ## Change live settings without deploying (Dec 20)
 - `scripts/env.py` pushes `.env` to the running functions (preview by default, `--apply` to do it).
 - Unverified: a real `--apply` run.
+
+## Ingredient names follow the chosen language (Dec 20)
+- English shows English only; Hindi or Tamil shows English plus that script, on the recipe page and while cooking. The language switch is now on the Ingredients tab too.
+- Names come from the table in `andaaz/names.py` (about 90 ingredients), else from what was said in that script, else English only.

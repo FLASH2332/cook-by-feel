@@ -44,3 +44,10 @@ export const stepText = (s: { text_en: string; text_hi: string; text_ta: string 
 const LANG_KEY = 'andaaz-lang'
 export const savedLang = (): Lang => (localStorage.getItem(LANG_KEY) as Lang) || 'en'
 export const saveLang = (l: Lang) => localStorage.setItem(LANG_KEY, l)
+
+/** The ingredient's name in the chosen language, to show beside the English one; null for English or when unknown. */
+export function otherName(i: { names?: { hi?: string; ta?: string }; local_names: string[] }, lang: Lang): string | null {
+  if (lang === 'en') return null
+  const script = lang === 'ta' ? /\p{Script=Tamil}/u : /\p{Script=Devanagari}/u
+  return i.names?.[lang] ?? i.local_names.find((n) => script.test(n)) ?? null
+}
