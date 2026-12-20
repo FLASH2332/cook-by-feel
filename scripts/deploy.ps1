@@ -6,7 +6,8 @@ Set-Location (Split-Path $PSScriptRoot)
 $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
 $env:SAM_CLI_TELEMETRY = '0'
 $envFile = @{}
-Get-Content .env | Where-Object { $_ -match '^\s*(\w+)\s*=\s*"?([^"]*)"?\s*$' } | ForEach-Object { $envFile[$Matches[1]] = $Matches[2].Trim() }
+# A value may hold quotes (LLM_EXTRA_BODY is JSON): only a pair around the whole value is removed.
+Get-Content .env | Where-Object { $_ -match '^\s*(\w+)\s*=\s*(.*?)\s*$' } | ForEach-Object { $envFile[$Matches[1]] = $Matches[2] -replace '^"(.*)"$', '$1' }
 if (-not $envFile['ANDAAZ_APP_KEY']) { throw 'ANDAAZ_APP_KEY is missing from .env' }
 $provider = if ($envFile['LLM_PROVIDER']) { $envFile['LLM_PROVIDER'] } else { 'gemini' }
 if ($provider -eq 'gemini' -and -not $envFile['GEMINI_API_KEY']) { throw 'GEMINI_API_KEY is missing from .env' }

@@ -289,3 +289,7 @@ After the first AWS run failed with "JSONDecodeError: Extra data" (the model ret
 - Tamil is read aloud: steps, sous-chef replies and alerts. Sarvam Bulbul v3 when `SARVAM_API_KEY` is set, else Gemini's TTS (few free requests a day); audio is cached, and the phone's voice is the last resort.
 - The sous-chef and the recipe chat answer only about cooking, food, the kitchen and the app, and refuse other topics or attempts to lift that rule. This replaces "answers almost anything".
 - Unverified: the Sarvam voice (no key yet) and how either voice sounds to a Tamil speaker.
+
+## Change live settings without deploying (Dec 20)
+- `scripts/env.py` pushes `.env` to the running functions (preview by default, `--apply` to do it).
+- Unverified: a real `--apply` run.
