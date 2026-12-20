@@ -74,8 +74,11 @@ $map = [ordered]@{
 if ($provider -eq 'openai' -and -not $envFile['VIDEO_MODEL_ID']) { $envFile['VIDEO_MODEL_ID'] = $envFile['TEXT_MODEL_ID'] }
 if (($envFile['PHOTO_LLM_BASE_URL'] -or $envFile['PHOTO_PROVIDER']) -and -not $envFile['PHOTO_MODEL_ID']) { throw 'PHOTO_MODEL_ID is needed with PHOTO_LLM_BASE_URL or PHOTO_PROVIDER' }
 foreach ($k in $map.Keys) { if ($envFile[$k]) { $params += "$($map[$k])=$($envFile[$k])" } }
-# A Groq key means: speech to text with Groq. (SPEECH_PROVIDER in .env is for local mode only.)
-if ($envFile['GROQ_KEY']) { $params += 'SpeechProvider=groq' }
+# Speech to text on AWS: AWS_SPEECH (gemini, groq or transcribe); without it, a Groq key means Groq.
+# (SPEECH_PROVIDER in .env is for local mode only.)
+$speech = if ($envFile['AWS_SPEECH']) { $envFile['AWS_SPEECH'] } elseif ($envFile['GROQ_KEY']) { 'groq' } else { '' }
+if ($speech -eq 'gemini' -and -not $envFile['GEMINI_API_KEY']) { throw 'GEMINI_API_KEY is needed for AWS_SPEECH=gemini' }
+if ($speech) { $params += "SpeechProvider=$speech" }
 # LLM_EXTRA_BODY is JSON; base64 keeps quotes and spaces out of the command line.
 if ($envFile['LLM_EXTRA_BODY']) {
     $params += "LlmExtraBodyB64=$([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($envFile['LLM_EXTRA_BODY'])))"

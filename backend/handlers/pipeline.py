@@ -108,6 +108,9 @@ def join(event, context):
 def _listen(store, rid: str, chunk: dict) -> list[dict]:
     if os.environ.get("SPEECH_PROVIDER") == "none":   # local testing without a speech model
         return []
+    if os.environ.get("SPEECH_PROVIDER") == "gemini":
+        from handlers import gemini_speech
+        return gemini_speech.transcribe(store, chunk["audio_key"], chunk["start_s"])
     if os.environ.get("SPEECH_PROVIDER") == "groq":
         from handlers import groq
         return groq.transcribe(store, chunk["audio_key"], chunk["start_s"])

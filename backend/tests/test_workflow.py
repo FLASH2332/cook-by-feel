@@ -167,7 +167,10 @@ def raising(error, after=0):
 
 def test_the_happy_path_ends_asking_then_ready_with_her_answer(rig):
     rid = rig.run()
-    item = rig.wait(rid, "ASKING")
+    item, end = rig.wait(rid, "ASKING"), time.time() + 15
+    while not item.get("ask_links") and time.time() < end:   # the first link is made just after the status changes
+        threading.Event().wait(0.02)
+        item = rig.item(rid)
     assert item["recipe"]["title"] == "Pongal" and item["ask_links"] and not item["recipe"]["steps"][0]["flags"]
     link = item["ask_links"][0]
     assert request("GET /ask/{token}", token=link["token"])[0] == 200

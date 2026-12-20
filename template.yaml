@@ -29,12 +29,12 @@ Parameters:
   SpeechProvider:
     Type: String
     Default: transcribe
-    AllowedValues: [transcribe, whisper, groq]
+    AllowedValues: [transcribe, whisper, groq, gemini]
   GroqApiKey:
     Type: String
     NoEcho: true
     Default: ""
-    Description: Groq key, used when SpeechProvider is groq
+    Description: Groq key, used when SpeechProvider is groq, and as the backup when it is gemini
   # vocabulary: Transcribe custom vocabulary (Paati's words); off = plain transcription
   TranscribeVocabulary:
     Type: String
@@ -192,7 +192,7 @@ Globals:
         APP_URLS: !Join [",", !Ref AppUrls]
 
 Conditions:
-  UseGroq: !Equals [!Ref SpeechProvider, groq]
+  HostedSpeech: !Or [!Equals [!Ref SpeechProvider, groq], !Equals [!Ref SpeechProvider, gemini]]
   HasMailFrom: !Not [!Equals [!Ref MailFrom, ""]]
   HasSousModel: !Not [!Equals [!Ref SousModelId, ""]]
   HasGoogle: !And [!Not [!Equals [!Ref GoogleClientId, ""]], !Not [!Equals [!Ref GoogleClientSecret, ""]]]
@@ -591,6 +591,7 @@ Resources:
       Timeout: 900
       Environment:
         Variables:
+          GEMINI_API_KEY: !Ref GeminiApiKey
           SPEECH_PROVIDER: !Ref SpeechProvider
           TRANSCRIBE_VOCABULARY: !Ref TranscribeVocabulary  # vocabulary
       Policies:
@@ -736,7 +737,7 @@ Resources:
       Timeout: 900
       Environment:
         Variables:
-          SPEECH_PROVIDER: !If [UseGroq, groq, transcribe]  # no Whisper in this function
+          SPEECH_PROVIDER: !If [HostedSpeech, !Ref SpeechProvider, transcribe]  # no Whisper in this function
           LLM_PROVIDER: !Ref LlmProvider
           GEMINI_API_KEY: !Ref GeminiApiKey
           LLM_BASE_URL: !Ref LlmBaseUrl
